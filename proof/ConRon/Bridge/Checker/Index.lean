@@ -29,6 +29,8 @@ set_option experimental.vcgen true
 open ConLeche ConRon.Arena Std.WP
 open scoped Lean.Order
 
+variable {lim : Nat}
+
 /-! ## The two maps, related -/
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:38-43 StreamIndex — two maps answer each other
@@ -213,10 +215,10 @@ theorem driverFE_lits {s : AState} (hp : PinsOK s) : LitsOK (driverFE s.pins).ba
 /-- con-leche: none — **the driver's state before the check phase**: the core tier's invariant at
 the empty environment, which is what the records' walks run from (their readback caches sound,
 the pins in place). -/
-abbrev DriverOK (s : AState) : Prop := CheckOK false Env.empty (driverFE s.pins) s
+abbrev DriverOK (s : AState) : Prop := CheckOK s.pins.maxNatSize Env.empty (driverFE s.pins) s
 
 /-- con-leche: none — `DriverOK` at a state with the same pins. -/
-theorem DriverOK.of_check {s s' : AState} (h : CheckOK false Env.empty (driverFE s.pins) s')
+theorem DriverOK.of_check {s s' : AState} (h : CheckOK s.pins.maxNatSize Env.empty (driverFE s.pins) s')
     (hp : s'.pins = s.pins) : DriverOK s' := by
   unfold DriverOK; rw [hp]; exact h
 

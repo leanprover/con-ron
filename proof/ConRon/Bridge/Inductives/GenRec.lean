@@ -6,7 +6,7 @@ Theorem 1 for `Arena/Inductives/GenRec.lean` against con-leche's
 `ConLeche/Kernel/Inductives/GenRec.lean`: the generator (`ClassGen`, pure
 grade, its `Option`-valued twins answering TWO-SIDEDLY through `ROp`), then
 the stage (`classCtorOf` … `genRecCheck`, core grade against con-leche run at
-`pureOps .verified`, `CSpecF`), and the pass's classes (`checkBlockClasses`).
+`pureOps (.verified lim)`, `CSpecF`), and the pass's classes (`checkBlockClasses`).
 
 The template is upstream's cached bridge `ConLeche/Verify/Cached/GenRecC.lean`
 (`genRecCheckS_simG` and the `…S_sim` lemmas above it): the same structure and
@@ -15,7 +15,7 @@ the same scoping facts (`ClassMajScoped`, `classConstOk_typeWF`,
 
 **The twin's deviations** (its module note), and what each costs here:
 
-* the pure side is `genRecCheck` at `pureOps .verified`, which does not
+* the pure side is `genRecCheck` at `pureOps (.verified lim)`, which does not
   flush; the twin's flushes (`genRecCheckC`'s) are `flushCaches`, which
   restore `CheckOK` at whichever index the state reads (`ReadOK.flush`);
 * `feR` is the constructors' index with the rule-less recursors pushed
@@ -77,6 +77,8 @@ namespace ConRon.Bridge.Inductives
 set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
+
+variable {lim : Nat}
 
 /-! ## The generator's records, denoted -/
 
@@ -1672,7 +1674,7 @@ theorem ROp_REL_getD {st : EStore} {x : Option (List Expr)} {o : Option (List EI
 /-- con-leche: ConLeche/Kernel/Inductives/GenRec.lean:256-271 classNodesAgree —
 **node agreement at one recursive field** (K.53′), at every recorded entry of
 the constructor: the recorded field read at the same position, `targetK53`
-answering con-leche's at `pureOps .verified`.  Scoping as the cached bridge's
+answering con-leche's at `pureOps (.verified lim)`.  Scoping as the cached bridge's
 `classNodesAgreeS_sim`. -/
 theorem classNodesAgree_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
@@ -1682,13 +1684,13 @@ theorem classNodesAgree_spec {env : Env} (fe : IFEnv)
     (leafP : Expr) (fvs : List EIdx) (fvsP : List Expr) (i : Nat) (ctor : ConLeche.Name)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t) (hMc : Cached.TargetMajScoped McP) :
     ∀ (es : List Arena.NestCtorNf) (esP : List ConLeche.NestCtorNf),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         dMajor st mc = some McP ∧ Frontend.denoteEList st tele = some teleP ∧
         denoteE st leaf = some leafP ∧ Frontend.denoteEList st fvs = some fvsP ∧
         es.mapM (dCtorNf st) = some esP)
       (Arena.classNodesAgree .verified fe p formerTys mc tele leaf fvs i es) (fun _ _ _ => True)
-      (ConLeche.classNodesAgree (pureOps .verified) env pP formerTysP McP teleP leafP fvsP i ctor
+      (ConLeche.classNodesAgree (pureOps (.verified lim)) env pP formerTysP McP teleP leafP fvsP i ctor
         esP) := by
   intro es
   induction es with
@@ -1753,12 +1755,12 @@ theorem classFieldsAgree_spec {env : Env} (fe : IFEnv)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t)
     (hMs : ∀ M ∈ MsP, Cached.TargetMajScoped M) :
     ∀ (ks : List Arena.ClassField) (i : Nat),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         ms.mapM (dMajor st) = some MsP ∧ Frontend.denoteEList st fvs = some fvsP ∧
         es.mapM (dCtorNf st) = some esP)
       (Arena.classFieldsAgree .verified fe p formerTys ms fvs es i ks) (fun _ _ _ => True)
-      (ConLeche.classFieldsAgree (pureOps .verified) env pP formerTysP MsP fvsP ctor esP i
+      (ConLeche.classFieldsAgree (pureOps (.verified lim)) env pP formerTysP MsP fvsP ctor esP i
         (ks.map cfOf)) := by
   intro ks
   induction ks with
@@ -1852,11 +1854,11 @@ theorem classCtorOf_spec {env : Env} (fe : IFEnv)
     (cA : IConstantVal × Nat) (cAP : ConstantVal × Nat)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t)
     (hMs : ∀ M ∈ MsP, Cached.TargetMajScoped M) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         dClassRead st rd = some rdP ∧ ms.mapM (dMajor st) = some MsP ∧ dCtor st cA = some cAP)
       (Arena.classCtorOf .verified fe p formerTys rd ms c cA) (fun st r v => dClassCtor st r = some v)
-      (ConLeche.classCtorOf (pureOps .verified) env pP formerTysP rdP MsP c cAP) := by
+      (ConLeche.classCtorOf (pureOps (.verified lim)) env pP formerTysP rdP MsP c cAP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hft, hrd, hms, hcA⟩ := hpre
   simp only [dCtor, Option.map_eq_some_iff] at hcA
@@ -1942,12 +1944,12 @@ theorem classCtorsOf_spec {env : Env} (fe : IFEnv)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t)
     (hMs : ∀ M ∈ MsP, Cached.TargetMajScoped M) :
     ∀ (cs : List (IConstantVal × Nat)) (csP : List (ConstantVal × Nat)),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         dClassRead st rd = some rdP ∧ ms.mapM (dMajor st) = some MsP ∧ dCtors st cs = some csP)
       (Arena.classCtorsOf .verified fe p formerTys rd ms c cs)
       (fun st r v => r.mapM (dClassCtor st) = some v)
-      (ConLeche.classCtorsOf (pureOps .verified) env pP formerTysP rdP MsP c csP) := by
+      (ConLeche.classCtorsOf (pureOps (.verified lim)) env pP formerTysP rdP MsP c csP) := by
   intro cs
   induction cs with
   | nil =>
@@ -1987,13 +1989,13 @@ theorem classesCtors_spec {env : Env} (fe : IFEnv)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t)
     (hMs : ∀ M ∈ MsP, Cached.TargetMajScoped M) :
     ∀ (l : List Arena.TargetMajor) (lP : List ConLeche.TargetMajor) (c : Nat),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         dClassRead st rd = some rdP ∧ ms.mapM (dMajor st) = some MsP ∧
         l.mapM (dMajor st) = some lP)
       (Arena.classesCtors .verified fe p formerTys rd ms c l)
       (fun st r v => r.mapM (fun xs => xs.mapM (dClassCtor st)) = some v)
-      (ConLeche.classesCtors (pureOps .verified) env pP formerTysP rdP MsP c lP) := by
+      (ConLeche.classesCtors (pureOps (.verified lim)) env pP formerTysP rdP MsP c lP) := by
   intro l
   induction l with
   | nil =>
@@ -2031,7 +2033,7 @@ parameters among the class application's arguments, below the parameters. -/
 theorem classMajorOf_shape {fe : FEnv} {p : ConLeche.BlockShape}
     {pfvs : List Expr} {mty : Expr}
     {M : ConLeche.TargetMajor}
-    (h : FOk (ConLeche.targetMajorOf (pureOps .verified) fe p pfvs pfvs mty) M) :
+    (h : FOk (ConLeche.targetMajorOf (pureOps (.verified lim)) fe p pfvs pfvs mty) M) :
     M.pfvs = pfvs ∧ (∀ t, M.member = some t → M.ds = pfvs.take p.nP) ∧
       (M.member = none → M.ds.length = M.nPc ∧
         ∀ x ∈ M.ds, x ∈ mty.getAppArgs ∧ x.bvarB = 0 ∧ x.fvarB ≤ p.nP) := by
@@ -2059,12 +2061,12 @@ theorem classMajors_spec {env : Env} (fe : IFEnv)
     (hp : ∀ x ∈ pfvsP, Expr.WScoped pP.nP x) :
     ∀ (keys : List Arena.ClassKey) (keysP : List ConLeche.ClassKey),
     (∀ key ∈ keysP, ∀ x ∈ key.ds, ∃ D, Expr.WScoped D x) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧
         Frontend.denoteEList st pfvs = some pfvsP ∧ keys.mapM (dClassKey st) = some keysP)
       (Arena.classMajors .verified fe p pfvs keys)
       (fun st r v => r.mapM (dMajor st) = some v ∧ ∀ M ∈ v, Cached.ClassMajScoped pP.nP M)
-      (ConLeche.classMajors (pureOps .verified) (mkFEnv env) pP pfvsP keysP) := by
+      (ConLeche.classMajors (pureOps (.verified lim)) (mkFEnv env) pP pfvsP keysP) := by
   intro keys
   induction keys with
   | nil =>
@@ -2140,10 +2142,10 @@ theorem mapMLoop_cspecF {env : Env} {fe : IFEnv} {α αP β βP : Type}
     (d : EStore → α → Option αP) (hd : DExt d) (dR : EStore → β → Option βP) (hdR : DExt dR)
     (Q : EStore → Prop) (hQ : ∀ {st st' : EStore}, Ext st st' → Q st → Q st')
     (f : α → AM β) (g : αP → CheckM βP)
-    (hf : ∀ a aP, CSpecF env fe (fun st => Q st ∧ d st a = some aP) (f a)
+    (hf : ∀ a aP, CSpecF lim env fe (fun st => Q st ∧ d st a = some aP) (f a)
       (fun st r v => dR st r = some v) (g aP)) :
     ∀ (l : List α) (lP : List αP) (acc : List β) (accP : List βP),
-    CSpecF env fe (fun st => Q st ∧ l.mapM (d st) = some lP ∧ acc.mapM (dR st) = some accP)
+    CSpecF lim env fe (fun st => Q st ∧ l.mapM (d st) = some lP ∧ acc.mapM (dR st) = some accP)
       (List.mapM.loop f l acc) (fun st r v => r.mapM (dR st) = some v)
       (List.mapM.loop g lP accP) := by
   intro l
@@ -2174,9 +2176,9 @@ theorem mapM_cspecF {env : Env} {fe : IFEnv} {α αP β βP : Type}
     (d : EStore → α → Option αP) (hd : DExt d) (dR : EStore → β → Option βP) (hdR : DExt dR)
     (Q : EStore → Prop) (hQ : ∀ {st st' : EStore}, Ext st st' → Q st → Q st')
     (f : α → AM β) (g : αP → CheckM βP)
-    (hf : ∀ a aP, CSpecF env fe (fun st => Q st ∧ d st a = some aP) (f a)
+    (hf : ∀ a aP, CSpecF lim env fe (fun st => Q st ∧ d st a = some aP) (f a)
       (fun st r v => dR st r = some v) (g aP)) (l : List α) (lP : List αP) :
-    CSpecF env fe (fun st => Q st ∧ l.mapM (d st) = some lP)
+    CSpecF lim env fe (fun st => Q st ∧ l.mapM (d st) = some lP)
       (l.mapM f) (fun st r v => r.mapM (dR st) = some v) (lP.mapM g) := by
   intro s₀ s' r hok hpre hrun
   exact mapMLoop_cspecF d hd dR hdR Q hQ f g hf l lP [] [] s₀ s' r hok
@@ -2194,12 +2196,12 @@ theorem classesNfs_spec {env : Env} (fe : IFEnv)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t) :
     ∀ (ms : List Arena.TargetMajor) (MsP : List ConLeche.TargetMajor),
     (∀ M ∈ MsP, Cached.TargetMajScoped M) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         tbl.mapM (dCtorNf st) = some tblP ∧ ms.mapM (dMajor st) = some MsP)
       (Arena.classesNfs .verified fe p formerTys tbl ms)
       (fun st r v => r.mapM (dMajor st) = some v ∧ ∀ M ∈ v, Cached.TargetMajScoped M)
-      (ConLeche.classesNfs (pureOps .verified) env pP formerTysP tblP MsP) := by
+      (ConLeche.classesNfs (pureOps (.verified lim)) env pP formerTysP tblP MsP) := by
   intro ms
   induction ms with
   | nil =>
@@ -2256,10 +2258,10 @@ theorem classFormerTy_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (formers : List IConstantVal) (formersP : List ConstantVal) (m : Arena.TargetMajor)
     (mP : ConLeche.TargetMajor) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => formers.mapM (Frontend.denoteCV st) = some formersP ∧ dMajor st m = some mP)
       (Arena.classFormerTy .verified fe formers m) (fun st r v => denoteE st r = some v)
-      (ConLeche.classFormerTy (pureOps .verified) (mkFEnv env) formersP mP) := by
+      (ConLeche.classFormerTy (pureOps (.verified lim)) (mkFEnv env) formersP mP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hcv, hm⟩ := hpre
   obtain ⟨hind, hlvls, -, -, -, -, hmem, -, -⟩ := dMajor_inv hm
@@ -2322,10 +2324,10 @@ the index read through `IFEnvOK`), then its type inferred and a sort; the
 constant is closed (`WScoped 0`) and fresh. -/
 theorem classConstOk_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (cv : IConstantVal) (cP : ConstantVal) :
-    CSpecF env fe (fun st => Frontend.denoteCV st cv = some cP)
+    CSpecF lim env fe (fun st => Frontend.denoteCV st cv = some cP)
       (Arena.classConstOk .verified fe cv)
       (fun _ _ _ => Expr.WScoped 0 cP.type ∧ env.find? cP.name = none)
-      (ConLeche.classConstOk (pureOps .verified) (mkFEnv env) cP) := by
+      (ConLeche.classConstOk (pureOps (.verified lim)) (mkFEnv env) cP) := by
   intro s₀ s' r hok hcv hrun
   obtain ⟨hnm, hlps, hty⟩ := Core.denoteCV_inv hcv
   simp only [Arena.classConstOk] at hrun
@@ -2337,17 +2339,17 @@ theorem classConstOk_spec {env : Env} (fe : IFEnv)
     | some ci => rw [hf] at hdup; exact absurd rfl hdup
   have hfindP : env.find? cP.name = none := IFEnvOK.miss hok.state hok.ienv hnm hfind
   -- 2. the literal-shape guard, at the record as an axiom
-  have c2 : CoreStep env fe s₀ s₀ := CoreStep.refl hok
+  have c2 : CoreStep lim env fe s₀ s₀ := CoreStep.refl hok
   have hciA : Frontend.denoteCI s₀.store (.axiomInfo cv) = some (.axiomInfo cP) := by
     simp only [Frontend.denoteCI, hcv, Option.map_some]
   obtain ⟨bl, s3, gL, rL⟩ := AM.bind_ok r1
   obtain ⟨hck3, hxL, hpL, hbl⟩ := AM.of_run (P := fun t => t = s₀)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s₀.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s₀.store t.store ∧
       t.pins = s₀.pins ∧ r = ConLeche.litShapeOk (.axiomInfo cP))
     rfl gL (litShapeOk_run s₀ (.axiomInfo cv) (.axiomInfo cP) c2.ok hciA)
   obtain ⟨hshape, r4⟩ := AM.dunless_ok AM.Never.fail_any rL
   have hshapeP : ConLeche.litShapeOk (.axiomInfo cP) = true := by rw [← hbl]; exact hshape
-  have c3 : CoreStep env fe s₀ s3 := c2.trans ⟨hck3, hxL, hpL⟩
+  have c3 : CoreStep lim env fe s₀ s3 := c2.trans ⟨hck3, hxL, hpL⟩
   -- 4. the duplicate-universe-parameter guard
   obtain ⟨hnod, r6⟩ := AM.dunless_ok AM.Never.fail_any r4
   have hnodP : ConLeche.Name.nodup cP.levelParams = true := by
@@ -2409,11 +2411,11 @@ theorem classRecTyCheck_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (cvRi cvG : IConstantVal) (cvRiP cvGP : ConstantVal)
     (hRi : Expr.WScoped 0 cvRiP.type) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteCV st cvRi = some cvRiP ∧ Frontend.denoteCV st cvG = some cvGP)
       (Arena.classRecTyCheck .verified fe cvRi cvG)
       (fun _ _ _ => Expr.WScoped 0 cvGP.type ∧ env.find? cvGP.name = none)
-      (ConLeche.classRecTyCheck (pureOps .verified) (mkFEnv env) cvRiP cvGP) := by
+      (ConLeche.classRecTyCheck (pureOps (.verified lim)) (mkFEnv env) cvRiP cvGP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hRiD, hcvG⟩ := hpre
   simp only [Arena.classRecTyCheck] at hrun
@@ -2442,13 +2444,13 @@ theorem classRecTyOk_spec {env : Env} (fe : IFEnv)
     (g : Arena.ClassGen) (gP : ConLeche.ClassGen) (k : Nat) (rc : Arena.RecShape)
     (rcP : ConLeche.RecShape) (cvRi : IConstantVal) (cvRiP : ConstantVal) (c : Nat)
     (hRi : Expr.WScoped 0 cvRiP.type) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dClassGen st g = some gP ∧ dRec st rc = some rcP ∧
         Frontend.denoteCV st cvRi = some cvRiP)
       (Arena.classRecTyOk .verified fe g k rc cvRi c)
       (fun st r v => Frontend.denoteCV st r = some v ∧ Expr.WScoped 0 v.type ∧
         env.find? v.name = none)
-      (ConLeche.classRecTyOk (pureOps .verified) (mkFEnv env) gP k rcP cvRiP c) := by
+      (ConLeche.classRecTyOk (pureOps (.verified lim)) (mkFEnv env) gP k rcP cvRiP c) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hg, hrc, hRiD⟩ := hpre
   obtain ⟨hnP, -, hcls, -, hsl, -, -, -⟩ := dClassGen_inv hg
@@ -2497,12 +2499,12 @@ theorem classRecTysOk_spec {env : Env} (fe : IFEnv)
     (g : Arena.ClassGen) (gP : ConLeche.ClassGen) (k : Nat) :
     ∀ (recs : List Arena.RecShape) (recsP : List ConLeche.RecShape) (cvs : List IConstantVal)
       (cvsP : List ConstantVal) (cls : List Nat), (∀ cv ∈ cvsP, Expr.WScoped 0 cv.type) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dClassGen st g = some gP ∧ recs.mapM (dRec st) = some recsP ∧
         cvs.mapM (Frontend.denoteCV st) = some cvsP)
       (Arena.classRecTysOk .verified fe g k recs cvs cls)
       (fun st r v => r.mapM (Frontend.denoteCV st) = some v ∧ ∀ cv ∈ v, env.find? cv.name = none)
-      (ConLeche.classRecTysOk (pureOps .verified) (mkFEnv env) gP k recsP cvsP cls) := by
+      (ConLeche.classRecTysOk (pureOps (.verified lim)) (mkFEnv env) gP k recsP cvsP cls) := by
   intro recs
   induction recs with
   | nil =>
@@ -2675,11 +2677,11 @@ theorem classRuleCheck_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List NId
     (hk : CoreSpec Arena.checkFuel) (henvR : EnvWF envR)
     (cvR : IConstantVal) (cvRP : ConstantVal) (n : Nat) (gen : EIdx)
     (genP : Expr) :
-    CSpecF envR feR
+    CSpecF lim envR feR
       (fun st => Frontend.denoteCV st cvR = some cvRP ∧ denoteE st gen = some genP ∧
         Frontend.denoteNList st.ns pushed = some pushedP)
       (Arena.classRuleCheck .verified feR pushed cvR n gen) (fun _ _ _ => True)
-      (ConLeche.classRuleCheck (pureOps .verified) (mkFEnv env₂) (mkFEnv envR) cvRP n
+      (ConLeche.classRuleCheck (pureOps (.verified lim)) (mkFEnv env₂) (mkFEnv envR) cvRP n
         genP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hcv, hgen, hie₂⟩ := hpre
@@ -2717,7 +2719,7 @@ theorem classRuleCheck_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List NId
   -- the flush
   obtain ⟨u6, s6, k6, z10⟩ := AM.bind_ok z9
   obtain ⟨hok6, hi6, hst6⟩ := (c5.ok.toR).flush k6
-  have c56 : CoreStep envR feR s5 s6 := ⟨hok6, by rw [hst6]; exact Ext.refl _, hi6.pins⟩
+  have c56 : CoreStep lim envR feR s5 s6 := ⟨hok6, by rw [hst6]; exact Ext.refl _, hi6.pins⟩
   have c16 := (c14.trans c5).trans c56
   -- the λ-telescope
   obtain ⟨q, s7, k7, z11⟩ := AM.bind_ok z10
@@ -2758,11 +2760,11 @@ theorem classRuleOk_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List NIdx)
     (hk : CoreSpec Arena.checkFuel) (henvR : EnvWF envR)
     (cvR : IConstantVal) (cvRP : ConstantVal) (n : Nat) (gen : EIdx)
     (genP : Expr) :
-    CSpecF envR feR
+    CSpecF lim envR feR
       (fun st => Frontend.denoteCV st cvR = some cvRP ∧ denoteE st gen = some genP ∧
         Frontend.denoteNList st.ns pushed = some pushedP)
       (Arena.classRuleOk .verified feR pushed cvR n gen) (fun st r v => denoteE st r = some v)
-      (ConLeche.classRuleOk (pureOps .verified) (mkFEnv env₂) (mkFEnv envR) cvRP n
+      (ConLeche.classRuleOk (pureOps (.verified lim)) (mkFEnv env₂) (mkFEnv envR) cvRP n
         genP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hcv, hgen, hie₂⟩ := hpre
@@ -2785,13 +2787,13 @@ theorem classRulesOk_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List NIdx)
     (cvGs : List IConstantVal) (cvGsP : List ConstantVal) (cvR : IConstantVal)
     (cvRP : ConstantVal) (c : Nat) :
     ∀ (xs : List Arena.ClassCtor) (xsP : List ConLeche.ClassCtor),
-    CSpecF envR feR
+    CSpecF lim envR feR
       (fun st => dClassGen st g = some gP ∧ cvGs.mapM (Frontend.denoteCV st) = some cvGsP ∧
         Frontend.denoteCV st cvR = some cvRP ∧ xs.mapM (dClassCtor st) = some xsP ∧
         Frontend.denoteNList st.ns pushed = some pushedP)
       (Arena.classRulesOk .verified feR pushed g recCls cvGs cvR c xs)
       (fun st r v => Frontend.denoteEList st r = some v)
-      (ConLeche.classRulesOk (pureOps .verified) (mkFEnv env₂) (mkFEnv envR) gP
+      (ConLeche.classRulesOk (pureOps (.verified lim)) (mkFEnv env₂) (mkFEnv envR) gP
         (ConLeche.classRecOf recCls cvGsP) cvRP c xsP) := by
   intro xs
   induction xs with
@@ -2852,13 +2854,13 @@ theorem classRecsRulesOk_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List N
     (g : Arena.ClassGen) (gP : ConLeche.ClassGen) (recCls : List Nat)
     (cvGs : List IConstantVal) (cvGsP : List ConstantVal) :
     ∀ (cvs : List IConstantVal) (cvsP : List ConstantVal) (cs : List Nat),
-    CSpecF envR feR
+    CSpecF lim envR feR
       (fun st => dClassGen st g = some gP ∧ cvGs.mapM (Frontend.denoteCV st) = some cvGsP ∧
         cvs.mapM (Frontend.denoteCV st) = some cvsP ∧
         Frontend.denoteNList st.ns pushed = some pushedP)
       (Arena.classRecsRulesOk .verified feR pushed g recCls cvGs cvs cs)
       (fun st r v => r.mapM (dRecOut st) = some v)
-      (ConLeche.classRecsRulesOk (pureOps .verified) (mkFEnv env₂) (mkFEnv envR) gP
+      (ConLeche.classRecsRulesOk (pureOps (.verified lim)) (mkFEnv env₂) (mkFEnv envR) gP
         (ConLeche.classRecOf recCls cvGsP) cvsP cs) := by
   intro cvs
   induction cvs with
@@ -2918,15 +2920,15 @@ theorem classRecsRulesOk_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List N
 
 /-- con-leche: ConLeche/Kernel/Inductives/GenRec.lean:472-479 classStreamRecs —
 **the stream's recursor constants, checked** (`checkConstantVal`): each
-passes con-leche's `checkConstantValF` at `pureOps .verified` and is stored as
+passes con-leche's `checkConstantValF` at `pureOps (.verified lim)` and is stored as
 declared, closed. -/
 theorem classStreamRecs_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) :
     ∀ (recs : List Arena.RecShape) (recsP : List ConLeche.RecShape),
-    CSpecF env fe (fun st => recs.mapM (dRec st) = some recsP)
+    CSpecF lim env fe (fun st => recs.mapM (dRec st) = some recsP)
       (Arena.classStreamRecs .verified fe recs)
       (fun st r v => r.mapM (Frontend.denoteCV st) = some v ∧ ∀ cv ∈ v, Expr.WScoped 0 cv.type)
-      (ConLeche.classStreamRecs (pureOps .verified) (mkFEnv env) recsP) := by
+      (ConLeche.classStreamRecs (pureOps (.verified lim)) (mkFEnv env) recsP) := by
   intro recs
   induction recs with
   | nil =>
@@ -3237,14 +3239,14 @@ end GR
 **THEOREM 1 for the GENERATED recursor stage**, at the constructors'
 environment `env₂` (index `fe₂`), on the pass's classes (`ClassMajScoped`)
 and table: an accepting twin run answers con-leche's `genRecCheck` at
-`pureOps .verified` — the output family denotes con-leche's,
+`pureOps (.verified lim)` — the output family denotes con-leche's,
 every output recursor is fresh in `env₂`, and the returned index answers
 exactly as `fe₂` (the pushes popped: same list, same row at every key, same
 base and tables, `GR.FEq`).  The rule stage's knot calls run at the rule-less
 recursors' environment (`consBlockRecsBare`, well formed by
 `envWF_consBlockRecsBare`), and its domain test is con-leche's at `env₂` by
 `DomPass`; the flushes restore the invariant at whichever index the state
-reads, and the last one leaves `CheckOK false env₂ fe₂` (the `CoreStep`
+reads, and the last one leaves `CheckOK lim env₂ fe₂` (the `CoreStep`
 frame). -/
 theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv₂ : EnvWF env₂)
@@ -3255,14 +3257,14 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     (blockP : List ConstantInfo)
     (hMs : ∀ M ∈ MsP, Cached.ClassMajScoped pP.nP M)
     (hT : ∀ cv ∈ pP.formers, Expr.WScoped 0 cv.type) :
-    CSpecF env₂ fe₂
+    CSpecF lim env₂ fe₂
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st params = some paramsP ∧
         tbl.mapM (dCtorNf st) = some tblP ∧ dClassRead st rd = some rdP ∧
         ms.mapM (dMajor st) = some MsP ∧ Frontend.denoteCIList st block = some blockP)
       (Arena.genRecCheck .verified fe₂ p nestedBit params tbl rd ms block)
       (fun st r v => r.2.mapM (dRecOut st) = some v ∧ (∀ t ∈ v, env₂.find? t.1.name = none) ∧
         GR.FEq r.1 fe₂ ∧ (FlagsOK fe₂ → FlagsOK r.1))
-      (ConLeche.genRecCheck (pureOps .verified) (mkFEnv env₂) pP nestedBit paramsP
+      (ConLeche.genRecCheck (pureOps (.verified lim)) (mkFEnv env₂) pP nestedBit paramsP
         tblP rdP MsP blockP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hpar, htbl, hrd, hms, hblk⟩ := hpre
@@ -3304,7 +3306,7 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
         (nestedBit || MsP.any (·.member.isNone))) = false := by
       rw [← hlarge]; simp only [Bool.not_eq_true] at hL; simp [hL]
     generalize hs3 : s2 = s3 at z3
-    have c13 : CoreStep env₂ fe₂ s₀ s3 := hs3 ▸ c12
+    have c13 : CoreStep lim env₂ fe₂ s₀ s3 := hs3 ▸ c12
     have hcvRis3 : cvRis.mapM (Frontend.denoteCV s3.store) = some cvRisP := hs3 ▸ hcvRis
     have z4 := z3
   all_goals
@@ -3345,7 +3347,7 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     obtain ⟨c6, fTCP, hfTC, hF6⟩ := GR.mapM_cspecF dMajor dMajor_ext (fun st e => denoteE st e)
       dExt_denoteE (fun st => p.formers.mapM (Frontend.denoteCV st) = some pP.formers)
       (fun hx h => dExt_denoteCV.list hx _ _ h) (Arena.classFormerTy .verified fe₂ p.formers)
-      (ConLeche.classFormerTy (pureOps .verified) (mkFEnv env₂) pP.formers)
+      (ConLeche.classFormerTy (pureOps (.verified lim)) (mkFEnv env₂) pP.formers)
       (fun m mP s₀ s' r hok hpre hrun => classFormerTy_spec fe₂ hk henv₂ p.formers pP.formers
         m mP s₀ s' r hok ⟨hpre.1, hpre.2⟩ hrun) ms2 Ms2P s5 s6 fTC c5.ok
       ⟨dExt_denoteCV.list c15.ext _ _ hcvT, dMajor_ext.list c5.ext _ _ hms2⟩ k6
@@ -3443,9 +3445,9 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     obtain ⟨hr15, hs15⟩ := AM.pure_ok z15
     subst hr15
     rw [← hs15] at hok13 hi13 hst13
-    have hframe : CoreStep env₂ fe₂ s₀ s' :=
+    have hframe : CoreStep lim env₂ fe₂ s₀ s' :=
       ⟨hok13, by rw [hst13]; exact hext12, by rw [hi13.pins, hpins12]⟩
-    have hFOk : FOk (ConLeche.genRecCheck (pureOps .verified) (mkFEnv env₂) pP
+    have hFOk : FOk (ConLeche.genRecCheck (pureOps (.verified lim)) (mkFEnv env₂) pP
         nestedBit paramsP tblP rdP MsP blockP) outP := by
       simp only [ConLeche.genRecCheck, mkFEnv_env]
       refine FOk.bind hF1 (FOk.bind hF2 ?_)
@@ -3502,7 +3504,7 @@ by the parameters (`classKeyOfS_sim`). -/
 theorem classKeyOf_spec {env : Env} (fe : IFEnv) (nP : Nat) (params : List EIdx)
     (paramsP : List Expr) (hpl : paramsP.length = nP)
     (hp : ∀ x ∈ paramsP, Expr.WScoped nP x) (k : Arena.ClassKey) (kP : ConLeche.ClassKey) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteEList st params = some paramsP ∧ dClassKey st k = some kP)
       (Arena.classKeyOf nP params k)
       (fun st r v => dClassKey st r = some v ∧ ∀ x ∈ v.ds, Expr.WScoped nP x)
@@ -3566,7 +3568,7 @@ theorem classKeysOf_spec {env : Env} (fe : IFEnv) (nP : Nat) (params : List EIdx
     (hp : ∀ x ∈ paramsP, Expr.WScoped nP x) :
     ∀ (ks : List Arena.ClassKey) (ksP : List ConLeche.ClassKey) (acc : List Arena.ClassKey)
       (accP : List ConLeche.ClassKey), (∀ k ∈ accP, ∀ x ∈ k.ds, Expr.WScoped nP x) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteEList st params = some paramsP ∧
         ks.mapM (dClassKey st) = some ksP ∧ acc.mapM (dClassKey st) = some accP)
       (List.mapM.loop (Arena.classKeyOf nP params) ks acc)
@@ -3630,12 +3632,12 @@ theorem checkBlockClasses_spec {env₁ : Env} (fe₁ : IFEnv)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape) (params : List EIdx)
     (paramsP : List Expr) (hpl : paramsP.length = pP.nP)
     (hp : ∀ x ∈ paramsP, Expr.WScoped pP.nP x) :
-    CSpecF env₁ fe₁
+    CSpecF lim env₁ fe₁
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st params = some paramsP)
       (Arena.checkBlockClasses .verified fe₁ p params)
       (fun st r v => dClassRead st r.1 = some v.1 ∧ r.2.mapM (dMajor st) = some v.2 ∧
         ∀ M ∈ v.2, Cached.ClassMajScoped pP.nP M)
-      (ConLeche.checkBlockClasses (pureOps .verified) (mkFEnv env₁) pP paramsP) := by
+      (ConLeche.checkBlockClasses (pureOps (.verified lim)) (mkFEnv env₁) pP paramsP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hpar⟩ := hpre
   obtain ⟨-, hrecs, hnP, -, -, -, -⟩ := dShape_inv hsh

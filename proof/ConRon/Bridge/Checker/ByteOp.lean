@@ -33,6 +33,8 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 /-! ## The pure side -/
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations — every side of every
@@ -78,10 +80,10 @@ theorem checkByteOp_pure {env env2 : Env} {nm : ConLeche.Name}
     (hG : (ConLeche.byteOpGuard env2 nm && ConLeche.byteOpStoredOk env2 nm) = true)
     (hT : ConLeche.byteOpTowerOk env nm = true)
     (hf : env2.find? nm = some (.defnInfo cv' v' hint'))
-    (hc : ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 3
+    (hc : ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) 3
       ((ConLeche.byteOpEquations 0 nm).map fun eq =>
         (Expr.substConst0 nm v' eq.1, Expr.substConst0 nm v' eq.2)) = .ok true) :
-    ConLeche.checkByteOp (ConLeche.pureOps .verified) env env2 nm = .ok () := by
+    ConLeche.checkByteOp (ConLeche.pureOps (.verified lim)) env env2 nm = .ok () := by
   simp only [ConLeche.checkByteOp, hG, hT, Bool.and_self, hf, hc, bind, Except.bind, ite_true]
   rfl
 
@@ -106,10 +108,10 @@ type, then the stored value, which is closed (`EnvWF env2`).  No core call; the 
 invariant is carried at `env`/`fe`. -/
 theorem checkByteOpAtFe2_bridge {env env2 : Env} {fe fe2 : IFEnv} {cn : NIdx}
     {nm : ConLeche.Name} {v : EIdx} {s s' : AState}
-    (hck : CheckOK false env fe s) (hok2 : StepOK env2 fe2 s)
+    (hck : CheckOK lim env fe s) (hok2 : StepOK env2 fe2 s)
     (hn : denoteN s.store.ns cn = some nm)
     (hrun : checkByteOpAtFe2 fe2 cn s = .ok (some v, s')) :
-    CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
+    CheckOK lim env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       (ConLeche.byteOpGuard env2 nm && ConLeche.byteOpStoredOk env2 nm) = true ∧
       ∃ cv' v' hint', env2.find? nm = some (.defnInfo cv' v' hint') ∧
         denoteE s'.store v = some v' := by
@@ -167,12 +169,12 @@ with the stored value, certified at `fe` at depth 3 (`Arena.checkByteOpEqs`): an
 is con-leche's certification. -/
 theorem checkByteOpEqs_bridge {env env2 : Env} {fe : IFEnv} {cn : NIdx} {nm : ConLeche.Name}
     {v : EIdx} {cv' : ConstantVal} {v' : Expr} {hint' : ReducibilityHint} {s s' : AState}
-    (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s) (henv : EnvWF env)
+    (hk : CoreSpec Arena.checkFuel) (hck : CheckOK lim env fe s) (henv : EnvWF env)
     (henv2 : EnvWF env2) (hfind : env2.find? nm = some (.defnInfo cv' v' hint'))
     (hn : denoteN s.store.ns cn = some nm) (hv : denoteE s.store v = some v')
     (hrun : checkByteOpEqs .verified fe cn v s = .ok ((), s')) :
-    CoreStep env fe s s' ∧
-      ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 3
+    CoreStep lim env fe s s' ∧
+      ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) 3
         ((ConLeche.byteOpEquations 0 nm).map fun eq =>
           (Expr.substConst0 nm v' eq.1, Expr.substConst0 nm v' eq.2)) = .ok true := by
   simp only [Arena.checkByteOpEqs] at hrun
@@ -182,7 +184,7 @@ theorem checkByteOpEqs_bridge {env env2 : Env} {fe : IFEnv} {cn : NIdx} {nm : Co
   obtain ⟨ps, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hst2, hx2, hc2, hp2, hdps⟩ :=
     substConst0Pairs_run hck1.state hck1.pins (denoteN_ext hn hx1) (denote_ext hv hx1) hdeq g2
-  have hck2 : CheckOK false env fe s2 := hck1.mono hst2 hx2 hc2 hp2
+  have hck2 : CheckOK lim env fe s2 := hck1.mono hst2 hx2 hc2 hp2
   obtain ⟨okb, s3, g3, r3⟩ := AM.bind_ok r2
   obtain ⟨hstepC, hcertOf⟩ := certifyEqs_bridge hk hck2 henv hdps (byteOpEqs_wscoped henv2 hfind) g3
   rcases AM.ite_ok r3 with ⟨hy, r4⟩ | ⟨_, r4⟩
@@ -208,12 +210,12 @@ of the recurrences with the operation's self-references replaced by its stored v
 succeeds, so an accepting run is con-leche's accepting run. -/
 theorem checkByteOp_bridge {env env2 : Env} {fe fe' : IFEnv}
     {ci : IConstantInfo} {cn : NIdx} {nm : ConLeche.Name} {s s' : AState}
-    (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s) (henv : EnvWF env)
+    (hk : CoreSpec Arena.checkFuel) (hck : CheckOK lim env fe s) (henv : EnvWF env)
     (hok2 : StepOK env2 (fe.push ci) s) (hcn : ci.name = cn)
     (hn : denoteN s.store.ns cn = some nm)
     (hrun : checkByteOp .verified fe ci cn s = .ok (fe', s')) :
-    CoreStep env fe s s' ∧ IFEnv.SameView fe' fe ∧
-      ConLeche.checkByteOp (ConLeche.pureOps .verified) env env2 nm = .ok () := by
+    CoreStep lim env fe s s' ∧ IFEnv.SameView fe' fe ∧
+      ConLeche.checkByteOp (ConLeche.pureOps (.verified lim)) env env2 nm = .ok () := by
   subst hcn
   have hsv := IFEnv.sameView_popTemp fe ci
   simp only [Arena.checkByteOp] at hrun
@@ -225,7 +227,7 @@ theorem checkByteOp_bridge {env env2 : Env} {fe fe' : IFEnv}
   | some v =>
   obtain ⟨hck1, hx1, hp1, hgP, cv', v', hint', hfindP, hv1⟩ :=
     checkByteOpAtFe2_bridge hck hok2 hn g1
-  have hckP : CheckOK false env
+  have hckP : CheckOK lim env
       (((fe.push ci).popTemp ci.name fe.idx[ci.name]?).setFlags fe.natLit fe.strLit) s1 :=
     hck1.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)
   have hn1 : denoteN s1.store.ns ci.name = some nm := denoteN_ext hn hx1

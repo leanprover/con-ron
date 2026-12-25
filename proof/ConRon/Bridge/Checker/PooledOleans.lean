@@ -34,6 +34,8 @@ variable {allow : Bool}
 open ConLeche ConRon.Arena
 open ConRon.Arena.Frontend.Olean (OleanFs OleanPins ModRef ValueCache readValue)
 
+variable {lim : Nat}
+
 
 /-! ## The filled stream -/
 
@@ -450,7 +452,7 @@ theorem pooled_fold_oleans
     (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
     (hacc : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
       .verified pins I ds w {} s₁.worker = .ok (.ok (), s'')) :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) allow pinsP
+    ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP
       (fillStream sp F valuesP dsP) =
         .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP) (allowAxioms := allow)) ∧
       ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by

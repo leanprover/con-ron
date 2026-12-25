@@ -42,6 +42,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena
 
+variable {lim : Nat}
+
 /-! ## Two denotation facts the whole tier uses
 
 Both are facts about the READBACK rather than about `CheckerBase`, so they
@@ -517,14 +519,14 @@ tier runs from a boundary — so the rule is about the right-hand side of a `:`
 and about `DeclOut`-shaped records, and nothing else.
 
 **Why `StepOK` carries `IFEnvOK` and not `CheckOK`.**  `CheckOK` carries
-`CacheOK false env s`, the fourteen caches read AT an environment, and an
+`CacheOK lim env s`, the fourteen caches read AT an environment, and an
 install grows the environment: the entries a `whnf`/`infer`/`defeq` cache
 holds were computed at `env` and say nothing at `env.push c`.  That is
 precisely why `checkDeclStep`'s bracket OPENS with `flushCaches`.  So a value
 check that has just installed a constant cannot hand back `CheckOK` at the
 extended environment and must not claim to; what it does know is the four
 clauses below, and the invariant at the pre-insertion environment — which it
-hands back separately, as `CoreStep env fe s s'`.  Putting `CheckOK` in
+hands back separately, as `CoreStep lim env fe s s'`.  Putting `CheckOK` in
 `StepOK` would be the `PersIFEnv` defect again, one field over. -/
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK
@@ -558,9 +560,9 @@ con-leche: ConLeche/Verify/Cached/BridgeC.lean:609 checkDeclStepC_run
 the environment well formed, the own index its list's index (con-leche's
 `fe = mkFEnv fe.env`, for the layer above the frozen one), no table without its
 structure, and the pin table persistent. -/
-structure FoldOK (env : Env) (fe : IFEnv) (s : AState) :
+structure FoldOK (lim : Nat) (env : Env) (fe : IFEnv) (s : AState) :
     Prop where
-  check : CheckOK false env fe s
+  check : CheckOK lim env fe s
   envWF : EnvWF env
   /-- every table of the own index's list is well shaped -/
   tblShape : ∀ t ∈ fe.env.tables, IProjTableOK t
@@ -576,7 +578,7 @@ hypothesis is `FoldOK` passes to one whose hypothesis is `StepOK`.
 `FoldOK` across a step that only appends" — so this one is spelled the way
 Lean spells a parent projection.) -/
 theorem FoldOK.toStepOK {env : Env} {fe : IFEnv} {s : AState}
-    (h : FoldOK env fe s) : StepOK env fe s where
+    (h : FoldOK lim env fe s) : StepOK env fe s where
   ienv := h.check.ienv
   envWF := h.envWF
   coh := h.coh
@@ -590,8 +592,8 @@ move, and the pin handles, which did not either.
 It lives here rather than in `Bridge/Checker/Arms.lean` because
 `DeclVal.lean`'s `checkThmVal_bridge`, two modules lower, uses it. -/
 theorem FoldOK.step {env : Env} {fe : IFEnv} {s s' : AState}
-    (h : FoldOK env fe s) (hck : CheckOK false env fe s') (hp : s'.pins = s.pins) :
-    FoldOK env fe s' where
+    (h : FoldOK lim env fe s) (hck : CheckOK lim env fe s') (hp : s'.pins = s.pins) :
+    FoldOK lim env fe s' where
   check := hck
   envWF := h.envWF
   tblShape := h.tblShape

@@ -46,13 +46,15 @@ open ConRon.Bridge.Frontend
 
 universe w
 
+variable {lim : Nat}
+
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:290 streamEnv_consts — **an accepted pure
 fold's stream has distinct names**: its push chain from the empty environment. -/
 theorem pure_nodup {allow : Bool} {pinsP : List NatOpPinSet} {ds : List Declaration}
-    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) allow pinsP ds =
+    (h : ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP ds =
       .ok (ConLeche.streamEnv ds (allowAxioms := allow))) :
     ((ConLeche.Cached.recsConsts allow ds).map (·.name)).Nodup := by
-  have h' : ds.foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) allow pinsP)
+  have h' : ds.foldlM (ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP)
       Env.empty = .ok (ConLeche.streamEnv ds (allowAxioms := allow)) := h
   have hch := (ConLeche.PureRun.of_foldlM (pins := pinsP) ds h').chain (ConLeche.Cached.PushChain.refl Env.empty)
   have hnd : ConLeche.NodupNames (ConLeche.streamEnv ds (allowAxioms := allow)) := by
@@ -172,7 +174,7 @@ theorem stagesC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     StoreWF sH.store ∧ ∃ rcC rcS preC, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
       ConLeche.Frontend.parseChunks chunksS = .ok rcS ∧
       (∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames) ∧
-      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) cfg.allowAxioms pins
+      ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) cfg.allowAxioms pins
           (ConLeche.Frontend.preparePrelude preC rcS.decls).toList =
         .ok (ConLeche.streamEnv (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
           (allowAxioms := cfg.allowAxioms)) ∧

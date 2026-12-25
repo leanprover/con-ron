@@ -40,6 +40,8 @@ open scoped Lean.Order
 
 variable {mode : CheckMode} {eager : Bool} {env : Env}
 
+variable {lim : Nat}
+
 /-! ## 1. The answer relation
 
 `Bridge/Core/Knot.lean`'s `SimE` at a `Level` answer.  There is no
@@ -94,14 +96,14 @@ the fuel every entry is called with).
 tier's `CoreSpec` is therefore fully discharged by the Core tier (the six
 body walks `KnotSpec` itself rests on are closed too). -/
 theorem ensureSortCore_spec {fe : IFEnv} {f : Nat}
-    (hsim : KnotSpec false env fe f)
+    (hsim : KnotSpec lim false env fe f)
     (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr)
-    (hok : CheckOK false env fe s₀) (hden : denoteE s₀.store i = some e)
+    (hok : CheckOK lim env fe s₀) (hden : denoteE s₀.store i = some e)
     (hw : Expr.WScoped d e) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.ensureSortCore .verified fe f d i
-    ⦃fun r s' => CheckOK false env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK lim env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimL (ConLeche.ensureSortCore .verified false env) d e s'.store r; ⊤⦄ := by
+        SimL (ConLeche.ensureSortCore (.verified lim) false env) d e s'.store r; ⊤⦄ := by
   unfold ConRon.Arena.ensureSortCore ConRon.Arena.pureFnsA
   -- both failing branches have native specs and leave no condition; the
   -- sort exit is `SimL.of_whnfSort`

@@ -51,6 +51,8 @@ open ConRon.Bridge.Core
 attribute [local bridge_grind =] Core.denoteEView_fvar_map
 attribute [local bridge_grind ←] viewOK_fvar
 
+variable {lim : Nat}
+
 /-! ## The applied certificate -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:466-476 strCertApplied — **THEOREM 1 for
@@ -121,17 +123,17 @@ theorem strCertGuard_eq (env : Env) (hyps : List Expr) (concl proof : Expr) :
 syntactic guards** (`litCertGuard`): the four ground walks on the proof
 (`pinGuardWalk_run`), the hypotheses' and the conclusion's constants. -/
 theorem litCertGuard_runsC {env : Env} {fe : IFEnv} {hyps : List EIdx} {concl proof : EIdx}
-    {HS : List Expr} {C P : Expr} {s : AState} (hck : CheckOK false env fe s)
+    {HS : List Expr} {C P : Expr} {s : AState} (hck : CheckOK lim env fe s)
     (hh : Frontend.denoteEList s.store hyps = some HS) (hc : denoteE s.store concl = some C)
     (hp : denoteE s.store proof = some P) :
-    RunsC env fe (Arena.litCertGuard fe hyps concl proof) s
+    RunsC lim env fe (Arena.litCertGuard fe hyps concl proof) s
       (ConLeche.strCertGuard env HS C P) := by
   rw [strCertGuard_eq]
   unfold Arena.litCertGuard
   refine RunsC.bind fun {g s1} g1 => ?_
   simp only [Arena.groundGuards] at g1
   obtain ⟨hck1, hx1, hp1, rfl⟩ := pinGuardWalk_run hck (Ext.refl _) rfl hp g1
-  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  have c1 : CoreStep lim env fe s s1 := ⟨hck1, hx1, hp1⟩
   refine ⟨c1, RunsC.guard hck1 rfl fun _ => ?_⟩
   refine RunsC.bindB (constsResolveAll_runsC hyps HS hck1 (denoteEList_ext hx1 _ _ hh))
     fun {s2} c2 => ?_
@@ -160,9 +162,9 @@ theorem strPinGuardGoP_eq (env : Env) :
 guards over the zip** (`strPinGuardGo`), one `litCertGuard_runsC` per pair. -/
 theorem strPinGuardGo_runsC {env : Env} {fe : IFEnv} :
     ∀ (stmts : List (Nat × List EIdx × EIdx)) (xs : List (Nat × List Expr × Expr))
-      (proofs : List EIdx) (ps : List Expr) (s : AState), CheckOK false env fe s →
+      (proofs : List EIdx) (ps : List Expr) (s : AState), CheckOK lim env fe s →
       denoteStmts s.store stmts = some xs → Frontend.denoteEList s.store proofs = some ps →
-      RunsC env fe (Arena.strPinGuardGo fe stmts proofs) s (strPinGuardGoP env xs ps) := by
+      RunsC lim env fe (Arena.strPinGuardGo fe stmts proofs) s (strPinGuardGoP env xs ps) := by
   intro stmts
   induction stmts with
   | nil =>
@@ -202,10 +204,10 @@ theorem strPinGuard_eq (env : Env) (ps : NatOpPinSet) :
 ground guard**: its certificates' (`strPinGuardGo_runsC`), its type pins'
 (`typePinsGuard_spec`) and its pin's four (`pinGuardWalk_run`). -/
 theorem strPinGuard_runsC {env : Env} {fe : IFEnv} {stmts : List (Nat × List EIdx × EIdx)}
-    {ps : INatOpPinSet} {psP : NatOpPinSet} {s : AState} (hck : CheckOK false env fe s)
+    {ps : INatOpPinSet} {psP : NatOpPinSet} {s : AState} (hck : CheckOK lim env fe s)
     (hst : denoteStmts s.store stmts = some ConLeche.strCertStmts)
     (hps : PinSetDenote s.store ps psP) :
-    RunsC env fe (Arena.strPinGuard fe stmts ps) s (ConLeche.strPinGuard env psP) := by
+    RunsC lim env fe (Arena.strPinGuard fe stmts ps) s (ConLeche.strPinGuard env psP) := by
   rw [strPinGuard_eq]
   unfold Arena.strPinGuard
   refine RunsC.bindB (strPinGuardGo_runsC stmts _ _ _ s hck hst hps.stringProofs)
@@ -215,7 +217,7 @@ theorem strPinGuard_runsC {env : Env} {fe : IFEnv} {stmts : List (Nat × List EI
   refine RunsC.bind fun {g s2} g2 => ?_
   obtain ⟨hck2, hx2, hp2, rfl⟩ := AM.of_run (P := fun t => t = s1) rfl g2
     (typePinsGuard_spec _ _ s1 c1.ok hps1.stringTypePins)
-  have c2 : CoreStep env fe s1 s2 := ⟨hck2, hx2, hp2⟩
+  have c2 : CoreStep lim env fe s1 s2 := ⟨hck2, hx2, hp2⟩
   refine ⟨c2, RunsC.guard hck2 rfl fun _ r s' g3 => ?_⟩
   simp only [Arena.groundGuards] at g3
   obtain ⟨hck3, hx3, hp3, rfl⟩ := pinGuardWalk_run hck2 (Ext.refl _) rfl
@@ -262,12 +264,12 @@ theorem checkStrCerts_bridge_aux {env : Env} {fe : IFEnv}
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) :
     ∀ (stmts : List (Nat × List EIdx × EIdx)) (xs : List (Nat × List Expr × Expr))
       (proofs : List EIdx) (ps : List Expr) (r : Bool) (s s' : AState),
-      CheckOK false env fe s → denoteStmts s.store stmts = some xs →
+      CheckOK lim env fe s → denoteStmts s.store stmts = some xs →
       Frontend.denoteEList s.store proofs = some ps →
       (∀ st ∈ xs, (∀ hyp ∈ st.2.1, hyp.wscopedB 2 = true) ∧ st.2.2.wscopedB 4 = true) →
       Arena.checkStrCerts .verified fe stmts proofs s = .ok (r, s') →
-      CoreStep env fe s s' ∧
-        ConLeche.checkStrCerts (ConLeche.pureOps .verified) env xs ps = .ok r := by
+      CoreStep lim env fe s s' ∧
+        ConLeche.checkStrCerts (ConLeche.pureOps (.verified lim)) env xs ps = .ok r := by
   have hknot := hk.knot env fe henv
   intro stmts
   induction stmts with
@@ -316,27 +318,27 @@ theorem checkStrCerts_bridge_aux {env : Env} {fe : IFEnv}
     obtain ⟨hck2, hx2, hp2, hap⟩ := AM.of_run (P := fun t => t = s1) rfl g2
       (strCertApplied_spec s1 pf vars hyps P HS c1.ok (denote_ext hP c1.ext)
         (denoteEList_ext c1.ext _ _ hHS))
-    have c2 : CoreStep env fe s1 s2 := ⟨hck2, hx2, hp2⟩
+    have c2 : CoreStep lim env fe s1 s2 := ⟨hck2, hx2, hp2⟩
     have c02 := c1.trans c2
     have hwsA : Expr.WScoped 4 (ConLeche.strCertApplied P vars HS) :=
       ConLeche.Cached.strCertApplied_wscoped hwh hg
     -- infer
     obtain ⟨tp, s3, g3, r4⟩ := AM.bind_ok r3
     obtain ⟨hck3, hx3, hp3, hsim3⟩ := AM.of_run (P := fun t => t = s2)
-      (Q := fun r t => CheckOK false env fe t ∧ Ext s2.store t.store ∧ t.pins = s2.pins ∧
-        Core.SimE (ConLeche.inferTypeCore .verified false env) 4 _ t.store r)
+      (Q := fun r t => CheckOK lim env fe t ∧ Ext s2.store t.store ∧ t.pins = s2.pins ∧
+        Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) 4 _ t.store r)
       rfl g3 (hknot.infer s2 4 ap _ hck2 hap hwsA)
     obtain ⟨tpx, htp3, hwstp, hF3⟩ := hsim3
-    have c3 : CoreStep env fe s2 s3 := ⟨hck3, hx3, hp3⟩
+    have c3 : CoreStep lim env fe s2 s3 := ⟨hck3, hx3, hp3⟩
     have c03 := c02.trans c3
     -- the comparison
     obtain ⟨b, s4, g4, r5⟩ := AM.bind_ok r4
     obtain ⟨hck4, hx4, hp4, hF4⟩ := AM.of_run (P := fun t => t = s3)
-      (Q := fun r t => CheckOK false env fe t ∧ Ext s3.store t.store ∧ t.pins = s3.pins ∧
-        Core.SimV (ConLeche.isDefEqCore .verified false env) 4 tpx C r)
+      (Q := fun r t => CheckOK lim env fe t ∧ Ext s3.store t.store ∧ t.pins = s3.pins ∧
+        Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) 4 tpx C r)
       rfl g4 (hknot.defeq s3 4 tp concl tpx C hck3 htp3 (denote_ext hC c03.ext) hwstp
         (ConLeche.Expr.WScoped.of_wscopedB hwc))
-    have c4 : CoreStep env fe s3 s4 := ⟨hck4, hx4, hp4⟩
+    have c4 : CoreStep lim env fe s3 s4 := ⟨hck4, hx4, hp4⟩
     have c04 := c03.trans c4
     rcases AM.ite_ok r5 with ⟨hb, r6⟩ | ⟨hnb, r6⟩
     rotate_left
@@ -412,12 +414,12 @@ only after the guard answered `true`. -/
 theorem checkStrCertsAt_bridge {env : Env} {fe : IFEnv}
     {stmts : List (Nat × List EIdx × EIdx)} {ps : INatOpPinSet} {psP : NatOpPinSet}
     {b : Bool} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
-    (hck : CheckOK false env fe s) (hps : PinSetDenote s.store ps psP)
+    (hck : CheckOK lim env fe s) (hps : PinSetDenote s.store ps psP)
     (hst : denoteStmts s.store stmts = some ConLeche.strCertStmts)
     (hpg : ConLeche.strPinGuard env psP = true)
     (hr : Arena.checkStrCertsAt .verified fe stmts ps s = .ok (b, s')) :
-    CoreStep env fe s s' ∧
-      ConLeche.checkStrCertsAt (ConLeche.pureOps .verified) env psP = .ok b := by
+    CoreStep lim env fe s s' ∧
+      ConLeche.checkStrCertsAt (ConLeche.pureOps (.verified lim)) env psP = .ok b := by
   have hknot := hk.knot env fe henv
   obtain ⟨htc, hpc⟩ := strPinGuard_closed hpg
   simp only [Arena.checkStrCertsAt] at hr
@@ -425,7 +427,7 @@ theorem checkStrCertsAt_bridge {env : Env} {fe : IFEnv}
   obtain ⟨hck1, hx1, hp1, hF1⟩ := AM.of_run (P := fun t => t = s) rfl g1
     (checkTypePins_spec hk henv ps.stringTypePins _ s hck hps.stringTypePins htc)
   simp only [typePinsOp, SimBOp] at hF1
-  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  have c1 : CoreStep lim env fe s s1 := ⟨hck1, hx1, hp1⟩
   cases okT with
   | false =>
     simp only [Bool.not_false, ite_true] at r1
@@ -436,18 +438,18 @@ theorem checkStrCertsAt_bridge {env : Env} {fe : IFEnv}
   obtain ⟨ue, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hue⟩ := AM.of_run (P := fun t => t = s1) rfl g2
     (utf8EncodeStored_spec (knot := false) (env := env) (fe := fe) s1 hck1)
-  have c2 : CoreStep env fe s1 s2 := ⟨hck2, hx2, hp2⟩
+  have c2 : CoreStep lim env fe s1 s2 := ⟨hck2, hx2, hp2⟩
   have c02 := c1.trans c2
   obtain ⟨ok, s3, g3, r3⟩ := AM.bind_ok r2
   obtain ⟨hck3, hx3, hp3, hF3⟩ := AM.of_run (P := fun t => t = s2)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s2.store t.store ∧ t.pins = s2.pins ∧
-      Core.SimV (ConLeche.isDefEqCore .verified false env) 0 (ConLeche.utf8EncodeStored env)
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s2.store t.store ∧ t.pins = s2.pins ∧
+      Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) 0 (ConLeche.utf8EncodeStored env)
         psP.stringPin r)
     rfl g3 (hknot.defeq s2 0 ue ps.stringPin _ _ hck2 hue
       (denote_ext hps.stringPin c02.ext)
       (ConLeche.Expr.WScoped.of_not_hasFvar (ConLeche.Cached.utf8EncodeStored_hasFvar henv))
       (ConLeche.Expr.WScoped.of_not_hasFvar hpc))
-  have c3 : CoreStep env fe s2 s3 := ⟨hck3, hx3, hp3⟩
+  have c3 : CoreStep lim env fe s2 s3 := ⟨hck3, hx3, hp3⟩
   have c03 := c02.trans c3
   cases ok with
   | false =>
@@ -473,11 +475,11 @@ theorem checkStrCertLoop_bridge {env : Env} {fe : IFEnv}
     (henv : EnvWF env) :
     ∀ (ps : List INatOpPinSet) (psP : List NatOpPinSet) (triedP : List String)
       (s s' : AState),
-      CheckOK false env fe s → PinsDenote s.store ps psP →
+      CheckOK lim env fe s → PinsDenote s.store ps psP →
       denoteStmts s.store stmts = some ConLeche.strCertStmts →
       Arena.checkStrCertLoop .verified fe stmts ps s = .ok ((), s') →
-      CoreStep env fe s s' ∧
-        ConLeche.checkStrCertLoop (ConLeche.pureOps .verified) env psP triedP = .ok () := by
+      CoreStep lim env fe s s' ∧
+        ConLeche.checkStrCertLoop (ConLeche.pureOps (.verified lim)) env psP triedP = .ok () := by
   intro ps
   induction ps with
   | nil =>
@@ -493,10 +495,10 @@ theorem checkStrCertLoop_bridge {env : Env} {fe : IFEnv}
     simp only [Arena.checkStrCertLoop] at hrun
     obtain ⟨g, s1, g1, r1⟩ := AM.bind_ok hrun
     obtain ⟨c1, rfl⟩ := strPinGuard_runsC hck hst hq _ _ g1
-    have recurse : ∀ (t : AState) (trP : List String), CoreStep env fe s t →
+    have recurse : ∀ (t : AState) (trP : List String), CoreStep lim env fe s t →
         Arena.checkStrCertLoop .verified fe stmts rest t = .ok ((), s') →
-        CoreStep env fe s s' ∧
-          ConLeche.checkStrCertLoop (ConLeche.pureOps .verified) env restP trP = .ok () := by
+        CoreStep lim env fe s s' ∧
+          ConLeche.checkStrCertLoop (ConLeche.pureOps (.verified lim)) env restP trP = .ok () := by
       intro t trP ct hrt
       obtain ⟨c', hF⟩ := ih restP trP t s' ct.ok (PinsDenote.mono ct.ext _ _ hrestP)
         (denoteStmts_ext ct.ext _ _ hst) hrt
@@ -540,15 +542,15 @@ environment guard's decline is discharged by `AM.Never.fail`. -/
 theorem checkStrCertPin_bridge
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env} {fe : IFEnv}
     {s s' : AState} (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
-    (hck : CheckOK false env fe s) (hpins : PinsDenote s.store pins pinsP)
+    (hck : CheckOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
     (hrun : Arena.checkStrCertPin .verified pins fe s = .ok ((), s')) :
-    CoreStep env fe s s' ∧
-      ConLeche.checkStrCertPin (ConLeche.pureOps .verified) pinsP env = .ok () := by
+    CoreStep lim env fe s s' ∧
+      ConLeche.checkStrCertPin (ConLeche.pureOps (.verified lim)) pinsP env = .ok () := by
   simp only [Arena.checkStrCertPin] at hrun
   obtain ⟨g, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
     (strCertEnvGuard_spec (knot := false) (env := env) (fe := fe) s hck)
-  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  have c1 : CoreStep lim env fe s s1 := ⟨hck1, hx1, hp1⟩
   cases hg : ConLeche.strCertEnvGuard env with
   | false =>
     rw [hg] at r1
@@ -560,7 +562,7 @@ theorem checkStrCertPin_bridge
   obtain ⟨stmts, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hst⟩ := AM.of_run (P := fun t => t = s1) rfl g2
     (strCertStmts_spec (knot := false) (env := env) (fe := fe) s1 hck1)
-  have c2 : CoreStep env fe s1 s2 := ⟨hck2, hx2, hp2⟩
+  have c2 : CoreStep lim env fe s1 s2 := ⟨hck2, hx2, hp2⟩
   have c02 := c1.trans c2
   obtain ⟨c3, hF⟩ := checkStrCertLoop_bridge hk henv pins pinsP [] s2 s' hck2
     (PinsDenote.mono c02.ext _ _ hpins) hst r2
@@ -662,11 +664,11 @@ theorem strGateBefore_bridge
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env} {fe : IFEnv}
     {pd : IDeclaration} {d : Declaration} {s s' : AState}
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
-    (hck : CheckOK false env fe s) (hpins : PinsDenote s.store pins pinsP)
+    (hck : CheckOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
     (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.strGateBefore .verified pins fe pd s = .ok ((), s')) :
-    CoreStep env fe s s' ∧
-      ConLeche.strGateBefore (ConLeche.pureOps .verified) pinsP env d = .ok () := by
+    CoreStep lim env fe s s' ∧
+      ConLeche.strGateBefore (ConLeche.pureOps (.verified lim)) pinsP env d = .ok () := by
   simp only [Arena.strGateBefore] at hrun
   obtain ⟨b, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨rfl, rfl⟩ := declStoresString_run hck.state hck.pins hd g1
@@ -695,7 +697,7 @@ theorem strGateOk_run {env₂ : Env} {fe₂ : IFEnv} {b : Bool} {s s' : AState}
     (hr : Arena.strGateOk fe₂ s = .ok (b, s')) :
     s' = s ∧ b = ConLeche.strGateOk env₂ := by
   -- the same store at empty caches is a checking state at `env₂`
-  have hck : CheckOK false env₂ fe₂ { s with caches := Caches.empty } :=
+  have hck : CheckOK lim env₂ fe₂ { s with caches := Caches.empty } :=
     ⟨⟨hst.wf⟩, CacheOK.of_empty rfl, hp.mono (Ext.refl _) rfl, hie.mono (Ext.refl _)⟩
   simp only [Arena.strGateOk, Arena.strTableOk] at hr
   obtain ⟨t, s1, g1, r1⟩ := AM.bind_ok hr

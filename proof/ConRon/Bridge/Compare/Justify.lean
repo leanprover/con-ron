@@ -33,6 +33,8 @@ set_option experimental.vcgen true
 open ConLeche ConRon.Arena Std.WP ConRon.Bridge.Core
 open scoped Lean.Order
 
+variable {lim : Nat}
+
 /-! ## Which records offer a statement -/
 
 /-! The seven built-in axioms' pin slots, by name. -/
@@ -93,7 +95,7 @@ theorem builtinAxiomName_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {r 
 con-leche's**: none where con-leche offers none, and an axiom record's own statement, denoting
 con-leche's, where it offers one.  The state does not move. -/
 theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declaration}
-    {r : Option IConstantVal} {s s' : AState} (hck : CheckOK false env fe s)
+    {r : Option IConstantVal} {s s' : AState} (hck : CheckOK lim env fe s)
     (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.justifiable pd s = .ok (r, s')) :
     s' = s ∧ (r = none → ConLeche.Cached.justifiable d = none) ∧

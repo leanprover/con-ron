@@ -58,6 +58,8 @@ open ConLeche.Verify ConLeche.Semantics SetTheory
 
 universe w
 
+variable {lim : Nat}
+
 /-! ## The mixed run -/
 
 /-- con-leche: ConLeche/Cached/Justify.lean:200-216 checkRecordC
@@ -68,7 +70,7 @@ reserved names' check passed, and its axiom pushed. -/
 @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
     (env' : Env) : Prop :=
   (justifiable pd = none ∧
-    ConLeche.checkDecl .verified (pureOps .verified) false pinsP env pd = .ok env') ∨
+    ConLeche.checkDecl (.verified lim) (pureOps (.verified lim)) false pinsP env pd = .ok env') ∨
   (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
     justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
     ConstantValRun env cv cv.type)
@@ -336,7 +338,7 @@ theorem MixedRun.solved {ds : List Declaration} {E E' : Env} (h : MixedRun pinsP
 with an accepted solution, carries a model**: the solution's accept is the PURE fold, the challenge's
 the mixed run. -/
 theorem mixed_model (V : Type w) [SetTheory V] {dsS rs : List Declaration}
-    (hS : ConLeche.checkDeclsPure .verified (pureOps .verified) false pinsP dsS =
+    (hS : ConLeche.checkDeclsPure (.verified lim) (pureOps (.verified lim)) false pinsP dsS =
       .ok (streamEnv dsS))
     (hrun : MixedRun pinsP ⟨mkFEnv (streamEnv dsS), recordMates rs.toArray⟩ rs Env.empty
       (streamEnv rs)) :

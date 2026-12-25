@@ -83,6 +83,8 @@ set_option experimental.vcgen true
 open ConLeche ConRon.Arena Std.WP
 open scoped Lean.Order
 
+variable {lim : Nat}
+
 /-! ## The derived `match` auxiliaries, given an owner
 
 **The clash `lakefile.toml` and `Bridge/Core/Walks/Spine.lean` both record.**
@@ -1099,7 +1101,7 @@ satisfies every clause, at every environment.  This is the
 whole content of the flush's soundness: a dropped row is a cache miss and
 nothing else. -/
 theorem CacheOK.of_empty {env : Env} {s : AState}
-    (h : s.caches = Caches.empty) : CacheOK false env s where
+    (h : s.caches = Caches.empty) : CacheOK lim env s where
   lvlEq := by intro k r hk; rw [h] at hk; simp [Caches.empty] at hk
   lvlsEq := by intro k r hk; rw [h] at hk; simp [Caches.empty] at hk
   constTy := by intro k i hk; rw [h] at hk; simp [Caches.empty] at hk

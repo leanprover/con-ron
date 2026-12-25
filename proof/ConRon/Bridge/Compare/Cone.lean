@@ -30,6 +30,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena
 
+variable {lim : Nat}
+
 /-! ## The solution's view -/
 
 /-- con-leche: ConLeche/Cached/Justify.lean:144-146 solutionOf — **the solution's index, every
@@ -80,7 +82,7 @@ table (con-leche's `ConeGood` at its name), and what the twin follows from it co
 con-leche's `entryNeeds` follows. -/
 theorem coneEntry_run {env envS : Env} {fe : IFEnv} {J : ISolution}
     {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} {n : NIdx} {ns : List NIdx}
-    {s s' : AState} (hck : CheckOK false env fe s) (hsol : IFEnvOK envS (SolView J) s)
+    {s s' : AState} (hck : CheckOK lim env fe s) (hsol : IFEnvOK envS (SolView J) s)
     (hm : MatesDen s.store J.mates matesU)
     (hrun : coneEntry J fe n s = .ok (some ns, s')) :
     RStep s s' ∧ ∃ nm, denoteN s.store.ns n = some nm ∧
@@ -149,7 +151,7 @@ theorem coneGo_run {env envS : Env} {fe : IFEnv} {J : ISolution}
     {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} :
     ∀ (fuel : Nat) (seen : Std.HashMap NIdx Bool) (work : List NIdx) (s s' : AState)
       (f : Nat) (seen' : Std.HashMap NIdx Bool),
-      CheckOK false env fe s → IFEnvOK envS (SolView J) s → MatesDen s.store J.mates matesU →
+      CheckOK lim env fe s → IFEnvOK envS (SolView J) s → MatesDen s.store J.mates matesU →
       coneGo J fe fuel seen work s = .ok ((none, f, seen'), s') →
       RStep s s' ∧ (∀ x, seen.contains x = true → seen'.contains x = true) ∧
         (∀ x ∈ work, seen'.contains x = true) ∧
@@ -235,7 +237,7 @@ justification**: the twin justifying the statement `cv` against the solution giv
 (`⟨mkFEnv envS, matesU⟩`, con-leche's `solutionOf`). -/
 theorem justifyWhy_run {env envS : Env} {fe : IFEnv} {J : ISolution}
     {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} {cv : IConstantVal}
-    {c : ConstantVal} {s s' : AState} (hck : CheckOK false env fe s)
+    {c : ConstantVal} {s s' : AState} (hck : CheckOK lim env fe s)
     (hsol : IFEnvOK envS (SolView J) s) (hm : MatesDen s.store J.mates matesU)
     (hc : Frontend.denoteCV s.store cv = some c)
     (hrun : Arena.justifyWhy J fe cv s = .ok (none, s')) :

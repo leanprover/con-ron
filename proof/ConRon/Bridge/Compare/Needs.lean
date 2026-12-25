@@ -37,6 +37,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena
 
+variable {lim : Nat}
+
 /-- con-leche: none — **every name of `L` is denoted by a handle of `hs`**. -/
 @[expose] def NamesCover (st : EStore) (hs : List NIdx) (L : List ConLeche.Name) : Prop :=
   ∀ m ∈ L, ∃ h ∈ hs, denoteN st.ns h = some m
@@ -1287,7 +1289,7 @@ theorem mates_runT {st : EStore} {mates : Std.HashMap NIdx (List NIdx)}
 
 /-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — the mates' state, then the
 projection table, at the environment's table lookup. -/
-theorem entryTail_runT {env : Env} {fe : IFEnv} {s s' : AState} (hck : CheckOK false env fe s)
+theorem entryTail_runT {env : Env} {fe : IFEnv} {s s' : AState} (hck : CheckOK lim env fe s)
     {y x3 : Arena.NeedsSt} {L : List ConLeche.Name} {n : NIdx} {nm : ConLeche.Name}
     {ns : List NIdx} (hn : denoteN s.store.ns n = some nm) (hx : TOut s.store y x3 L)
     (hrun : (match fe.findTable? n with
@@ -1341,7 +1343,7 @@ lists. -/
 theorem entryNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {ci : IConstantInfo}
     {c : ConstantInfo} {mates : Std.HashMap NIdx (List NIdx)}
     {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} {ns : List NIdx}
-    (hck : CheckOK false env fe s)
+    (hck : CheckOK lim env fe s)
     (hc : Frontend.denoteCI s.store ci = some c) (hm : MatesDen s.store mates matesU)
     (hrun : Arena.entryNeeds mates fe ci s = .ok (ns, s')) :
     RStep s s' ∧
@@ -1404,7 +1406,7 @@ theorem entryNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {ci : IConstantI
 reads, covered**: the twin's walk of the type from scratch lists a name denoting each name
 con-leche's walk lists. -/
 theorem justifyNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {e : EIdx} {t : Expr}
-    {seen : Std.HashMap EIdx Bool} {ns : List NIdx} (hck : CheckOK false env fe s)
+    {seen : Std.HashMap EIdx Bool} {ns : List NIdx} (hck : CheckOK lim env fe s)
     (he : denoteE s.store e = some t)
     (hrun : Arena.needsGo ∅ [] coreWalkFuel e s = .ok ((seen, ns), s')) :
     RStep s s' ∧ NamesCover s'.store ns (ConLeche.Cached.needsGo {} #[] t).2.toList := by

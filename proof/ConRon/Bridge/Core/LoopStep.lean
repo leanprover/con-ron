@@ -37,11 +37,15 @@ theorem twoRules_eq (rs : List RecRule) : Cached.twoRules rs = decide (1 < rs.le
       (Cached.loopRuleI mode (mkFEnv env) rc d sr' m') := by
   have hwh : ∀ {s cs}, CRel env fe s cs → DenSpec s.store sr sr' → DenE s.store m m' →
       Sim env fe (OptRel DenFired) s cs (Arena.loopRuleWhnf r fe d sr m)
-        (do pure (Cached.ruleAtAnswer (mkFEnv env) sr' (← rc.whnfIn d m'))) := by
+        (do
+          let w ← rc.whnfIn d m'
+          Cached.refuseBigMajorM (mkFEnv env) w
+          pure (Cached.ruleAtAnswer (mkFEnv env) sr' w)) := by
     intro s cs hs hr hm
     unfold Arena.loopRuleWhnf
     refine Sim.bind (K.whnfIn d hs hm) fun w w' s₁ cs₁ hw hs₁ hx _ => ?_
-    exact ruleAtAnswer_sim hs₁ (RelMono.mono hx hr) hw
+    refine Sim.bind (refuseBigMajor_sim hs₁ hw) fun _ _ s₂ cs₂ _ hs₂ hx₂ _ => ?_
+    exact ruleAtAnswer_sim hs₂ (RelMono.mono hx₂ (RelMono.mono hx hr)) (RelMono.mono hx₂ hw)
   unfold Arena.loopRule Cached.loopRuleI
   refine Sim.twin (isOpen_sim hs hm) fun o s₁ ho hs₁ hx _ => ?_
   cases ho
@@ -276,9 +280,9 @@ theorem unfoldHot_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI -/
 @[sim] theorem unfoldLoop_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
-    {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
-    Sim env fe (OptRel DenE) s cs (Arena.unfoldLoop r fe d i)
-      (Cached.unfoldLoopI (mkFEnv env) rc d e) := by
+    (body : Bool) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.unfoldLoop r fe d body i)
+      (Cached.unfoldLoopI (mkFEnv env) rc d body e) := by
   unfold Arena.unfoldLoop Cached.unfoldLoopI
   refine Sim.read (getAppFn_rd _ hs hi) fun h hh => ?_
   rw [hh.tag hs]
@@ -299,7 +303,7 @@ theorem unfoldHot_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat
     have hus := (RelMono.mono hx hus : DenLs _ _ _)
     have hk : k = Cached.iotaNumArgs e 0 := by rw [Cached.iotaNumArgs_eq_length, ← Expr.numArgs_eq_length]; exact hk
     subst hk
-    refine Sim.twin (isPendingLitOp_sim hs₂ _ hn _) fun b s₃ hb hs₃ hx _ => ?_
+    refine Sim.twin (isPendingLitOp_sim hs₂ _ _ hn _) fun b s₃ hb hs₃ hx _ => ?_
     cases hb
     have hi := (RelMono.mono hx hi : DenE _ _ _)
     have hn := (RelMono.mono hx hn : DenN _ _ _)

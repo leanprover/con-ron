@@ -49,10 +49,12 @@ open ConRon.Bridge.Frontend
 
 universe w
 
+variable {lim : Nat}
+
 /-- con-leche: none — **the check phase's start invariant** at a state with nothing installed:
 the empty environment, and the empty index over it, answer nothing. -/
 theorem DriverOK.start {s : AState} (hok : StateOK s) (hpins : PinsOK s)
-    (hc : CacheOK false Env.empty s) : DriverOK s :=
+    (hc : CacheOK lim Env.empty s) : DriverOK s :=
   { state := hok
     caches := hc
     pins := hpins

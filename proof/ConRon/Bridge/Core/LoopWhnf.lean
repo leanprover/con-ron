@@ -320,14 +320,14 @@ theorem whnfLoopIn_sim (K : KnotRel env fe r rc) (d : Nat) :
     | none =>
       dsimp only
       have hd : Sim env fe (OptRel DenE) s₃ cs₃ (Arena.deltaIn r fe d e₁) (do
-          if ← Cached.isHotM .loops then Cached.unfoldLoopI (mkFEnv env) rc d e₁'
+          if ← Cached.isHotM .loops then Cached.unfoldLoopI (mkFEnv env) rc d false e₁'
           else Cached.unfoldDefinitionI (mkFEnv env) e₁') := by
         unfold Arena.deltaIn
         refine Sim.bind (isHotM_loops_sim hs₃) fun b b' s₄ cs₄ hb hs₄ hx _ => ?_
         cases hb
         have he := (RelMono.mono hx he : DenE _ _ _)
         cases b with
-        | true => exact unfoldLoop_sim K hs₄ d he
+        | true => exact unfoldLoop_sim K hs₄ d false he
         | false => exact unfoldDefinition_sim hs₄ he
       have := Sim.bind (dw := DenE) (f := fun o => match o with
           | some e₂ => Arena.whnfLoopIn r fe d n e₂
@@ -342,6 +342,23 @@ theorem whnfLoopIn_sim (K : KnotRel env fe r rc) (d : Nat) :
       simp only [bind_assoc]
       refine bind_congr fun o => ?_
       cases o <;> simp only [pure_bind]
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1801-1812 whnfRuleLoopI — on a body that is stored. -/
+theorem whnfRuleLoop_sim (K : KnotRel env fe r rc) (d : Nat) :
+    ∀ n {s cs i e}, CRel env fe s cs → DenE s.store i e →
+      Sim env fe DenE s cs (Arena.whnfRuleLoop r fe d n i)
+        (Cached.whnfRuleLoopI (mkFEnv env) rc d e) := by
+  intro n
+  induction n with
+  | zero => intro s cs i e _ _; exact Sim.fail
+  | succ n ih =>
+    intro s cs i e hs hi
+    rw [Cached.whnfRuleLoopI.eq_def, Arena.whnfRuleLoop]
+    refine Sim.bind (K.whnfCoreIn d hs hi) fun e₁ e₁' s₁ cs₁ he hs₁ hx _ => ?_
+    refine Sim.bind (unfoldLoop_sim K hs₁ d true he) fun o o' s₂ cs₂ ho hs₂ hx _ => ?_
+    cases ho with
+    | some h => exact ih hs₂ h
+    | none => exact Sim.pure hs₂ (RelMono.mono hx he)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1794-1803 whnfEnterI -/
 theorem whnfEnter_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat) {i : EIdx} {e : Expr}

@@ -10,16 +10,16 @@ index sorts and the constructors' cons.  The capability record and official's
 `is_rec` are `Bridge/Inductives/Install.lean`'s.
 
 **Grades.**  Every stage that calls the knot is `CSpecF` against con-leche's
-function at `pureOps .verified` — the template is upstream's cached bridge
+function at `pureOps (.verified lim)` — the template is upstream's cached bridge
 (`ConLeche/Verify/Cached/BlockRunC.lean`, `NestPosC.lean`), and every statement
 carries exactly the scoping facts those carry.  The two conses are pure on both
 sides (`EnvRel`, `InstRel`).
 
 **The formers' stage runs its knot calls at the ENTRY index** and conses the
 formers only after the last of them, so `checkBlockInds_spec` is `CSpecF` at
-`env fe`: `CheckOK false env fe` still holds at the end.  Its answer carries the
+`env fe`: `CheckOK lim env fe` still holds at the end.  Its answer carries the
 new index answering for `env₁` (`EnvRel`), which is what the caller's flush
-needs (`ReadOK.flush`) to get `CheckOK false env₁ fe₁`.
+needs (`ReadOK.flush`) to get `CheckOK lim env₁ fe₁`.
 -/
 module
 
@@ -50,6 +50,8 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Bridge
 
 namespace BI
+
+variable {lim : Nat}
 
 /-! ## Small helpers -/
 
@@ -90,8 +92,8 @@ theorem dCvL_inv {st : EStore} {x : IConstantVal × LIdx} {y : ConstantVal × Le
 (`Bridge/Checker/DivMod.lean`'s `CoreStep.of_store`, which this tier cannot
 import). -/
 theorem coreStep_of_store {env : Env} {fe : IFEnv} {s s' : AState}
-    (hck : CheckOK false env fe s) (h1 : s'.store = s.store) (h2 : s'.caches = s.caches)
-    (h3 : s'.pins = s.pins) : CoreStep env fe s s' :=
+    (hck : CheckOK lim env fe s) (h1 : s'.store = s.store) (h2 : s'.caches = s.caches)
+    (h3 : s'.pins = s.pins) : CoreStep lim env fe s s' :=
   ⟨hck.mono ⟨by rw [h1]; exact hck.state.wf⟩ (by rw [h1]; exact Ext.refl _) h2 h3,
     by rw [h1]; exact Ext.refl _, h3⟩
 
@@ -103,17 +105,17 @@ open BI
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:106-117 checkBlockTele
 con-leche: ConLeche/Kernel/Inductives/BlockInstallF.lean:27-36 checkBlockTeleF
-One member's type former, against `checkBlockTele (pureOps .verified)`; the
+One member's type former, against `checkBlockTele (pureOps (.verified lim))`; the
 stored type is closed (`checkBlockTeleS_sim`'s answer). -/
 theorem checkBlockTele_specF {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (nP : Nat) (ms : Arena.MemberShape) (msP : ConLeche.MemberShape) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dMember st ms = some msP)
       (Arena.checkBlockTele .verified fe nP ms)
       (fun st r v => Frontend.denoteCV st r.1 = some v.1 ∧ denoteL st.ls r.2 = some v.2 ∧
         Expr.WScoped 0 v.1.type)
-      (ConLeche.checkBlockTele (pureOps .verified) env nP msP) := by
+      (ConLeche.checkBlockTele (pureOps (.verified lim)) env nP msP) := by
   intro s₀ s' r hok hm hrun
   obtain ⟨cv, dv, nI, cs⟩ := msP
   obtain ⟨hcv, rfl, -, -⟩ := dMember_inv hm
@@ -124,7 +126,7 @@ theorem checkBlockTele_specF {env : Env} (fe : IFEnv)
   have hcA := denoteCV_ext hcv c1.ext
   have hw1 : Expr.WScoped 0 cv.type :=
     Expr.WScoped.of_not_hasFvar (ConLeche.checkConstantVal_typeWF hF₁).1
-  have fk1 : FOk (ConLeche.checkConstantVal (pureOps .verified) env cv) () := hF₁
+  have fk1 : FOk (ConLeche.checkConstantVal (pureOps (.verified lim)) env cv) () := hF₁
   obtain ⟨t2, s₂, k2, z2⟩ := AM.bind_ok z1
   obtain ⟨c2, ⟨cvTaP, sP⟩, ⟨h2a, h2b, hw2⟩, fk2⟩ := checkSumTele_specF (env := env) fe
     (nP + ms.nIdx) ms.cvT cv hw1 s₁ s₂ t2 c1.ok hcA k2
@@ -163,11 +165,11 @@ theorem checkBlockTeles_specF {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (nP : Nat) :
     ∀ (mss : List Arena.MemberShape) (mssP : List ConLeche.MemberShape),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => mss.mapM (dMember st) = some mssP)
       (Arena.checkBlockTeles .verified fe nP mss)
       (fun st r v => r.mapM (dCvL st) = some v ∧ ∀ x ∈ v, Expr.WScoped 0 x.1.type)
-      (ConLeche.checkBlockTeles (pureOps .verified) env nP mssP) := by
+      (ConLeche.checkBlockTeles (pureOps (.verified lim)) env nP mssP) := by
   intro mss
   induction mss with
   | nil =>
@@ -202,7 +204,7 @@ theorem checkBlockTeles_specF {env : Env} (fe : IFEnv)
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:128-142 checkBlockDomsAt
 con-leche: ConLeche/Kernel/Inductives/BlockInstallF.lean:47-56 checkBlockDomsAtF
 **The parameter-domain agreement's comparison**, against
-`checkBlockDomsAt (pureOps .verified)`, the scoping hypotheses split as
+`checkBlockDomsAt (pureOps (.verified lim))`, the scoping hypotheses split as
 `checkBlockDomsAtS_sim`'s (`hc` for the opened variables' annotations, `ht`
 for the expected domains). -/
 theorem checkBlockDomsAt_specF {env : Env} (fe : IFEnv)
@@ -211,11 +213,11 @@ theorem checkBlockDomsAt_specF {env : Env} (fe : IFEnv)
     (hc : ∀ (i : Nat) (x : Expr), fvsP[i]? = some x → Expr.WScoped (off + i) x.fvarTypeD)
     (ht : ∀ (i : Nat) (x : Expr), domsP[i]? = some x → Expr.WScoped (off + i) x) :
     ∀ (j : Nat),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteEList st fvs = some fvsP ∧
         Frontend.denoteEList st doms = some domsP)
       (Arena.checkBlockDomsAt .verified fe off fvs doms j) (fun _ _ _ => True)
-      (ConLeche.checkBlockDomsAt (pureOps .verified) env off fvsP domsP j) := by
+      (ConLeche.checkBlockDomsAt (pureOps (.verified lim)) env off fvsP domsP j) := by
   have hknot := hk.knot env fe henv
   intro j
   induction j with
@@ -241,9 +243,9 @@ theorem checkBlockDomsAt_specF {env : Env} (fe : IFEnv)
     subst s3
     obtain ⟨c, s4, k4, hz4⟩ := AM.bind_ok hz3
     obtain ⟨hok4, hx4, hp4, hsim⟩ := AM.of_run (P := fun u => u = s₀)
-      (Q := fun r u => CheckOK false env fe u ∧ Ext s₀.store u.store ∧
+      (Q := fun r u => CheckOK lim env fe u ∧ Ext s₀.store u.store ∧
         u.pins = s₀.pins ∧
-        Core.SimV (ConLeche.isDefEqCore .verified false env) (off + j) aP.fvarTypeD bP r)
+        Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) (off + j) aP.fvarTypeD bP r)
       rfl k4 (hknot.defeq s₀ (off + j) t b aP.fvarTypeD bP hok ht3 hdb (hc j aP haP)
         (ht j bP hbP))
     have fkd := FOk.isDefEq hsim
@@ -260,7 +262,7 @@ theorem checkBlockDomsAt_specF {env : Env} (fe : IFEnv)
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:144-164 checkBlockAgree
 con-leche: ConLeche/Kernel/Inductives/BlockInstallF.lean:58-73 checkBlockAgreeF
 **Official's two agreements between the members**, against
-`checkBlockAgree (pureOps .verified)`, at closed stored types
+`checkBlockAgree (pureOps (.verified lim))`, at closed stored types
 (`checkBlockAgreeS_sim`'s `h0`/`hcvs`).  The sort comparison is `lvlEq?`,
 the cached `Level.isEquiv`. -/
 theorem checkBlockAgree_specF {env : Env} (fe : IFEnv)
@@ -269,11 +271,11 @@ theorem checkBlockAgree_specF {env : Env} (fe : IFEnv)
     (h0 : Expr.WScoped 0 cvTa₀P.type) :
     ∀ (cvs : List (IConstantVal × LIdx)) (cvsP : List (ConstantVal × Level)),
     (∀ x ∈ cvsP, Expr.WScoped 0 x.1.type) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteCV st cvTa₀ = some cvTa₀P ∧ denoteL st.ls s0 = some s0P ∧
         cvs.mapM (dCvL st) = some cvsP)
       (Arena.checkBlockAgree .verified fe nP cvTa₀ s0 cvs) (fun _ _ _ => True)
-      (ConLeche.checkBlockAgree (pureOps .verified) env nP cvTa₀P s0P cvsP) := by
+      (ConLeche.checkBlockAgree (pureOps (.verified lim)) env nP cvTa₀P s0P cvsP) := by
   intro cvs
   induction cvs with
   | nil =>
@@ -380,19 +382,19 @@ theorem consBlockInds_run {p₁ : Arena.BlockShape} {p₁P : ConLeche.BlockShape
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:172-185 checkBlockInds
 con-leche: ConLeche/Kernel/Inductives/BlockInstallF.lean:82-93 checkBlockIndsF
-**Stage 1**, against `checkBlockInds (pureOps .verified)`: the k formers
-checked and agreed at the ENTRY index (so `CheckOK false env fe` still holds at
+**Stage 1**, against `checkBlockInds (pureOps (.verified lim))`: the k formers
+checked and agreed at the ENTRY index (so `CheckOK lim env fe` still holds at
 the end — the frame is `CoreStep`), then consed as declared.  The answer: the
 new index answers for con-leche's `env₁` (`EnvRel`), and the completed shape
 denotes con-leche's. -/
 theorem checkBlockInds_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape) (isRec : Bool) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ EnvRel env fe st)
       (Arena.checkBlockInds .verified fe p isRec)
       (fun st r v => EnvRel v.1 r.1 st ∧ dShape st r.2 = some v.2)
-      (ConLeche.checkBlockInds (pureOps .verified) env pP isRec) := by
+      (ConLeche.checkBlockInds (pureOps (.verified lim)) env pP isRec) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hp, hfe⟩ := hpre
   obtain ⟨ms, rs, nP, el, sP, lg, ip, fl⟩ := pP
@@ -490,19 +492,19 @@ theorem BlockShape.nestCtx_spec (p : Arena.BlockShape) (pP : ConLeche.BlockShape
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:198-207 checkBlockCtors
 con-leche: ConLeche/Kernel/Inductives/BlockInstallF.lean:97-106 checkBlockCtorsF
 **The constructors of every member**, each against its member's former at its
-telescope, against `checkBlockCtors (pureOps .verified) env₀ env pP`.  The
+telescope, against `checkBlockCtors (pureOps (.verified lim)) env₀ env pP`.  The
 formers' types are closed (`checkBlockCtorsS_sim`'s `hl`). -/
 theorem checkBlockCtors_specF {env : Env} (fe₀ fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape) (env₀ : Env) :
     ∀ (mss : List Arena.MemberShape) (mssP : List ConLeche.MemberShape),
     (∀ ms ∈ mssP, Expr.WScoped 0 ms.cvT.type) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ mss.mapM (dMember st) = some mssP ∧
         IFEnvOKS env₀ fe₀ st)
       (Arena.checkBlockCtors .verified fe₀ fe p mss)
       (fun _ _ _ => True)
-      (ConLeche.checkBlockCtors (pureOps .verified) env₀ env pP mssP) := by
+      (ConLeche.checkBlockCtors (pureOps (.verified lim)) env₀ env pP mssP) := by
   intro mss
   induction mss with
   | nil =>
@@ -552,7 +554,7 @@ theorem checkBlockCtors_types {μ : CheckMode} {env₀ env : Env} {q : ConLeche.
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:228-250 checkAbsCtorSorts
 **The fields' universes at the holes**, against
-`checkAbsCtorSorts (pureOps .verified) env ctxP`, pairwise to the shorter list.
+`checkAbsCtorSorts (pureOps (.verified lim)) env ctxP`, pairwise to the shorter list.
 The twin's `isProp` (read once by the caller) is con-leche's per-call
 `Level.isEquiv ctxP.sort .zero` (`hprop`); the normal forms are
 scoped at the holes' depth (`checkAbsCtorSortsS_sim`'s `hos`). -/
@@ -563,11 +565,11 @@ theorem checkAbsCtorSorts_specF {env : Env} (fe : IFEnv)
     ∀ (cs : List (IConstantVal × Nat)) (csP : List (ConstantVal × Nat))
       (os : List (List Arena.NestFieldKind × EIdx)) (osP : List (List ConLeche.NestFieldKind × Expr)),
     (∀ o ∈ osP, Expr.WScoped (ctxP.hiAt 0) o.2) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dCtx st ctxP.find? ctx = some ctxP ∧ dCtors st cs = some csP ∧
         os.mapM (dOut st) = some osP)
       (Arena.checkAbsCtorSorts .verified fe ctx isProp cs os) (fun _ _ _ => True)
-      (ConLeche.checkAbsCtorSorts (pureOps .verified) env ctxP csP osP) := by
+      (ConLeche.checkAbsCtorSorts (pureOps (.verified lim)) env ctxP csP osP) := by
   intro cs
   induction cs with
   | nil =>
@@ -650,11 +652,11 @@ theorem checkAbsCtorSortsAll_specF {env : Env} (fe : IFEnv)
       (oss : List (List (List Arena.NestFieldKind × EIdx)))
       (ossP : List (List (List ConLeche.NestFieldKind × Expr))),
     (∀ os ∈ ossP, ∀ o ∈ os, Expr.WScoped (ctxP.hiAt 0) o.2) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dCtx st ctxP.find? ctx = some ctxP ∧ css.mapM (dCtors st) = some cssP ∧
         dOutss st oss = some ossP)
       (Arena.checkAbsCtorSortsAll .verified fe ctx isProp css oss) (fun _ _ _ => True)
-      (ConLeche.checkAbsCtorSortsAll (pureOps .verified) env ctxP cssP ossP) := by
+      (ConLeche.checkAbsCtorSortsAll (pureOps (.verified lim)) env ctxP cssP ossP) := by
   intro css
   induction css with
   | nil =>
@@ -698,18 +700,18 @@ theorem checkAbsCtorSortsAll_specF {env : Env} (fe : IFEnv)
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:298-305 checkBlockIdxSorts
 con-leche: ConLeche/Kernel/Inductives/BlockInstallF.lean:108-120 checkBlockIdxSortsF
 Every member's INDEX binders have sorts, each member at its former's
-telescope, against `checkBlockIdxSorts (pureOps .verified) env pP`.  The
+telescope, against `checkBlockIdxSorts (pureOps (.verified lim)) env pP`.  The
 formers' types are closed (`checkBlockIdxSortsS_sim`'s `hl`). -/
 theorem checkBlockIdxSorts_specF {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape) :
     ∀ (mss : List Arena.MemberShape) (mssP : List ConLeche.MemberShape),
     (∀ ms ∈ mssP, Expr.WScoped 0 ms.cvT.type) →
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ mss.mapM (dMember st) = some mssP)
       (Arena.checkBlockIdxSorts .verified fe p mss)
       (fun _ _ _ => True)
-      (ConLeche.checkBlockIdxSorts (pureOps .verified) env pP mssP) := by
+      (ConLeche.checkBlockIdxSorts (pureOps (.verified lim)) env pP mssP) := by
   intro mss
   induction mss with
   | nil =>
@@ -798,7 +800,7 @@ there and one per parameter. -/
 theorem blockNestCtx_spec {env : Env} (fe : IFEnv) (henv : EnvWF env)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape)
     (hT : ∀ cv ∈ pP.formers, Expr.WScoped 0 cv.type) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP)
       (Arena.blockNestCtx p)
       (fun st r v => dCtx st env.find? r.1 = some v.1 ∧ Frontend.denoteEList st r.2 = some v.2 ∧
@@ -890,7 +892,7 @@ theorem memberCtors_denote {st : EStore} {p : Arena.BlockShape} {pP : ConLeche.B
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:276-291 checkBlockPositivity
 **The block's positivity, on its stored constructors**, against
-`checkBlockPositivity (pureOps .verified) env env.find? pP` (the twin's
+`checkBlockPositivity (pureOps (.verified lim)) env env.find? pP` (the twin's
 lookup is the environment `fe`): the walk's context (`blockNestCtx_spec`), the
 uniform-occurrence check (`nestUniform_spec`), the root frame
 (`nestRoot_spec`), the fields' universes (`checkAbsCtorSortsAll`, the twin's
@@ -901,11 +903,11 @@ theorem checkBlockPositivity_spec {env : Env} (fe : IFEnv)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape)
     (hT : ∀ cv ∈ pP.formers, Expr.WScoped 0 cv.type)
     (hct : ∀ ctorsA ∈ pP.memberCtors, ∀ c ∈ ctorsA, Expr.WScoped 0 c.1.type) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP)
       (Arena.checkBlockPositivity .verified fe p)
       (fun st r v => dOutss st r.1 = some v.1 ∧ dState st r.2 = some v.2)
-      (ConLeche.checkBlockPositivity (pureOps .verified) env env.find? pP) := by
+      (ConLeche.checkBlockPositivity (pureOps (.verified lim)) env env.find? pP) := by
   intro s₀ s' r hok hp hrun
   have hcas := memberCtors_denote hp
   have hcl : ∀ cs ∈ pP.memberCtors, ∀ c ∈ cs, c.1.type.hasFvar = false :=

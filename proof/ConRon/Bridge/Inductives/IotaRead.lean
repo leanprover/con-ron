@@ -32,6 +32,8 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
+variable {lim : Nat}
+
 /-! ## `piTele` -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:83-86 Expr.piTele — one
@@ -234,14 +236,14 @@ theorem PartsRel.mono {st st' : EStore} (hx : Ext st st') {p : IIotaParts} {x : 
 /-! ## The primitives, in run form at the core frame -/
 
 theorem getD_runC {s s' : AState} {xs : List EIdx} {xsP : List Expr} {i : Nat} {r : EIdx}
-    (hok : CheckOK false env fe s) (hxs : Frontend.denoteEList s.store xs = some xsP)
+    (hok : CheckOK lim env fe s) (hxs : Frontend.denoteEList s.store xs = some xsP)
     (hrun : Arena.exprGetD xs i s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ denoteE s'.store r = some (xsP.getD i default) := by
+    CoreStep lim env fe s s' ∧ denoteE s'.store r = some (xsP.getD i default) := by
   obtain ⟨p, hr⟩ := exprGetD_spec xs xsP i s s' r hok.state hxs hrun
   exact ⟨p.toCore hok, hr⟩
 
 theorem piTele_run {s s' : AState} {h : EIdx} {hP : Expr} {r : Nat × EIdx}
-    (hok : CheckOK false env fe s) (hd : denoteE s.store h = some hP)
+    (hok : CheckOK lim env fe s) (hd : denoteE s.store h = some hP)
     (hrun : Arena.piTele coreWalkFuel h s = .ok (r, s')) :
     s' = s ∧ r.1 = hP.piTele.1 ∧ denoteE s.store r.2 = some hP.piTele.2 := by
   obtain ⟨h1, h2, h3⟩ := AM.of_run (P := fun t => t = s) rfl hrun
@@ -250,17 +252,17 @@ theorem piTele_run {s s' : AState} {h : EIdx} {hP : Expr} {r : Nat × EIdx}
   exact ⟨rfl, h2 hP hd, h3 hP hd⟩
 
 theorem liftFast_run {s s' : AState} {amt c : Nat} {e r : EIdx} {eP : Expr}
-    (hok : CheckOK false env fe s) (he : denoteE s.store e = some eP)
+    (hok : CheckOK lim env fe s) (he : denoteE s.store e = some eP)
     (hrun : liftLooseBVarsFast coreWalkFuel amt c e s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ denoteE s'.store r = some (eP.liftLooseBVars amt c) := by
+    CoreStep lim env fe s s' ∧ denoteE s'.store r = some (eP.liftLooseBVars amt c) := by
   obtain ⟨q1, q2, -, q4, q5, -, -, q8⟩ := AM.of_run (P := fun t => t = s) rfl hrun
     (ExprOps.liftLooseBVarsFast_spec coreWalkFuel amt c s e hok.state (by rw [he]; rfl))
   exact ⟨⟨hok.mono q1 q2 q4 q5, q2, q5⟩, q8 eP he⟩
 
 theorem dropVars_runC {n : Nat} {s s' : AState} {e r : EIdx} {eP : Expr}
-    (hok : CheckOK false env fe s) (he : denoteE s.store e = some eP)
+    (hok : CheckOK lim env fe s) (he : denoteE s.store e = some eP)
     (hrun : Arena.exprDropVars n e s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ denoteE s'.store r = some (eP.dropVars n) := by
+    CoreStep lim env fe s s' ∧ denoteE s'.store r = some (eP.dropVars n) := by
   obtain ⟨p, -, hr⟩ := exprDropVars_run n hok.state hok.pins he hrun
   exact ⟨p.toCore hok, hr⟩
 
@@ -282,10 +284,10 @@ theorem exprTag_ne {st : EStore} (hwf : StoreWF st) {h : EIdx} {e : Expr} {t : U
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:31-37 iotaFrame — an
 accepting reading is con-leche's. -/
 theorem iotaFrame_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {mI rP : Nat}
-    {r : Option (List EIdx × List EIdx × EIdx)} (hok : CheckOK false env fe s)
+    {r : Option (List EIdx × List EIdx × EIdx)} (hok : CheckOK lim env fe s)
     (hcv : Frontend.denoteCV s.store cv = some cvP)
     (hrun : Arena.iotaFrame cv mI rP s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∀ pre doms body, r = some (pre, doms, body) →
+    CoreStep lim env fe s s' ∧ ∀ pre doms body, r = some (pre, doms, body) →
       ∃ preP domsP bodyP, ConLeche.iotaFrame cvP mI rP = some (preP, domsP, bodyP) ∧
         Frontend.denoteEList s'.store pre = some preP ∧
         Frontend.denoteEList s'.store doms = some domsP ∧ denoteE s'.store body = some bodyP := by
@@ -324,10 +326,10 @@ theorem iotaFrame_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {m
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:88-94 minorsOf — one
 position's test, exactly. -/
 theorem isMinorAt_run {s s' : AState} {pre : List EIdx} {preP : List Expr} {mot q : Nat}
-    {r : Bool} (hok : CheckOK false env fe s)
+    {r : Bool} (hok : CheckOK lim env fe s)
     (hpre : Frontend.denoteEList s.store pre = some preP)
     (hrun : Arena.isMinorAt pre mot q s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ r = minorP preP mot q := by
+    CoreStep lim env fe s s' ∧ r = minorP preP mot q := by
   simp only [Arena.isMinorAt] at hrun
   obtain ⟨d, s₁, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨c1, hd⟩ := getD_runC hok hpre h1
@@ -365,9 +367,9 @@ theorem isMinorAt_run {s s' : AState} {pre : List EIdx} {preP : List Expr} {mot 
 positions from `q` on, exactly. -/
 theorem minorsFrom_run (pre : List EIdx) (preP : List Expr) (mot : Nat) :
     ∀ (n q : Nat), pre.length - q = n → ∀ {s s' : AState} {r : List Nat},
-      CheckOK false env fe s → Frontend.denoteEList s.store pre = some preP →
+      CheckOK lim env fe s → Frontend.denoteEList s.store pre = some preP →
       Arena.minorsFrom pre mot q s = .ok (r, s') →
-      CoreStep env fe s s' ∧ r = (List.range' q (pre.length - q)).filter (minorP preP mot) := by
+      CoreStep lim env fe s s' ∧ r = (List.range' q (pre.length - q)).filter (minorP preP mot) := by
   intro n
   induction n with
   | zero =>
@@ -393,11 +395,11 @@ theorem minorsFrom_run (pre : List EIdx) (preP : List Expr) (mot : Nat) :
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf — past
 the motive's head. -/
 theorem iotaRecMajor_run {s s' : AState} {pre doms : List EIdx} {preP domsP : List Expr}
-    {nIdx rP k : Nat} {r : Option IotaRec} (hok : CheckOK false env fe s)
+    {nIdx rP k : Nat} {r : Option IotaRec} (hok : CheckOK lim env fe s)
     (hpre : Frontend.denoteEList s.store pre = some preP)
     (hdoms : Frontend.denoteEList s.store doms = some domsP)
     (hrun : Arena.iotaRecMajor pre doms nIdx rP k s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∀ rr, r = some rr →
+    CoreStep lim env fe s s' ∧ ∀ rr, r = some rr →
       ∃ x, iotaRecMajorP preP domsP nIdx rP k = some x ∧ RecRel s'.store rr x := by
   simp only [Arena.iotaRecMajor] at hrun
   obtain ⟨ms, s₁, h1, h2⟩ := AM.bind_ok hrun
@@ -446,10 +448,10 @@ theorem iotaRecMajor_run {s s' : AState} {pre doms : List EIdx} {preP domsP : Li
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf — the
 recursor's frame, read once: an accepting reading is con-leche's. -/
 theorem iotaRecOf_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {mI rP : Nat}
-    {r : Option IotaRec} (hok : CheckOK false env fe s)
+    {r : Option IotaRec} (hok : CheckOK lim env fe s)
     (hcv : Frontend.denoteCV s.store cv = some cvP)
     (hrun : Arena.iotaRecOf cv mI rP s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∀ rr, r = some rr →
+    CoreStep lim env fe s s' ∧ ∀ rr, r = some rr →
       ∃ x, iotaRecP cvP mI rP = some x ∧ RecRel s'.store rr x := by
   simp only [Arena.iotaRecOf] at hrun
   obtain ⟨o, s₁, h1, h2⟩ := AM.bind_ok hrun
@@ -488,9 +490,9 @@ theorem iotaRecOf_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {m
 fields' `mapIdx`, from field `j` on. -/
 theorem liftFieldDoms_run (amt : Nat) : ∀ (ds : List EIdx) (dsP : List Expr) (j : Nat)
     {s s' : AState} {r : List EIdx},
-    CheckOK false env fe s → Frontend.denoteEList s.store ds = some dsP →
+    CheckOK lim env fe s → Frontend.denoteEList s.store ds = some dsP →
     Arena.liftFieldDoms amt ds j s = .ok (r, s') →
-    CoreStep env fe s s' ∧
+    CoreStep lim env fe s s' ∧
       Frontend.denoteEList s'.store r = some (dsP.mapIdx (fun k d => d.liftLooseBVars amt (j + k)))
   | [], dsP, j, s, s', r, hok, hd, hrun => by
     simp only [Frontend.denoteEList, Option.some.injEq] at hd
@@ -526,9 +528,9 @@ theorem liftFieldDoms_run (amt : Nat) : ∀ (ds : List EIdx) (dsP : List Expr) (
 indices' `map`. -/
 theorem liftIdxArgs_run (amt nT nF : Nat) : ∀ (as : List EIdx) (asP : List Expr)
     {s s' : AState} {r : List EIdx},
-    CheckOK false env fe s → Frontend.denoteEList s.store as = some asP →
+    CheckOK lim env fe s → Frontend.denoteEList s.store as = some asP →
     Arena.liftIdxArgs amt nT nF as s = .ok (r, s') →
-    CoreStep env fe s s' ∧
+    CoreStep lim env fe s s' ∧
       Frontend.denoteEList s'.store r =
         some (asP.map (fun a => (a.dropVars nT).liftLooseBVars amt nF))
   | [], asP, s, s', r, hok, hd, hrun => by
@@ -562,10 +564,10 @@ theorem liftIdxArgs_run (amt nT nF : Nat) : ∀ (as : List EIdx) (asP : List Exp
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf — the
 rule's part, at the recursor's frame: an accepting reading is con-leche's. -/
 theorem iotaPartsOfAt_run {s s' : AState} {rr : IotaRec} {x : IotaRecP} {rP nIdx i : Nat}
-    {rl : IRecRule} {r : Option IIotaParts} (hok : CheckOK false env fe s)
+    {rl : IRecRule} {r : Option IIotaParts} (hok : CheckOK lim env fe s)
     (hrr : RecRel s.store rr x)
     (hrun : Arena.iotaPartsOfAt rr rP nIdx i rl s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∀ p, r = some p →
+    CoreStep lim env fe s s' ∧ ∀ p, r = some p →
       ∃ pP, iotaPartsOfAtP x rP nIdx i rl.nfields = some pP ∧ PartsRel s'.store p pP := by
   simp only [Arena.iotaPartsOfAt] at hrun
   by_cases hi : i < rr.minors.length
@@ -614,11 +616,11 @@ theorem iotaPartsOfAt_run {s s' : AState} {rr : IotaRec} {x : IotaRecP} {rP nIdx
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:50-58 RecRule.ctorLevels. -/
 theorem ctorLevelsAt_run {s s' : AState} {rl : IRecRule} {rlP : RecRule} {lps : List NIdx}
-    {lpsP : List ConLeche.Name} {r : LsIdx} (hok : CheckOK false env fe s)
+    {lpsP : List ConLeche.Name} {r : LsIdx} (hok : CheckOK lim env fe s)
     (hf : Frontend.denoteFire s.store rl.fire = some rlP.fire)
     (hlps : Frontend.denoteNList s.store.ns lps = some lpsP)
     (hrun : Arena.ctorLevelsAt rl lps s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ denoteLs s'.store.lss r = some (rlP.ctorLevels lpsP) := by
+    CoreStep lim env fe s s' ∧ denoteLs s'.store.lss r = some (rlP.ctorLevels lpsP) := by
   simp only [Arena.ctorLevelsAt] at hrun
   unfold ConLeche.RecRule.ctorLevels
   cases hfr : rl.fire with
@@ -652,8 +654,8 @@ theorem ctorLevelsAt_run {s s' : AState} {rl : IRecRule} {rlP : RecRule} {lps : 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:60-66 RecRule.iotaParams —
 the prefix's variables from `i` on. -/
 theorem iotaBVars_run (rP n : Nat) : ∀ (m i : Nat), n - i = m → ∀ {s s' : AState}
-    {r : List EIdx}, CheckOK false env fe s → Arena.iotaBVars rP n i s = .ok (r, s') →
-    CoreStep env fe s s' ∧ Frontend.denoteEList s'.store r =
+    {r : List EIdx}, CheckOK lim env fe s → Arena.iotaBVars rP n i s = .ok (r, s') →
+    CoreStep lim env fe s s' ∧ Frontend.denoteEList s'.store r =
       some ((List.range' i (n - i)).map fun j => Expr.bvar (rP - 1 - j)) := by
   intro m
   induction m with
@@ -677,15 +679,15 @@ theorem iotaBVars_run (rP n : Nat) : ∀ (m i : Nat), n - i = m → ∀ {s s' : 
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:60-66 RecRule.iotaParams. -/
 theorem iotaParamsAt_run {s s' : AState} {rl : IRecRule} {rlP : RecRule} {rP cnP : Nat}
-    {r : List EIdx} (hok : CheckOK false env fe s)
+    {r : List EIdx} (hok : CheckOK lim env fe s)
     (hf : Frontend.denoteFire s.store rl.fire = some rlP.fire)
     (hrun : Arena.iotaParamsAt rl rP cnP s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ Frontend.denoteEList s'.store r = some (rlP.iotaParams rP cnP) := by
+    CoreStep lim env fe s s' ∧ Frontend.denoteEList s'.store r = some (rlP.iotaParams rP cnP) := by
   simp only [Arena.iotaParamsAt] at hrun
   unfold ConLeche.RecRule.iotaParams
-  have bv : ∀ {s₀ : AState}, CheckOK false env fe s₀ →
+  have bv : ∀ {s₀ : AState}, CheckOK lim env fe s₀ →
       Arena.iotaBVars rP (min cnP rP) 0 s₀ = .ok (r, s') →
-      CoreStep env fe s₀ s' ∧ Frontend.denoteEList s'.store r =
+      CoreStep lim env fe s₀ s' ∧ Frontend.denoteEList s'.store r =
         some ((List.range (min cnP rP)).map fun i => Expr.bvar (rP - 1 - i)) := by
     intro s₀ h0 hr
     obtain ⟨c, h⟩ := iotaBVars_run rP (min cnP rP) _ 0 rfl h0 hr
@@ -723,10 +725,10 @@ accepting reading is con-leche's, with the parameter domains `paramsAnnEq`
 strips off the same instantiated type. -/
 theorem iotaPartsAt_run {s s' : AState} {cvj : IConstantVal} {cvjP : ConstantVal}
     {cnP mI rP : Nat} {rl : IRecRule} {rlP : RecRule} {r : Option (IIotaParts × List EIdx)}
-    (hok : CheckOK false env fe s) (hcv : Frontend.denoteCV s.store cvj = some cvjP)
+    (hok : CheckOK lim env fe s) (hcv : Frontend.denoteCV s.store cvj = some cvjP)
     (hrl : Frontend.denoteRule s.store rl = some rlP)
     (hrun : Arena.iotaPartsAt cvj cnP mI rP rl s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∀ p pd, r = some (p, pd) → ∃ pP pdP rest,
+    CoreStep lim env fe s s' ∧ ∀ p pd, r = some (p, pd) → ∃ pP pdP rest,
       ConLeche.iotaPartsAt cvjP cnP mI rP rlP = some pP ∧ PartsRel s'.store p pP ∧
       (cvjP.type.instantiateLevelParams cvjP.levelParams
         (rlP.ctorLevels cvjP.levelParams)).stripPis cnP = some (pdP, rest) ∧
@@ -744,7 +746,7 @@ theorem iotaPartsAt_run {s s' : AState} {cvj : IConstantVal} {cvjP : ConstantVal
     (Core.instLPFast_specC (knot := false) (env := env) (fe := fe) s₂ cvj.levelParams lvls
       cvj.type _ _ _ c2.ok (denoteNList_ext c12.ext.lss.ls.ns _ _ hlp)
       (denoteLs_ext hlvls c2.ext) (denote_ext hty c12.ext))
-  have c3 : CoreStep env fe s₂ s₃ := ⟨q1, q2, q3⟩
+  have c3 : CoreStep lim env fe s₂ s₃ := ⟨q1, q2, q3⟩
   obtain ⟨o, s₄, h7, h8⟩ := AM.bind_ok h6
   obtain ⟨rfl, hb⟩ := stripPis_pstep q1.state hty3 h7
   cases o with
@@ -763,7 +765,7 @@ theorem iotaPartsAt_run {s s' : AState} {cvj : IConstantVal} {cvjP : ConstantVal
     exact denoteEList_ext c3.ext _ _ hparams
   obtain ⟨w1, w2, -, w4, w5, -, w7⟩ :=
     ExprOps.instantiateLiftFast_run q1.state hv (by rw [hcb]; rfl) h9
-  have c5 : CoreStep env fe s₄ s₅ := ⟨q1.mono w1 w2 w4 w5, w2, w5⟩
+  have c5 : CoreStep lim env fe s₄ s₅ := ⟨q1.mono w1 w2 w4 w5, w2, w5⟩
   have hbody := w7 _ hcb
   obtain ⟨o2, s₆, h11, h12⟩ := AM.bind_ok h10
   obtain ⟨rfl, hb2⟩ := stripPis_pstep w1 hbody h11
@@ -833,10 +835,10 @@ theorem denoteEList_nil_inv {st : EStore} {xs : List Expr}
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:99-112 Expr.lvlEq — the
 run form at the core frame. -/
 theorem lvlEq_run {s s' : AState} {a b : EIdx} {aP bP : Expr} {r : Bool}
-    (hok : CheckOK false env fe s) (ha : denoteE s.store a = some aP)
+    (hok : CheckOK lim env fe s) (ha : denoteE s.store a = some aP)
     (hb : denoteE s.store b = some bP)
     (hrun : lvlEq coreWalkFuel a b s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ r = aP.lvlEq bP := by
+    CoreStep lim env fe s s' ∧ r = aP.lvlEq bP := by
   obtain ⟨h1, h2, h3, h4⟩ := AM.of_run (P := fun t => t = s) rfl hrun
     (lvlEq_spec coreWalkFuel s a b hok (by rw [ha]; rfl) (by rw [hb]; rfl))
   rw [ha, hb] at h4
@@ -845,10 +847,10 @@ theorem lvlEq_run {s s' : AState} {a b : EIdx} {aP bP : Expr} {r : Bool}
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:160-164 listRel —
 `listRel Expr.lvlEq`, exactly. -/
 theorem listLvlEq_run : ∀ (as bs : List EIdx) (asP bsP : List Expr) {s s' : AState}
-    {r : Bool}, CheckOK false env fe s → Frontend.denoteEList s.store as = some asP →
+    {r : Bool}, CheckOK lim env fe s → Frontend.denoteEList s.store as = some asP →
     Frontend.denoteEList s.store bs = some bsP →
     Arena.listLvlEq as bs s = .ok (r, s') →
-    CoreStep env fe s s' ∧ r = ConLeche.listRel Expr.lvlEq asP bsP
+    CoreStep lim env fe s s' ∧ r = ConLeche.listRel Expr.lvlEq asP bsP
   | [], [], asP, bsP, s, s', r, hok, ha, hb, hrun => by
     obtain rfl := denoteEList_nil_inv ha
     obtain rfl := denoteEList_nil_inv hb
@@ -887,8 +889,8 @@ theorem listLvlEq_run : ∀ (as bs : List EIdx) (asP bsP : List Expr) {s s' : AS
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:114-118 optParamName — a
 top-level name, interned. -/
 theorem topName_run {s s' : AState} {str : String} {r : NIdx}
-    (hok : CheckOK false env fe s) (hrun : Arena.topName str s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ denoteN s'.store.ns r = some (.str .anonymous str) := by
+    (hok : CheckOK lim env fe s) (hrun : Arena.topName str s = .ok (r, s')) :
+    CoreStep lim env fe s s' ∧ denoteN s'.store.ns r = some (.str .anonymous str) := by
   simp only [Arena.topName] at hrun
   obtain ⟨a, s₁, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨p1, ha⟩ := internNNode_run hok.state
@@ -911,11 +913,11 @@ variable {E : Env} {feR : IFEnv}
 the body under `fun (α : Sort p')`. -/
 theorem annIdentBody_run {s s' : AState} {p p' : NIdx} {pN p'N : ConLeche.Name}
     {arity : Nat} {b : EIdx} {bP : Expr} {r : Bool}
-    (hok : CheckOK false env fe s)
+    (hok : CheckOK lim env fe s)
     (hp : denoteN s.store.ns p = some pN) (hp' : denoteN s.store.ns p' = some p'N)
     (hb : denoteE s.store b = some bP)
     (hrun : Arena.annIdentBody p p' arity b s = .ok (r, s')) :
-    CoreStep env fe s s' ∧
+    CoreStep lim env fe s s' ∧
       (r = true → ConLeche.annIdentVal [pN] arity (.lam (.sort (.param p'N)) bP) = true) := by
   simp only [Arena.annIdentBody] at hrun
   by_cases ha1 : (arity == 1) = true
@@ -991,11 +993,11 @@ theorem annIdentBody_run {s s' : AState} {p p' : NIdx} {pN p'N : ConLeche.Name}
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:129-134 annIdentVal. -/
 theorem annIdentVal_run {s s' : AState} {lps : List NIdx} {lpsP : List ConLeche.Name}
     {arity : Nat} {v : EIdx} {vP : Expr} {r : Bool}
-    (hok : CheckOK false env fe s)
+    (hok : CheckOK lim env fe s)
     (hlps : Frontend.denoteNList s.store.ns lps = some lpsP)
     (hv : denoteE s.store v = some vP)
     (hrun : Arena.annIdentVal lps arity v s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → ConLeche.annIdentVal lpsP arity vP = true) := by
+    CoreStep lim env fe s s' ∧ (r = true → ConLeche.annIdentVal lpsP arity vP = true) := by
   simp only [Arena.annIdentVal] at hrun
   by_cases h1 : (lps.length == 1) = true
   · rw [ite_eq_left h1] at hrun
@@ -1052,10 +1054,10 @@ theorem annIdentVal_run {s s' : AState} {lps : List NIdx} {lpsP : List ConLeche.
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:136-145 annIdent. -/
 theorem annIdent_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {arity : Nat} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK lim env fe s) (hE : IFEnvOK E feR s)
     (hn : denoteN s.store.ns n = some nm)
     (hrun : Arena.annIdent feR n arity s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → ConLeche.annIdent E.find? nm arity = true) := by
+    CoreStep lim env fe s s' ∧ (r = true → ConLeche.annIdent E.find? nm arity = true) := by
   simp only [Arena.annIdent] at hrun
   have hfr := IFEnvOK.findRel hok.state hE hn
   cases hf : feR.find? n with
@@ -1099,10 +1101,10 @@ annotation's name and the identity test, at a one-level constant head. -/
 theorem annHead_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {us : LsIdx}
     {ls : List Level} {arity : Nat} {s1 s2 : String} {K : Prop}
     {k : AM Bool} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK lim env fe s) (hE : IFEnvOK E feR s)
     (hn : denoteN s.store.ns n = some nm) (hus : denoteLs s.store.lss us = some ls)
-    (hk : ∀ {t t' : AState} {b : Bool}, CheckOK false env fe t → IFEnvOK E feR t →
-      Ext s.store t.store → k t = .ok (b, t') → CoreStep env fe t t' ∧ (b = true → K))
+    (hk : ∀ {t t' : AState} {b : Bool}, CheckOK lim env fe t → IFEnvOK E feR t →
+      Ext s.store t.store → k t = .ok (b, t') → CoreStep lim env fe t t' ∧ (b = true → K))
     (hrun : (do
       match ← viewLsLen us with
       | some 1 => do
@@ -1113,7 +1115,7 @@ theorem annHead_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {us : LsIdx}
         else pure false
       | some _ => pure false
       | none => failDanglingLs) s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → (∃ l, ls = [l]) ∧
+    CoreStep lim env fe s s' ∧ (r = true → (∃ l, ls = [l]) ∧
       (nm = .str .anonymous s1 ∨ nm = .str .anonymous s2) ∧
       ConLeche.annIdent E.find? nm arity = true ∧ K) := by
   obtain ⟨o4, s₁, h9, h10⟩ := AM.bind_ok hrun
@@ -1159,10 +1161,10 @@ theorem annHead_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {us : LsIdx}
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:147-158 annEq — an
 accepting walk is con-leche's verdict. -/
 theorem annEq_run : ∀ (fuel : Nat) {s s' : AState} {a c : EIdx} {aP cP : Expr} {r : Bool},
-    CheckOK false env fe s → IFEnvOK E feR s → denoteE s.store a = some aP →
+    CheckOK lim env fe s → IFEnvOK E feR s → denoteE s.store a = some aP →
     denoteE s.store c = some cP →
     Arena.annEq feR fuel a c s = .ok (r, s') →
-    CoreStep env fe s s' ∧ (r = true → ConLeche.annEq E.find? aP cP = true)
+    CoreStep lim env fe s s' ∧ (r = true → ConLeche.annEq E.find? aP cP = true)
   | 0, s, s', a, c, aP, cP, r, hok, hE, ha, hc, hrun => by
     simp only [Arena.annEq] at hrun; exact absurd hrun (fun h => AM.fail_ok h)
   | fuel + 1, s, s', a, c, aP, cP, r, hok, hE, ha, hc, hrun => by
@@ -1256,11 +1258,11 @@ theorem annEq_run : ∀ (fuel : Nat) {s s' : AState} {a c : EIdx} {aP cP : Expr}
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:160-164 listRel —
 `listRel (annEq find?)`: an accepting walk is con-leche's verdict. -/
 theorem listAnnEq_run : ∀ (as bs : List EIdx) (asP bsP : List Expr) {s s' : AState}
-    {r : Bool}, CheckOK false env fe s → IFEnvOK E feR s →
+    {r : Bool}, CheckOK lim env fe s → IFEnvOK E feR s →
     Frontend.denoteEList s.store as = some asP →
     Frontend.denoteEList s.store bs = some bsP →
     Arena.listAnnEq feR as bs s = .ok (r, s') →
-    CoreStep env fe s s' ∧ (r = true → ConLeche.listRel (ConLeche.annEq E.find?) asP bsP = true)
+    CoreStep lim env fe s s' ∧ (r = true → ConLeche.listRel (ConLeche.annEq E.find?) asP bsP = true)
   | [], [], asP, bsP, s, s', r, hok, _, ha, hb, hrun => by
     obtain rfl := denoteEList_nil_inv ha
     obtain rfl := denoteEList_nil_inv hb
@@ -1296,11 +1298,11 @@ theorem listAnnEq_run : ∀ (as bs : List EIdx) (asP bsP : List Expr) {s s' : AS
 recursor's side of the parameter test. -/
 theorem paramsAnnEq_run {s s' : AState} {cnP : Nat} {cv : IConstantVal} {cvP : ConstantVal}
     {pd : List EIdx} {pdP : List Expr} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK lim env fe s) (hE : IFEnvOK E feR s)
     (hcv : Frontend.denoteCV s.store cv = some cvP)
     (hpd : Frontend.denoteEList s.store pd = some pdP)
     (hrun : Arena.paramsAnnEq feR cnP cv pd s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → ∃ rdP rest, cvP.type.stripPis cnP = some (rdP, rest) ∧
+    CoreStep lim env fe s s' ∧ (r = true → ∃ rdP rest, cvP.type.stripPis cnP = some (rdP, rest) ∧
       ConLeche.listRel (ConLeche.annEq E.find?) rdP pdP = true) := by
   simp only [Arena.paramsAnnEq] at hrun
   obtain ⟨o, s₁, h1, h2⟩ := AM.bind_ok hrun
@@ -1329,7 +1331,7 @@ accepting walk is con-leche's verdict. -/
 theorem iotaPartsRel_run {s s' : AState} {cnP : Nat} {cv : IConstantVal} {cvP cvjP : ConstantVal}
     {rl : IRecRule} {rlP : RecRule} {p' p : IIotaParts} {p'P pP : IotaParts}
     {pd : List EIdx} {pdP : List Expr} {rest : Expr} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK lim env fe s) (hE : IFEnvOK E feR s)
     (hcv : Frontend.denoteCV s.store cv = some cvP)
     (hfire : Frontend.denoteFire s.store rl.fire = some rlP.fire)
     (hp' : PartsRel s.store p' p'P) (hp : PartsRel s.store p pP)
@@ -1337,7 +1339,7 @@ theorem iotaPartsRel_run {s s' : AState} {cnP : Nat} {cv : IConstantVal} {cvP cv
       (rlP.ctorLevels cvjP.levelParams)).stripPis cnP = some (pdP, rest))
     (hpd : Frontend.denoteEList s.store pd = some pdP)
     (hrun : Arena.iotaPartsRel feR cnP cv rl p' p pd s = .ok (r, s')) :
-    CoreStep env fe s s' ∧
+    CoreStep lim env fe s s' ∧
       (r = true → ConLeche.iotaPartsRel E.find? cvjP cnP cvP rlP p'P pP = true) := by
   simp only [Arena.iotaPartsRel] at hrun
   by_cases e1 : ¬ (p'.idx == p.idx) = true
@@ -1409,12 +1411,12 @@ theorem iotaPartsRel_run {s s' : AState} {cnP : Nat} {cv : IConstantVal} {cvP cv
 accepting walk is con-leche's verdict. -/
 theorem ruleReads_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal}
     {rr : Option IotaRec} {mI rP i : Nat} {rl : IRecRule} {rlP : RecRule} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK lim env fe s) (hE : IFEnvOK E feR s)
     (hcv : Frontend.denoteCV s.store cv = some cvP)
     (hrr : ∀ r0, rr = some r0 → ∃ x, iotaRecP cvP mI rP = some x ∧ RecRel s.store r0 x)
     (hrl : Frontend.denoteRule s.store rl = some rlP)
     (hrun : Arena.ruleReads feR cv rr mI rP i rl s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → ConLeche.ruleReadsB E.find? cvP mI rP i rlP = true) := by
+    CoreStep lim env fe s s' ∧ (r = true → ConLeche.ruleReadsB E.find? cvP mI rP i rlP = true) := by
   simp only [Arena.ruleReads] at hrun
   obtain ⟨hctor, hfire, -, hnf⟩ := denoteRule_inv hrl
   cases rr with
@@ -1482,12 +1484,12 @@ theorem ruleReads_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal}
 the rules from position `i` on. -/
 theorem rulesRead_run {cv : IConstantVal} {cvP : ConstantVal} {rr : Option IotaRec}
     {mI rP : Nat} : ∀ (rules : List IRecRule) (rulesP : List RecRule) (i : Nat)
-    {s s' : AState} {r : Bool}, CheckOK false env fe s → IFEnvOK E feR s →
+    {s s' : AState} {r : Bool}, CheckOK lim env fe s → IFEnvOK E feR s →
     Frontend.denoteCV s.store cv = some cvP →
     (∀ r0, rr = some r0 → ∃ x, iotaRecP cvP mI rP = some x ∧ RecRel s.store r0 x) →
     Frontend.denoteRules s.store rules = some rulesP →
     Arena.rulesRead feR cv rr mI rP rules i s = .ok (r, s') →
-    CoreStep env fe s s' ∧
+    CoreStep lim env fe s s' ∧
       (r = true → ∀ y ∈ rulesP.zipIdx i, ConLeche.ruleReadsB E.find? cvP mI rP y.2 y.1 = true)
   | [], rulesP, i, s, s', r, hok, _, _, _, hd, hrun => by
     simp only [Frontend.denoteRules, Option.some.injEq] at hd
@@ -1542,10 +1544,10 @@ theorem denoteCI_not_rec {st : EStore} {ci : IConstantInfo} {c : ConstantInfo}
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:198-207 recReadsOk — an
 accepting walk at one constant is con-leche's verdict. -/
 theorem recReads_run {s s' : AState} {ci : IConstantInfo} {cP : ConstantInfo} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK lim env fe s) (hE : IFEnvOK E feR s)
     (hd : Frontend.denoteCI s.store ci = some cP)
     (hrun : Arena.recReads feR ci s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → ConLeche.recReadsOk E.find? cP = .ok ()) := by
+    CoreStep lim env fe s s' ∧ (r = true → ConLeche.recReadsOk E.find? cP = .ok ()) := by
   cases ci with
   | recInfo cv mI rP k rules =>
     simp only [Frontend.denoteCI] at hd
@@ -1590,10 +1592,10 @@ at an index that answers for `E`, is con-leche's `recReadsOk` at every one of
 them, at `E.find?`. -/
 theorem recsRead_bridge {env E : Env} {fe feR : IFEnv} {s s' : AState}
     {recs : List IConstantInfo} {rs : List ConstantInfo} {b : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK lim env fe s) (hE : IFEnvOK E feR s)
     (hd : Frontend.denoteCIList s.store recs = some rs)
     (hrun : recsRead feR recs s = .ok (b, s')) :
-    CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
+    CheckOK lim env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       (b = true → rs.forM (recReadsOk E.find?) = .ok ()) := by
   induction recs generalizing s rs with
   | nil =>
@@ -1639,20 +1641,20 @@ verdict is con-leche's `blockReadsOk` at the environment the block's install
 produces, whatever its tables (the rule reads constants only). -/
 theorem blockReadsAt_bridge {env : Env} {fe : IFEnv} {s s' : AState}
     {p : Arena.BlockShape} {pP : ConLeche.BlockShape} {r : Bool × IFEnv}
-    (hok : CheckOK false env fe s) (hrel : EnvRel env fe s.store)
+    (hok : CheckOK lim env fe s) (hrel : EnvRel env fe s.store)
     (hp : dShape s.store p = some pP)
     (hrun : blockReadsAt fe p s = .ok (r, s')) :
-    CheckOK false env r.2 s' ∧ EnvRel env r.2 s'.store ∧ Ext s.store s'.store ∧
+    CheckOK lim env r.2 s' ∧ EnvRel env r.2 s'.store ∧ Ext s.store s'.store ∧
       s'.pins = s.pins ∧
       (r.1 = true → ∀ Q, blockReadsOk (env.pushDelta (blockConstants pP) Q).find? pP = .ok ()) := by
   simp only [blockReadsAt] at hrun
   obtain ⟨cs, s₁, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨p1, -, hcs⟩ := blockConstants_run hok.state hok.pins hok.caches.readL hp h1
-  have c1 : CheckOK false env fe s₁ := CheckOK.monoF hok p1.ok p1.ext p1.cframe p1.pins
+  have c1 : CheckOK lim env fe s₁ := CheckOK.monoF hok p1.ok p1.ext p1.cframe p1.pins
   obtain ⟨recs, s₂, h3, h4⟩ := AM.bind_ok h2
   obtain ⟨p2, -, hrecs⟩ := blockRecs_run p.recs pP.recs c1.state c1.pins
     (dShape_ext p1.ext _ _ hp) (dRec_ext.list p1.ext _ _ (dShape_inv hp).2.1) h3
-  have c2 : CheckOK false env fe s₂ := CheckOK.monoF c1 p2.ok p2.ext p2.cframe p2.pins
+  have c2 : CheckOK lim env fe s₂ := CheckOK.monoF c1 p2.ok p2.ext p2.cframe p2.pins
   have hcs₂ := denoteCIList_mono p2.ext _ _ hcs
   have hrel₂ : EnvRel env fe s₂.store := hrel.mono (p1.ext.trans p2.ext)
   have hE := BT.consBlockRecsTemp_ok c2.state cs _ fe env [] hcs₂ (hrel₂.ifenv) hrel₂.gate

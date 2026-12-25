@@ -8,7 +8,7 @@ run forms those stages share.
 
 * **The core grade**: `CSpec` (invariant `CheckOK`, frame
   `Bridge/Checker/Hyp.lean`'s `CoreStep`) and `CSpecF` (its answer related to
-  a con-leche function run at `pureOps .verified`, through `FOk`).  `PStep.toCore`
+  a con-leche function run at `pureOps (.verified lim)`, through `FOk`).  `PStep.toCore`
   is the bridge from the pure grade.
 * **The install frame**: `InstStep`, `ReadOK`, `IFEnvOKS`, for runs that push
   constants and call the knot at the pushed index.
@@ -58,6 +58,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
+variable {lim : Nat}
+
 /-! ## The core grade -/
 
 /-- con-leche: none — **the bridge between the two grades**: a pure step
@@ -65,26 +67,26 @@ preserves the whole checking invariant, by `Bridge/StateOK.lean`'s
 `CheckOK.mono`.  This is what lets a core-grade function call a pure-grade one
 and keep its own hypothesis. -/
 theorem PStep.toCore {env : Env} {fe : IFEnv} {s s' : AState}
-    (h : PStep s s') (hc : CheckOK false env fe s) : CoreStep env fe s s' :=
+    (h : PStep s s') (hc : CheckOK lim env fe s) : CoreStep lim env fe s s' :=
   ⟨hc.monoF h.ok h.ext h.cframe h.pins, h.ext, h.pins⟩
 
 /-- con-leche: ConLeche/Verify/Cached/SimC.lean:366 SimC — **the CORE grade's
 statement**: the same at a function that calls the knot, so the invariant is
 `CheckOK` and the frame is `CoreStep`.  The pure side's equation lives
 inside `R`, as `Bridge/Core/Knot.lean`'s `SimE` has it. -/
-@[expose] def CSpec (env : Env) (fe : IFEnv) {α : Type}
+@[expose] def CSpec (lim : Nat) (env : Env) (fe : IFEnv) {α : Type}
     (P : EStore → Prop) (c : AM α) (R : EStore → α → Prop) : Prop :=
-  ∀ (s₀ s' : AState) (r : α), CheckOK false env fe s₀ → P s₀.store →
-    c s₀ = .ok (r, s') → CoreStep env fe s₀ s' ∧ R s'.store r
+  ∀ (s₀ s' : AState) (r : α), CheckOK lim env fe s₀ → P s₀.store →
+    c s₀ = .ok (r, s') → CoreStep lim env fe s₀ s' ∧ R s'.store r
 
 /-- con-leche: ConLeche/Verify/Cached/BlockRunC.lean:335 SimG — **the core
 grade against a monad-generic con-leche function** (task #105): the twin's
 answer is related by `R` to SOME value the pure side, run at the pure
-operations `pureOps .verified`, produces (`FOk`,
+operations `pureOps (.verified lim)`, produces (`FOk`,
 `Bridge/Inductives/Records.lean`).  Two such runs compose by `FOk.bind`. -/
-@[expose] def CSpecF (env : Env) (fe : IFEnv) {α β : Type}
+@[expose] def CSpecF (lim : Nat) (env : Env) (fe : IFEnv) {α β : Type}
     (P : EStore → Prop) (c : AM α) (R : EStore → α → β → Prop) (p : CheckM β) : Prop :=
-  CSpec env fe P c (fun st r => ∃ v, R st r v ∧ FOk p v)
+  CSpec lim env fe P c (fun st r => ∃ v, R st r v ∧ FOk p v)
 
 /-! ## The install frame
 
@@ -110,7 +112,7 @@ theorem InstStep.trans {a b c : AState} (h₁ : InstStep a b) (h₂ : InstStep b
   ⟨h₂.state, h₁.ext.trans h₂.ext, by rw [h₂.pins, h₁.pins]⟩
 
 theorem _root_.ConRon.Bridge.CoreStep.toInst {env : Env} {fe : IFEnv} {s s' : AState}
-    (h : CoreStep env fe s s') : InstStep s s' :=
+    (h : CoreStep lim env fe s s') : InstStep s s' :=
   ⟨h.ok.state, h.ext, h.pins⟩
 
 theorem PStep.toInst {s s' : AState} (h : PStep s s') : InstStep s s' :=
@@ -129,7 +131,7 @@ structure ReadOK (env : Env) (fe : IFEnv) (s : AState) : Prop where
   ienv : IFEnvOK env fe s
 
 theorem _root_.ConRon.Bridge.CheckOK.toR {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK false env fe s) : ReadOK env fe s :=
+    (h : CheckOK lim env fe s) : ReadOK env fe s :=
   ⟨h.state, h.pins, h.ienv⟩
 
 theorem ReadOK.mono {env : Env} {fe : IFEnv} {s s' : AState} (h : ReadOK env fe s)
@@ -142,7 +144,7 @@ theorem ReadOK.mono {env : Env} {fe : IFEnv} {s s' : AState} (h : ReadOK env fe 
 empty cache set is sound at every environment (`CacheOK.of_empty`). -/
 theorem ReadOK.flush {env : Env} {fe : IFEnv} {s s' : AState}
     (h : ReadOK env fe s) (hrun : Arena.flushCaches s = .ok ((), s')) :
-    CheckOK false env fe s' ∧ InstStep s s' ∧ s'.store = s.store := by
+    CheckOK lim env fe s' ∧ InstStep s s' ∧ s'.store = s.store := by
   have e : Arena.flushCaches s = .ok ((), { s with caches := Caches.empty }) := rfl
   rw [e] at hrun
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Except.ok.inj hrun)
@@ -438,7 +440,7 @@ theorem EnvRel.mono {env : Env} {fe : IFEnv} {st st' : EStore}
 
 /-- con-leche: none — the relation at a checking state. -/
 theorem EnvRel.ofCheck {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK false env fe s) (hg : TblGate fe) (henv : EnvWF env) :
+    (h : CheckOK lim env fe s) (hg : TblGate fe) (henv : EnvWF env) :
     EnvRel env fe s.store :=
   ⟨h.ienv.toS, hg, TablesStored.of_envWF henv⟩
 
@@ -786,14 +788,14 @@ variable {env : Env} {fe : IFEnv}
 `whnf` slot in run form, its answer an `FOk` of `pureOps`'s. -/
 theorem whnf_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {s s' : AState} {d : Nat} {e r : EIdx} {eP : Expr}
-    (hok : CheckOK false env fe s) (he : denoteE s.store e = some eP)
+    (hok : CheckOK lim env fe s) (he : denoteE s.store e = some eP)
     (hw : Expr.WScoped d eP)
     (hrun : Arena.whnf .verified fe Arena.checkFuel d e s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∃ w, denoteE s'.store r = some w ∧ Expr.WScoped d w ∧
-      FOk ((pureOps .verified).whnf env d eP) w := by
+    CoreStep lim env fe s s' ∧ ∃ w, denoteE s'.store r = some w ∧ Expr.WScoped d w ∧
+      FOk ((pureOps (.verified lim)).whnf env d eP) w := by
   obtain ⟨h1, h2, h3, v, hv, hwv, hF⟩ := AM.of_run (P := fun u => u = s)
-    (Q := fun r u => CheckOK false env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
-      Core.SimE (ConLeche.whnf .verified false env) d eP u.store r)
+    (Q := fun r u => CheckOK lim env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
+      Core.SimE (ConLeche.whnf (.verified lim) false env) d eP u.store r)
     rfl hrun ((hk.knot env fe henv).whnf s d e eP hok he hw)
   exact ⟨⟨h1, h2, h3⟩, v, hv, hwv, FOk.whnf hF⟩
 
@@ -801,14 +803,14 @@ theorem whnf_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
 knot's `infer` slot in run form. -/
 theorem infer_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {s s' : AState} {d : Nat} {e r : EIdx} {eP : Expr}
-    (hok : CheckOK false env fe s) (he : denoteE s.store e = some eP)
+    (hok : CheckOK lim env fe s) (he : denoteE s.store e = some eP)
     (hw : Expr.WScoped d eP)
     (hrun : Arena.inferTypeCore .verified fe Arena.checkFuel d e s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∃ w, denoteE s'.store r = some w ∧ Expr.WScoped d w ∧
-      FOk ((pureOps .verified).inferType env d eP) w := by
+    CoreStep lim env fe s s' ∧ ∃ w, denoteE s'.store r = some w ∧ Expr.WScoped d w ∧
+      FOk ((pureOps (.verified lim)).inferType env d eP) w := by
   obtain ⟨h1, h2, h3, v, hv, hwv, hF⟩ := AM.of_run (P := fun u => u = s)
-    (Q := fun r u => CheckOK false env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
-      Core.SimE (ConLeche.inferTypeCore .verified false env) d eP u.store r)
+    (Q := fun r u => CheckOK lim env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
+      Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) d eP u.store r)
     rfl hrun ((hk.knot env fe henv).infer s d e eP hok he hw)
   exact ⟨⟨h1, h2, h3⟩, v, hv, hwv, FOk.inferType hF⟩
 
@@ -816,14 +818,14 @@ theorem infer_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
 seventh entry point in run form. -/
 theorem ensureSort_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {s s' : AState} {d : Nat} {e : EIdx} {r : LIdx} {eP : Expr}
-    (hok : CheckOK false env fe s) (he : denoteE s.store e = some eP)
+    (hok : CheckOK lim env fe s) (he : denoteE s.store e = some eP)
     (hw : Expr.WScoped d eP)
     (hrun : Arena.ensureSortCore .verified fe Arena.checkFuel d e s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∃ u, denoteL s'.store.ls r = some u ∧
-      FOk ((pureOps .verified).ensureSort env d eP) u := by
+    CoreStep lim env fe s s' ∧ ∃ u, denoteL s'.store.ls r = some u ∧
+      FOk ((pureOps (.verified lim)).ensureSort env d eP) u := by
   obtain ⟨h1, h2, h3, u, hu, hF⟩ := AM.of_run (P := fun u => u = s)
-    (Q := fun r u => CheckOK false env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
-      SimL (ConLeche.ensureSortCore .verified false env) d eP u.store r)
+    (Q := fun r u => CheckOK lim env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
+      SimL (ConLeche.ensureSortCore (.verified lim) false env) d eP u.store r)
     rfl hrun (hk.sort env fe henv s d e eP hok he hw)
   exact ⟨⟨h1, h2, h3⟩, u, hu, FOk.ensureSort hF⟩
 
@@ -832,11 +834,11 @@ executed level instantiation at the checking invariant (it writes the three
 readback caches, so the frame is a `CoreStep`). -/
 theorem instLPFast_cstep {s s' : AState}
     {ks : List NIdx} {us : LsIdx} {e r : EIdx} {ksv : List ConLeche.Name}
-    {usv : List Level} {eP : Expr} (hok : CheckOK false env fe s)
+    {usv : List Level} {eP : Expr} (hok : CheckOK lim env fe s)
     (hks : Frontend.denoteNList s.store.ns ks = some ksv)
     (hus : denoteLs s.store.lss us = some usv) (he : denoteE s.store e = some eP)
     (hrun : Arena.instLPFast Arena.coreWalkFuel ks us e s = .ok (r, s')) :
-    CoreStep env fe s s' ∧
+    CoreStep lim env fe s s' ∧
       denoteE s'.store r = some (eP.instantiateLevelParams ksv usv) := by
   obtain ⟨hst, hx, hL, hLs, hN, hc, hp, -, hrel⟩ :=
     AM.of_run (P := fun t => t = s) rfl hrun
@@ -847,10 +849,10 @@ theorem instLPFast_cstep {s s' : AState}
 /-- con-leche: none — `lvlEq?` at the core grade: the store stands still and
 the verdict is `Level.isEquiv` of the denotations (`Core.lvlEq?_spec`). -/
 theorem lvlEq?_crun {env : Env} {fe : IFEnv} {s s' : AState}
-    {u v : LIdx} {uP vP : Level} {r : Bool} (hok : CheckOK false env fe s)
+    {u v : LIdx} {uP vP : Level} {r : Bool} (hok : CheckOK lim env fe s)
     (hu : denoteL s.store.ls u = some uP) (hv : denoteL s.store.ls v = some vP)
     (hrun : Arena.lvlEq? u v s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ r = Level.isEquiv uP vP := by
+    CoreStep lim env fe s s' ∧ r = Level.isEquiv uP vP := by
   obtain ⟨h1, h2, h3, lu, lv, hlu, hlv, ha⟩ :=
     AM.of_run (P := fun t => t = s) rfl hrun (Core.lvlEq?_spec s u v hok)
   rw [hu] at hlu; rw [hv] at hlv
@@ -860,15 +862,15 @@ theorem lvlEq?_crun {env : Env} {fe : IFEnv} {s s' : AState}
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean pureOps — **a knot defeq,
 in run form**. -/
 theorem defeq_crun {env : Env} {fe : IFEnv}
-    (hknot : Core.KnotSpec false env fe Arena.checkFuel) {s₀ s' : AState} {d : Nat}
-    {a b : EIdx} {aP bP : Expr} {r : Bool} (hok : CheckOK false env fe s₀)
+    (hknot : Core.KnotSpec lim false env fe Arena.checkFuel) {s₀ s' : AState} {d : Nat}
+    {a b : EIdx} {aP bP : Expr} {r : Bool} (hok : CheckOK lim env fe s₀)
     (ha : denoteE s₀.store a = some aP) (hb : denoteE s₀.store b = some bP)
     (hwa : Expr.WScoped d aP) (hwb : Expr.WScoped d bP)
     (hrun : Arena.isDefEqCore .verified fe Arena.checkFuel d a b s₀ = .ok (r, s')) :
-    CoreStep env fe s₀ s' ∧ FOk ((pureOps .verified).isDefEq env d aP bP) r := by
+    CoreStep lim env fe s₀ s' ∧ FOk ((pureOps (.verified lim)).isDefEq env d aP bP) r := by
   obtain ⟨h1, h2, h3, hF⟩ := AM.of_run (P := fun u => u = s₀)
-    (Q := fun x u => CheckOK false env fe u ∧ Ext s₀.store u.store ∧ u.pins = s₀.pins ∧
-      Core.SimV (ConLeche.isDefEqCore .verified false env) d aP bP x)
+    (Q := fun x u => CheckOK lim env fe u ∧ Ext s₀.store u.store ∧ u.pins = s₀.pins ∧
+      Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) d aP bP x)
     rfl hrun (hknot.defeq s₀ d a b aP bP hok ha hb hwa hwb)
   exact ⟨⟨h1, h2, h3⟩, FOk.isDefEq hF⟩
 

@@ -32,12 +32,14 @@ set_option autoImplicit false
 
 open ConLeche ConLeche.Cached
 
+variable {lim : Nat}
+
 /-! ## The pure run stores its records -/
 
 /-- con-leche: ConLeche/Verify/IsModelRecords.lean:582 declsRun_recordsStored — **a pure run
 from the empty environment stores its records** (`RecordsStored`). -/
 theorem pureRun_recordsStored {pins : List NatOpPinSet} {ds : List Declaration} {E' : Env}
-    (h : PureRun false pins ds Env.empty E') : RecordsStored (· ∈ constantsOf ds) E' := by
+    (h : PureRun lim false pins ds Env.empty E') : RecordsStored (· ∈ constantsOf ds) E' := by
   have henv : E' = streamEnv ds := h.env
   have hnd : NodupNames E' := by
     have := (h.chain (PushChain.refl Env.empty)).2.2.1 List.nodup_nil
@@ -85,7 +87,7 @@ theorem mixedRun_facts {pinsP : List NatOpPinSet} {JS : Solution} {ds : List Dec
     rcases List.mem_cons.mp hd with rfl | hd
     · have hq : PushChain E₁ (mkFEnv E') := rest.chain (PushChain.refl E₁)
       rcases hs with ⟨-, hF⟩ | ⟨cv, hj, rfl, -, -, -⟩
-      · have hp1 : PureRun false pinsP [d] E E₁ := .cons hF (.nil _)
+      · have hp1 : PureRun lim false pinsP [d] E E₁ := .cons hF (.nil _)
         refine ⟨hp1.blockRead d List.mem_cons_self, fun ci hci => ?_⟩
         rcases hp1.reads d List.mem_cons_self ci hci with hR | hR
         · exact .inl (RecReads.mono (fun n c h => ConLeche.PushChain.find?_some hq h) hR)

@@ -38,6 +38,8 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 namespace SR
 
+variable {lim : Nat}
+
 /-! ## The list relations -/
 
 /-- con-leche: none — **a level-handle-list comparison is a structural
@@ -195,11 +197,11 @@ theorem recDomsAt_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvW
     (rec : ConLeche.Name) (sfvs gfvs : List EIdx) (sfvsP gfvsP : List Expr)
     (hcs : ∀ (i : Nat) (x : Expr), sfvsP[i]? = some x → Expr.WScoped i x.fvarTypeD)
     (hcg : ∀ (i : Nat) (x : Expr), gfvsP[i]? = some x → Expr.WScoped i x.fvarTypeD) :
-    ∀ (k j : Nat), CSpecF env fe
+    ∀ (k j : Nat), CSpecF lim env fe
       (fun st => Frontend.denoteEList st sfvs = some sfvsP ∧
         Frontend.denoteEList st gfvs = some gfvsP)
       (Arena.recDomsAt .verified fe sfvs gfvs j k) (fun _ _ _ => True)
-      (ConLeche.recDomsAt (pureOps .verified) env rec sfvsP gfvsP j k) := by
+      (ConLeche.recDomsAt (pureOps (.verified lim)) env rec sfvsP gfvsP j k) := by
   intro k
   induction k with
   | zero =>
@@ -251,11 +253,11 @@ telescopes opened at their own locals: the domains, then the residues. -/
 theorem recTyOpened_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (rec : ConLeche.Name) (n : Nat) (sP gP : Expr) (hws : Expr.WScoped 0 sP)
     (hwg : Expr.WScoped 0 gP) (so go : Option (List EIdx × EIdx)) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => denoteOpen st so = some (ConLeche.openPisAtFvars n sP 0) ∧
         denoteOpen st go = some (ConLeche.openPisAtFvars n gP 0))
       (Arena.recTyOpened .verified fe n so go) (fun _ _ _ => True)
-      (ConLeche.recTyOpened (pureOps .verified) env rec n (ConLeche.openPisAtFvars n sP 0)
+      (ConLeche.recTyOpened (pureOps (.verified lim)) env rec n (ConLeche.openPisAtFvars n sP 0)
         (ConLeche.openPisAtFvars n gP 0)) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hso, hgo⟩ := hpre
@@ -303,11 +305,11 @@ sort, and the generated one binder by binder up to the major. -/
 theorem recTyCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (rec : ConLeche.Name) (lps : List NIdx) (lpsP : List ConLeche.Name) (n : Nat) (s g : EIdx)
     (sP gP : Expr) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteNList st.ns lps = some lpsP ∧ denoteE st s = some sP ∧
         denoteE st g = some gP)
       (Arena.recTyCheck .verified fe lps n s g) (fun _ _ _ => True)
-      (ConLeche.recTyCheck (pureOps .verified) (mkFEnv env) rec lpsP n sP gP) := by
+      (ConLeche.recTyCheck (pureOps (.verified lim)) (mkFEnv env) rec lpsP n sP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hlps, hs, hg⟩ := hpre
   simp only [Arena.recTyCheck] at hrun
@@ -360,11 +362,11 @@ rule's check**. -/
 theorem ruleAgree_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (rec ctor : ConLeche.Name) (lps : List NIdx) (lpsP : List ConLeche.Name) (s g : EIdx)
     (sP gP : Expr) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteNList st.ns lps = some lpsP ∧ denoteE st s = some sP ∧
         denoteE st g = some gP)
       (Arena.ruleAgree .verified fe lps s g) (fun _ _ _ => True)
-      (ConLeche.ruleAgree (pureOps .verified) (mkFEnv env) rec ctor lpsP sP gP) := by
+      (ConLeche.ruleAgree (pureOps (.verified lim)) (mkFEnv env) rec ctor lpsP sP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hlps, hs, hg⟩ := hpre
   simp only [Arena.ruleAgree] at hrun
@@ -647,11 +649,11 @@ its position. -/
 theorem streamRulesCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (rec : ConLeche.Name) (lps : List NIdx) (lpsP : List ConLeche.Name) (rP : Nat) :
     ∀ (rs : List IRecRule) (rsP : List RecRule) (gs : List EIdx) (gsP : List Expr),
-      CSpecF env fe
+      CSpecF lim env fe
         (fun st => Frontend.denoteNList st.ns lps = some lpsP ∧
           Frontend.denoteRules st rs = some rsP ∧ Frontend.denoteEList st gs = some gsP)
         (Arena.streamRulesCheck .verified fe lps rP rs gs) (fun _ _ _ => True)
-        (ConLeche.streamRulesCheck (pureOps .verified) (mkFEnv env) rec lpsP rP rsP gsP) := by
+        (ConLeche.streamRulesCheck (pureOps (.verified lim)) (mkFEnv env) rec lpsP rP rsP gsP) := by
   intro rs
   induction rs with
   | nil =>
@@ -722,9 +724,9 @@ theorem streamRecCompare_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv
     (rc : Arena.RecShape) (rcP : ConLeche.RecShape)
     (g : IConstantVal × Arena.TargetMajor × List EIdx)
     (gP : ConstantVal × ConLeche.TargetMajor × List Expr) :
-    CSpecF env fe (fun st => dRec st rc = some rcP ∧ dRecOut st g = some gP)
+    CSpecF lim env fe (fun st => dRec st rc = some rcP ∧ dRecOut st g = some gP)
       (Arena.streamRecCompare .verified fe rc g) (fun _ _ _ => True)
-      (ConLeche.streamRecCompare (pureOps .verified) (mkFEnv env) rcP gP) := by
+      (ConLeche.streamRecCompare (pureOps (.verified lim)) (mkFEnv env) rcP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hrc, hg⟩ := hpre
   obtain ⟨hcv, hrP, hmI, -, hrules, -⟩ := dRec_inv hrc
@@ -759,9 +761,9 @@ theorem streamRecCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv :
     (rc : Arena.RecShape) (rcP : ConLeche.RecShape)
     (g : IConstantVal × Arena.TargetMajor × List EIdx)
     (gP : ConstantVal × ConLeche.TargetMajor × List Expr) :
-    CSpecF env fe (fun st => dRec st rc = some rcP ∧ dRecOut st g = some gP)
+    CSpecF lim env fe (fun st => dRec st rc = some rcP ∧ dRecOut st g = some gP)
       (Arena.streamRecCheck .verified fe rc g) (fun _ _ _ => True)
-      (ConLeche.streamRecCheck (pureOps .verified) (mkFEnv env) rcP gP) := by
+      (ConLeche.streamRecCheck (pureOps (.verified lim)) (mkFEnv env) rcP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hrc, hg⟩ := hpre
   obtain ⟨hcv, hrP, hmI, -, hrules, -⟩ := dRec_inv hrc
@@ -793,10 +795,10 @@ theorem streamRecsCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv 
     ∀ (recs : List Arena.RecShape) (recsP : List ConLeche.RecShape)
       (out : List (IConstantVal × Arena.TargetMajor × List EIdx))
       (outP : List (ConstantVal × ConLeche.TargetMajor × List Expr)),
-      CSpecF env fe
+      CSpecF lim env fe
         (fun st => recs.mapM (dRec st) = some recsP ∧ out.mapM (dRecOut st) = some outP)
         (Arena.streamRecsCheck .verified fe recs out) (fun _ _ _ => True)
-        (ConLeche.streamRecsCheck (pureOps .verified) (mkFEnv env) recsP outP) := by
+        (ConLeche.streamRecsCheck (pureOps (.verified lim)) (mkFEnv env) recsP outP) := by
   intro recs
   induction recs with
   | nil =>

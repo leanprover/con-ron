@@ -244,34 +244,42 @@ theorem InStep.mono {st st' : EStore} {mm em : Arena.ModeMemos} {cs : Cached.CSt
     (h : InStep st mm em cs) (hx : Ext st st') : InStep st' mm em cs :=
   ⟨h.plain.mono hx, h.eager.mono hx⟩
 
-/-- con-leche: none — what the state invariant says about the knot's memos.  A `Bool` stands for
-`.backed`: the tower's flag. -/
+/-- con-leche: none — what the state invariant says about the knot's memos.  A number stands for
+`.backed` in the plain tower: the limit on the size of `Nat` numerals. -/
 inductive KnotInv where
-  /-- between two calls of the core, in the tower with this flag -/
-  | backed (eager : Bool)
+  /-- between two calls of the core, at this limit on the size of `Nat` numerals (con-leche's
+  `CoreConfig.maxNatSize`), in the tower with this flag -/
+  | backed (lim : Nat) (eager : Bool)
   /-- inside a run, beside this state of con-leche's -/
   | inStep (cs : Cached.CState)
 
-instance : Coe Bool KnotInv := ⟨.backed⟩
+instance : Coe Nat KnotInv := ⟨(.backed · false)⟩
+
+/-- con-leche: ConLeche/Verify/Cached/SimC.lean CSOK (the field `limit`) — **the state's limit on the
+size of `Nat` numerals is the one that the pure checker is at**.  Inside a run it is the con-leche
+state's (`CRel.maxNat`). -/
+@[expose] def KnotInv.Limit : KnotInv → Nat → Prop
+  | .backed lim _, n => n = lim
+  | .inStep _, _ => True
 
 /-- con-leche: ConLeche/Verify/Cached/SimC.lean CSOK — **the clause of the knot's memos**.  Between
 two calls: some con-leche state is in step with them, and every entry of it is con-leche's pure
 checker's answer. -/
 @[expose] def KnotInv.Holds (env : Env) (st : EStore) (mm em : Arena.ModeMemos) : KnotInv → Prop
-  | .backed eager => ∃ cs, InStep st mm em cs ∧ Cached.CSOK .verified eager env cs
+  | .backed lim eager => ∃ cs, InStep st mm em cs ∧ Cached.CSOK (.verified lim) eager env cs
   | .inStep cs => InStep st mm em cs
 
 theorem KnotInv.Holds.mono {env : Env} {st st' : EStore} {mm em : Arena.ModeMemos} {k : KnotInv}
     (h : k.Holds env st mm em) (hx : Ext st st') : k.Holds env st' mm em := by
   cases k with
-  | backed eager => obtain ⟨cs, h1, h2⟩ := h; exact ⟨cs, h1.mono hx, h2⟩
+  | backed lim eager => obtain ⟨cs, h1, h2⟩ := h; exact ⟨cs, h1.mono hx, h2⟩
   | inStep cs => exact InStep.mono h hx
 
 /-- con-leche: ConLeche/Verify/Cached/SimC.lean flushC_csok — empty memos satisfy the clause, in
 any environment. -/
-theorem KnotInv.Holds.empty {env : Env} {st : EStore} :
-    (KnotInv.backed false).Holds env st ModeMemos.empty ModeMemos.empty :=
-  ⟨(Cached.CState.init {}).flushed, ⟨.empty, .empty⟩,
-    Cached.flushC_csok (Cached.LevelTablesOK.fresh _)⟩
+theorem KnotInv.Holds.empty {lim : Nat} {env : Env} {st : EStore} :
+    (KnotInv.backed lim false).Holds env st ModeMemos.empty ModeMemos.empty :=
+  ⟨(Cached.CState.init { maxNatSize := lim }).flushed, ⟨.empty, .empty⟩,
+    Cached.flushC_csok (Cached.DeclStateOK.fresh _)⟩
 
 end ConRon.Bridge

@@ -13,7 +13,7 @@ states — free of arm-specific hypotheses.
 
 `DeclOut` has four clauses; the fourth is §8.2's:
 
-    ∃ env', ConLeche.checkDecl .verified (pureOps .verified) s.pins.allowAxioms pinsP env d = .ok env'
+    ∃ env', ConLeche.checkDecl (.verified lim) (pureOps (.verified lim)) s.pins.allowAxioms pinsP env d = .ok env'
 
 The three before it are what the next job on the same worker needs: the store
 invariant survives, the arena only grew, the pin table is untouched.  The
@@ -62,6 +62,8 @@ namespace ConRon.Bridge
 set_option autoImplicit false
 
 open ConLeche ConRon.Arena
+
+variable {lim : Nat}
 
 /-! ## The interned pin variants denote -/
 
@@ -199,7 +201,7 @@ structure DeclOut (pinsP : List NatOpPinSet) (env : Env)
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   run : ∃ env',
-    ConLeche.checkDecl .verified (ConLeche.pureOps .verified) s.pins.allowAxioms pinsP env d =
+    ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) s.pins.allowAxioms pinsP env d =
       .ok env'
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — **what an
@@ -215,7 +217,7 @@ structure DeclKindOut (pinsP : List NatOpPinSet) (env : Env)
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   run : ∃ env',
-    ConLeche.checkDeclKind (ConLeche.pureOps .verified) s.pins.allowAxioms pinsP env d = .ok env' ∧
+    ConLeche.checkDeclKind (ConLeche.pureOps (.verified lim)) s.pins.allowAxioms pinsP env d = .ok env' ∧
       (ConLeche.declStoresString d = true → IFEnvOK env' fe' s')
 
 end ConRon.Bridge

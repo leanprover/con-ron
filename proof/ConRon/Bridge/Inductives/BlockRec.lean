@@ -20,6 +20,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
+variable {lim : Nat}
+
 /-- con-leche: ConLeche/Kernel/Inductives/BlockRec.lean:82-84 blockLargeElimAllowed
 When a large eliminator is allowed: the result sort, read back
 (`readLevelM_denote_L`), is the record's; the cited `||` short-circuits after
@@ -56,7 +58,7 @@ theorem blockLargeElimAllowed_spec (p : Arena.BlockShape) (pP : ConLeche.BlockSh
 — the core-grade corollary: `CheckOK` carries the readback cache's licence. -/
 theorem blockLargeElimAllowed_cspec {env : Env} (fe : IFEnv)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape) (nested : Bool) :
-    CSpec env fe (fun st => dShape st p = some pP) (Arena.blockLargeElimAllowed p nested)
+    CSpec lim env fe (fun st => dShape st p = some pP) (Arena.blockLargeElimAllowed p nested)
       (RV (ConLeche.blockLargeElimAllowed pP nested)) := by
   intro s₀ s' r hok hp hrun
   obtain ⟨hstep, hr⟩ :=

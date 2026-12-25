@@ -35,6 +35,8 @@ variable {allow : Bool}
 
 open ConLeche ConRon.Arena
 
+variable {lim : Nat}
+
 /-! ## The prefixes from `start` -/
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **the prefix of length
@@ -43,7 +45,7 @@ a run of the pure fold from the environment of the first `start`. -/
 @[expose] def FromOK (allow : Bool) (pinsP : List NatOpPinSet) (dsP : List Declaration) (start k : Nat) : Prop :=
   EnvWF (streamEnv (dsP.take k) (allowAxioms := allow)) ∧
     ((ConLeche.Cached.recsConsts allow (dsP.take k)).map (·.name)).Nodup ∧
-    PureRun allow pinsP ((dsP.take k).drop start) (streamEnv (dsP.take start) (allowAxioms := allow))
+    PureRun lim allow pinsP ((dsP.take k).drop start) (streamEnv (dsP.take start) (allowAxioms := allow))
       (streamEnv (dsP.take k) (allowAxioms := allow))
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — the empty run at
@@ -61,7 +63,7 @@ theorem FromOK.start {pinsP : List NatOpPinSet} {dsP : List Declaration} {start 
 theorem FromOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {start k : Nat}
     (hpush : KernelPushes allow pinsP) (hs : start ≤ k) (hk : k < dsP.length)
     (h : FromOK allow pinsP dsP start k) {env' : Env}
-    (hd : checkDecl .verified (pureOps .verified) allow pinsP (streamEnv (dsP.take k) (allowAxioms := allow)) dsP[k] =
+    (hd : checkDecl (.verified lim) (pureOps (.verified lim)) allow pinsP (streamEnv (dsP.take k) (allowAxioms := allow)) dsP[k] =
       .ok env') :
     FromOK allow pinsP dsP start (k + 1) := by
   obtain ⟨hwf, hnd, hrun⟩ := h
@@ -139,7 +141,7 @@ theorem pooled_from_oleans
     (hseed : Frontend.Olean.CacheOK sp F valuesP seed)
     (hacc : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
       .verified pins I ds w seed s₁.worker = .ok (.ok (), s'')) :
-    PureRun allow pinsP ((fillStream sp F valuesP dsP).drop start) (streamEnv (dsP.take start) (allowAxioms := allow))
+    PureRun lim allow pinsP ((fillStream sp F valuesP dsP).drop start) (streamEnv (dsP.take start) (allowAxioms := allow))
       (streamEnv (fillStream sp F valuesP dsP) (allowAxioms := allow)) ∧
       ∀ t, start ≤ t → ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
   have hlenF : (fillStream sp F valuesP dsP).length = ds.size := by simp [fillStream, hlen]
@@ -244,7 +246,7 @@ theorem Arena.pooledOleanAcceptsFrom_bridge
     (hseed : Frontend.Olean.CacheOK sp F valuesP seed)
     (hrun : Arena.PooledOleanAcceptsFromJ (Frontend.Olean.modelFs F) pk sp values .verified pins
       none ctxC.length seed ds s I s') :
-    PureRun s.pins.allowAxioms pinsP (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
+    PureRun lim s.pins.allowAxioms pinsP (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
       (streamEnv ctxC (allowAxioms := s.pins.allowAxioms))
       (streamEnv (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP))) (allowAxioms := s.pins.allowAxioms)
         (streamEnv ctxC (allowAxioms := s.pins.allowAxioms))) ∧

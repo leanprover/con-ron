@@ -58,6 +58,8 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 namespace BT
 
+variable {lim : Nat}
+
 /-! ## The name-nodup guard -/
 
 /-- con-leche: ConLeche/Kernel/Level.lean:213-216 Name.nodup — the Boolean
@@ -426,7 +428,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
     {env₁ : Env} {q : Arena.BlockPass} {qP : ConLeche.BlockPass Env}
     {block : List IConstantInfo} {blockP : List ConstantInfo} {s s' : AState} {fe' : IFEnv}
     {Q : List IProjTable} {QP : List ProjTable}
-    (henv₁ : EnvWF env₁) (hck : CheckOK false env₁ q.env1 s)
+    (henv₁ : EnvWF env₁) (hck : CheckOK lim env₁ q.env1 s)
     (hrel : EnvRel env₁ q.env1 s.store) (hq : dPass s.store env₁ q = some qP)
     (hb : Frontend.denoteCIList s.store block = some blockP)
     (hT : ∀ cv ∈ qP.p.formers, Expr.WScoped 0 cv.type)
@@ -437,7 +439,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
     (hrun : Arena.checkBlockTail .verified block q Q s = .ok (fe', s')) :
     InstStep s s' ∧
       EnvRel (ConLeche.consBlockCtors qP.p.nP qP.p.ctorGroups env₁) fe' s'.store ∧
-      FOk (ConLeche.checkBlockTail (pureOps .verified) blockP qP QP) () := by
+      FOk (ConLeche.checkBlockTail (pureOps (.verified lim)) blockP qP QP) () := by
   obtain ⟨he, hsh, hkd, hpa, hrd, hcl, htb⟩ := dPass_inv hq
   obtain ⟨env₁', pP, kindsP, paramsP, rdP, clsP, tblP⟩ := qP
   simp only at he hsh hkd hpa hrd hcl htb hT henv₂ hMs hpl
@@ -448,7 +450,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
   simp only [Arena.checkBlockTail] at hrun
   -- the declared feature flags
   obtain ⟨u0, sF, h01, h02⟩ := AM.bind_ok hrun
-  obtain ⟨cF, hFF⟩ : CoreStep env₁ q.env1 s sF ∧
+  obtain ⟨cF, hFF⟩ : CoreStep lim env₁ q.env1 s sF ∧
       FOk (ConLeche.ofExcept (m := CheckM) (ConLeche.blockFlagsCheck pP (ConLeche.blockIsRec pP) clsP
         fun n => (env₁.findTable? n).isSome)) () := by
     unfold Arena.checkBlockFlags at h01
@@ -474,8 +476,8 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
   have xF := cF.ext
   -- the field bound at a bounded proposition
   obtain ⟨u00, sB, h03, h04⟩ := AM.bind_ok h02
-  obtain ⟨cB, hFB⟩ : CoreStep env₁ q.env1 sF sB ∧
-      FOk (ConLeche.checkBlockBound (pureOps .verified) env₁ pP) () := by
+  obtain ⟨cB, hFB⟩ : CoreStep lim env₁ q.env1 sF sB ∧
+      FOk (ConLeche.checkBlockBound (pureOps (.verified lim)) env₁ pP) () := by
     have hbp := BlockShape.boundedProp_spec hsh
     unfold Arena.checkBlockBound at h03
     unfold ConLeche.checkBlockBound
@@ -495,7 +497,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
           (hrel.mono xF).ienv⟩ h03
       exact ⟨cb, hFb⟩
   have xB := cF.ext.trans cB.ext
-  have hck' : CheckOK false env₁ q.env1 sB := cB.ok
+  have hck' : CheckOK lim env₁ q.env1 sB := cB.ok
   -- the index binders' sorts
   obtain ⟨u1, s₁, h1, h2⟩ := AM.bind_ok h04
   obtain ⟨c1, _, -, hisF⟩ := checkBlockIdxSorts_specF q.env1 hk henv₁ q.p pP
@@ -553,9 +555,9 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
   obtain ⟨u6, s₆, h11, h12⟩ := AM.bind_ok h10
   have hout5 : out.mapM (dRecOut s₅.store) = some outP := by rw [hs5]; exact hout
   have hnr := BlockShape.noRules_spec (dShape_ext x05 _ _ hsh)
-  obtain ⟨c6, hFS⟩ : CoreStep (consBlockRecsBare pP 0 (outP.map fun t => (t.1, t.2.1.nIdx)) env₂)
+  obtain ⟨c6, hFS⟩ : CoreStep lim (consBlockRecsBare pP 0 (outP.map fun t => (t.1, t.2.1.nIdx)) env₂)
       _ s₅ s₆ ∧
-      FOk (ConLeche.streamRecsCheck (pureOps .verified)
+      FOk (ConLeche.streamRecsCheck (pureOps (.verified lim))
         (mkFEnv (consBlockRecsBare pP 0 (outP.map fun t => (t.1, t.2.1.nIdx)) env₂)) pP.recs
         (pP.ruleOut outP)) () := by
     unfold ConLeche.BlockShape.ruleOut
@@ -621,17 +623,17 @@ formers' types closed, the classes scoped. -/
 theorem checkBlockPass_of (hk : CoreSpec Arena.checkFuel)
     {env : Env} {fe : IFEnv} {p₀ : Arena.BlockShape} {p₀P : ConLeche.BlockShape}
     {isRec : Bool} {s s' : AState} {q : Arena.BlockPass}
-    (henv : EnvWF env) (hck : CheckOK false env fe s) (hrel : EnvRel env fe s.store)
+    (henv : EnvWF env) (hck : CheckOK lim env fe s) (hrel : EnvRel env fe s.store)
     (hp : dShape s.store p₀ = some p₀P)
     (hdecl : ∀ ms ∈ p₀P.members, MemberDeclaredWF env ms)
     (hrun : Arena.checkBlockPass .verified fe p₀ isRec s = .ok (q, s')) :
-    ∃ env₁ qP, InstStep s s' ∧ CheckOK false env₁ q.env1 s' ∧
+    ∃ env₁ qP, InstStep s s' ∧ CheckOK lim env₁ q.env1 s' ∧
       EnvRel env₁ q.env1 s'.store ∧ EnvWF env₁ ∧
       dPass s'.store env₁ q = some qP ∧ (∀ cv ∈ qP.p.formers, Expr.WScoped 0 cv.type) ∧
       EnvWF (ConLeche.consBlockCtors qP.p.nP qP.p.ctorGroups env₁) ∧
       (∀ M ∈ qP.cls, ConLeche.Cached.ClassMajScoped qP.p.nP M) ∧
       qP.params.length = qP.p.nP ∧
-      FOk (ConLeche.checkBlockPass (pureOps .verified) env p₀P isRec) qP := by
+      FOk (ConLeche.checkBlockPass (pureOps (.verified lim)) env p₀P isRec) qP := by
   simp only [Arena.checkBlockPass] at hrun
   -- the formers
   obtain ⟨⟨fe₁, p₁⟩, s₁, h1, h2⟩ := AM.bind_ok hrun
@@ -709,7 +711,7 @@ theorem checkBlockPass_of (hk : CoreSpec Arena.checkFuel)
   have x58 : Ext s₅.store s'.store := x6.trans (x7.trans x8)
   have x18 : Ext s₁.store s'.store := x15.trans x58
   -- the pure side
-  have hFP : FOk (ConLeche.checkBlockPass (pureOps .verified) env p₀P isRec)
+  have hFP : FOk (ConLeche.checkBlockPass (pureOps (.verified lim)) env p₀P isRec)
       ⟨env₁, p₁P, ConLeche.nestOutKinds outsP, ctxP.params, rdP, msP, nsP.ctorNfs⟩ := by
     unfold ConLeche.checkBlockPass
     exact FOk.bind hF1 (FOk.seq hF3 (FOk.bind hF4 (FOk.bind hF5 (FOk.bind hF6
@@ -763,9 +765,9 @@ decline at a literal's name, the declared type checked
 (`defeq_crun`). -/
 theorem reduceMember_spec {env : Env} (fe : IFEnv) (hk : CoreSpec Arena.checkFuel)
     (henv : EnvWF env) (nP : Nat) (m : Arena.MemberShape) (mP : ConLeche.MemberShape) :
-    CSpecF env fe (fun st => dMember st m = some mP)
+    CSpecF lim env fe (fun st => dMember st m = some mP)
       (Arena.reduceMember .verified fe m nP) (fun st r v => dMember st r = some v)
-      (ConLeche.reduceMember (pureOps .verified) env mP nP) := by
+      (ConLeche.reduceMember (pureOps (.verified lim)) env mP nP) := by
   intro s₀ s' r hok hm hrun
   obtain ⟨hcvT, hnI, hcs, hdecl⟩ := dMember_inv hm
   simp only [Arena.reduceMember] at hrun
@@ -825,9 +827,9 @@ the members, each at its telescope, a flush before each. -/
 theorem reduceMembers_spec {env : Env} (fe : IFEnv) (hk : CoreSpec Arena.checkFuel)
     (henv : EnvWF env) (nP : Nat) :
     ∀ (ms : List Arena.MemberShape) (msP : List ConLeche.MemberShape),
-    CSpecF env fe (fun st => ms.mapM (dMember st) = some msP)
+    CSpecF lim env fe (fun st => ms.mapM (dMember st) = some msP)
       (Arena.reduceMembers .verified fe nP ms) (fun st r v => r.mapM (dMember st) = some v)
-      (ConLeche.reduceMembers (pureOps .verified) env nP msP)
+      (ConLeche.reduceMembers (pureOps (.verified lim)) env nP msP)
   | [], msP, s₀, s', r, hok, hms, hrun => by
     obtain rfl := mapM_option_nil_inv hms
     simp only [Arena.reduceMembers] at hrun
@@ -838,7 +840,7 @@ theorem reduceMembers_spec {env : Env} (fe : IFEnv) (hk : CoreSpec Arena.checkFu
     simp only [Arena.reduceMembers] at hrun
     obtain ⟨u, s₁, k1, z1⟩ := AM.bind_ok hrun
     obtain ⟨c1, i1, hs1⟩ := ReadOK.flush hok.toR k1
-    have c1' : CoreStep env fe s₀ s₁ := ⟨c1, by rw [hs1]; exact Ext.refl _, i1.pins⟩
+    have c1' : CoreStep lim env fe s₀ s₁ := ⟨c1, by rw [hs1]; exact Ext.refl _, i1.pins⟩
     obtain ⟨m', s₂, k2, z2⟩ := AM.bind_ok z1
     obtain ⟨c2, mP', hm', hF2⟩ := reduceMember_spec fe hk henv nP m mP s₁ s₂ m' c1
       (by rw [hs1]; exact hm) k2
@@ -890,11 +892,11 @@ it, and the block's install read off the block (`blockRecs_run`,
 theorem checkBlock_bridge (hk : CoreSpec Arena.checkFuel)
     {env : Env} {fe fe' : IFEnv} {s s' : AState} {block : List IConstantInfo}
     {b : List ConstantInfo} {p₀ : Arena.BlockShape} {p₀P : ConLeche.BlockShape}
-    (hok : CheckOK false env fe s) (henv : EnvWF env) (hrel : EnvRel env fe s.store)
+    (hok : CheckOK lim env fe s) (henv : EnvWF env) (hrel : EnvRel env fe s.store)
     (hb : Frontend.denoteCIList s.store block = some b) (hp : dShape s.store p₀ = some p₀P)
     (hd : ∀ ms ∈ p₀P.members, ms.declared = ms.cvT)
     (hrun : Arena.checkBlock .verified fe block p₀ s = .ok (fe', s')) :
-    IndOut s s' (∃ env', FOk (ConLeche.checkBlock (pureOps .verified) env b p₀P) env' ∧
+    IndOut s s' (∃ env', FOk (ConLeche.checkBlock (pureOps (.verified lim)) env b p₀P) env' ∧
       IFEnvOK env' fe' s' ∧ ∃ Q, env' = env.pushDelta (ConLeche.blockConstants p₀P) Q) := by
   simp only [Arena.checkBlock] at hrun
   -- the distinct names

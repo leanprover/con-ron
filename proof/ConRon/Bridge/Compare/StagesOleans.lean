@@ -43,6 +43,8 @@ open ConRon.Bridge.Frontend
 
 universe w
 
+variable {lim : Nat}
+
 /-- con-leche: ConLeche/Cached/Justify.lean:135-142 recordMates — filling theorem values changes
 no record mate (`fillDecl` keeps every inductive block). -/
 theorem recordMates_fillDecl (f : Expr → Expr) (ds : List Declaration) :
@@ -322,7 +324,7 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
       ConLeche.Frontend.Olean.ClosureRead sr F #[s] rdPS ∧
       ConLeche.Driver.HolesRead cr F rdPC.values holes ∧
       (∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames) ∧
-      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) cfg.allowAxioms pins
+      ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) cfg.allowAxioms pins
         ((ConLeche.Frontend.prepareD preC rdPS.decls
           (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList.map
           (ConLeche.Cached.fillDecl (fillRef (valueOf sr F rdPS.values)))) =

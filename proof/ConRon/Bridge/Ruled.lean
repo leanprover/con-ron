@@ -21,10 +21,12 @@ set_option autoImplicit false
 
 open ConLeche
 
+variable {lim : Nat}
+
 /-- con-leche: ConLeche/Model/GoodPart.lean RuledRun.of_checkDecls — the pure fold's accept, with the
 axioms' check passed, is one. -/
 theorem ruledRun_of {pins : List NatOpPinSet} {ds : List Declaration} {E : Env}
-    (hpure : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) true pins ds = .ok E)
+    (hpure : ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) true pins ds = .ok E)
     (hax : NoAxiomBehind pins ds) : ConLeche.Model.RuledRun pins ds E :=
   have run := PureRun.of_foldlM (pins := pins) _ hpure
   ⟨run, hax _ (fun _ h => h) fun d hd d' hd' n h h' =>

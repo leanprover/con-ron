@@ -27,6 +27,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena
 
+variable {lim : Nat}
+
 /-- con-leche: ConLeche/Verify/Cached/JustifyBridge.lean:29 checkRecordC_justified_run — **the
 justification route, run**: the statement justified by the solution (con-leche's `justifyWhy`),
 the reserved names' check passed, its type's front door run (`ConstantValRun`); the store
@@ -34,7 +36,7 @@ invariant, an append and the pins kept. -/
 theorem checkJustified_run {env envS : Env} {fe fe' : IFEnv} {J : ISolution}
     {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} {pd : IDeclaration}
     {d : Declaration} {cv : IConstantVal} {c : ConstantVal} {s s' : AState}
-    (hk : CoreSpec Arena.checkFuel) (hok : FoldOK env fe s)
+    (hk : CoreSpec Arena.checkFuel) (hok : FoldOK lim env fe s)
     (hsol : IFEnvOK envS (SolView J) s) (hm : MatesDen s.store J.mates matesU)
     (hd : Frontend.denoteDecl s.store pd = some d) (hc : Frontend.denoteCV s.store cv = some c)
     (hrun : checkJustified .verified J fe pd cv s = .ok (fe', s')) :
@@ -49,7 +51,7 @@ theorem checkJustified_run {env envS : Env} {fe fe' : IFEnv} {J : ISolution}
   | none =>
   obtain ⟨hs1, hwhy⟩ := justifyWhy_run hok.check hsol hm hc h1
   simp only at k1
-  have hok₁ : FoldOK env fe s₁ := hok.step (hs1.checkOK hok.check) hs1.pins
+  have hok₁ : FoldOK lim env fe s₁ := hok.step (hs1.checkOK hok.check) hs1.pins
   obtain ⟨u, s₂, h2, k2⟩ := AM.bind_ok k1
   obtain ⟨hcs, hF⟩ := checkConstantVal_bridge_of_fold hk hok₁ (denoteCV_ext hc hs1.ext) h2
   obtain ⟨b, s₃, h3, k3⟩ := AM.bind_ok k2
@@ -72,7 +74,7 @@ and the pins, and is one mixed step at the environment the view stands for. -/
     (envS : Env) (matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)) : Prop :=
   ∀ {env : Env} {I : IStreamIndex} {k : Nat} {pd : IDeclaration} {d : Declaration}
     {s s' : AState},
-    FoldOK env (I.view k) s → s.pins.allowAxioms = false → PinsDenote s.store pins pinsP →
+    FoldOK lim env (I.view k) s → s.pins.allowAxioms = false → PinsDenote s.store pins pinsP →
     Frontend.denoteDecl s.store pd = some d →
     IFEnvOK envS (SolView J) s → MatesDen s.store J.mates matesU →
     recordCheck .verified pins (some J) I k pd s = .ok ((), s') →
