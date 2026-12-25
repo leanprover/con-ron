@@ -75,10 +75,10 @@ attribute [simrel] StepRel.done StepRel.cont
 
 /-! ## The β spine -/
 
-theorem betaPeel_sim (d a : Nat) {as : Array EIdx} {A : Array Expr} (n : Nat) :
+theorem betaPeel_sim (opn : Bool) (d a : Nat) {as : Array EIdx} {A : Array Expr} (n : Nat) :
     ∀ {i : Nat} {t : EIdx} {t' : Expr} {s cs}, as.size - i ≤ n → CRel env fe s cs →
       DenE s.store t t' → ArrRel DenE s.store as A →
-      Sim env fe StepRel s cs (Arena.betaPeel t a as i) (Cached.betaPeelI d false t' a A i) := by
+      Sim env fe StepRel s cs (Arena.betaPeel opn t a as i) (Cached.betaPeelI d opn t' a A i) := by
   induction n with
   | zero =>
     intro i t t' s cs hn hs ht ha
@@ -94,10 +94,10 @@ theorem betaPeel_sim (d a : Nat) {as : Array EIdx} {A : Array Expr} (n : Nat) :
       cases t' <;> sim
     · rw [dite_eq_right hi, dite_eq_right (by omega)]; sim
 
-@[sim] theorem betaPeel_sim' (hs : CRel env fe s cs) (d a i : Nat) {as : Array EIdx}
+@[sim] theorem betaPeel_sim' (hs : CRel env fe s cs) (opn : Bool) (d a i : Nat) {as : Array EIdx}
     {A : Array Expr} {t : EIdx} {t' : Expr} (ht : DenE s.store t t') (ha : ArrRel DenE s.store as A) :
-    Sim env fe StepRel s cs (Arena.betaPeel t a as i) (Cached.betaPeelI d false t' a A i) :=
-  betaPeel_sim d a _ (Nat.le_refl _) hs ht ha
+    Sim env fe StepRel s cs (Arena.betaPeel opn t a as i) (Cached.betaPeelI d opn t' a A i) :=
+  betaPeel_sim opn d a _ (Nat.le_refl _) hs ht ha
 
 @[simrel] theorem takeAll_rel {st : EStore} {as : List EIdx} {e : Expr} {k : Nat}
     (h : ListRel DenE st as e.getAppArgs) (hk : e.getAppArgs.length = k) :

@@ -3,7 +3,7 @@
 -/
 module
 
-public import ConRon.Bridge.Core.Major
+public import ConRon.Bridge.Core.LoopAnswer
 public import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Specs
 public import ConLeche.Verify.Cached.DiscC1
@@ -18,9 +18,6 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFnsA}
   {rc : Cached.CoreFnsC}
-
-@[sim_simp] theorem whnfArgI_full (d : Nat) (e : Expr) :
-    Cached.whnfArgI (mkFEnv env) rc .full d e = rc.whnf d e := rfl
 
 @[sim] theorem rawNatLit?_sim (hs : CRel env fe s cs) {a : EIdx} {a' : Expr}
     (ha : DenE s.store a a') : Sim env fe (OptRel EqV) s cs (Arena.rawNatLit? a)
@@ -67,10 +64,10 @@ theorem natBinOpResult_sim (hs : CRel env fe s cs) (op : Arena.NatBinOp) (a b : 
 @[sim_simp] theorem byteGetAsNat_eq' (b : ByteArray) (i : Nat) :
     Arena.byteGetAsNat b i = ConLeche.byteGetAsNat b i := rfl
 
-@[sim] theorem reduceNat_sim (K : KnotRel env fe r rc) (d : Nat) (hs : CRel env fe s cs) {i : EIdx}
-    {e : Expr} (hi : DenE s.store i e) :
-    Sim env fe (OptRel DenE) s cs (Arena.reduceNat r fe d i)
-      (Cached.reduceNatI (mkFEnv env) rc .full d e) := by
+@[sim] theorem reduceNat_sim (K : KnotRel env fe r rc) (d : Nat) (hs : CRel env fe s cs)
+    {hot : Bool} {at' : Cached.CoreAt} (hh : at'.inLoops = hot) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.reduceNat r fe hot d i)
+      (Cached.reduceNatI (mkFEnv env) rc at' d e) := by
   unfold Arena.reduceNat Cached.reduceNatI Arena.reduceNatByteSize Arena.reduceNatByteGet
   rw [← show fe.natLit = _ from natLit_rel hs, ← show fe.byteLitStoredBy = _ from byteLit_rel hs]
   sim

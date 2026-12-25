@@ -90,6 +90,15 @@ theorem Sim.outside {m : AM α} {c : Cached.CheckCM β} {k : α → AM γ}
   show Except.bind (Cached.outsideM c cs) _ = _
   rw [hin]; exact hx
 
+/-- con-leche: none — `Sim.outside` at the end of a program. -/
+theorem Sim.outsideTail {m : AM α} {c : Cached.CheckCM β} (hs : CRel env fe s cs)
+    (h : ∀ s₁ cs₁, CRel env fe s₁ cs₁ → s₁.store = s.store → Sim env fe dv s₁ cs₁ m c) :
+    Sim env fe dv s cs (do let l ← takeLoops; let w ← m; putLoops l; Pure.pure w)
+      (Cached.outsideM c) := by
+  have := Sim.outside (dw := dv) (k := Pure.pure) (g := Pure.pure) hs h
+    fun a b s' cs' hd hs' _ _ => Sim.pure hs' hd
+  rwa [bind_pure] at this
+
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:191-194 enterLoopM -/
 theorem enterLoop_sim (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
     Rd s (enterLoop i) (fun r => DenE s.store r (cs.loops.inC[e]?.getD e)) := by
