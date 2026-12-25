@@ -250,7 +250,7 @@ theorem oleanJob_spec
       simp only [ConLeche.Cached.fillDecl, fillRef, valueOf_eq hva]
     -- the record checked with the value in place
     have hxr : PExt s₁.store sr.store := hxj.trans (PExt.of_ext hps.ext)
-    have hok := view_foldOK hpinsOK hpersPins hI' hpI hkF hP.1 hP.2.1 hlim hps.ok hxr
+    have hok := view_foldOK hpinsOK hpersPins hI' hpI (Nat.le_of_lt hkF) hP.1 hP.2.1 hlim hps.ok hxr
       ((CacheOK.of_empty hcj).monoF hps.ext hps.cframe) (hps.pins.trans hpj)
     have hpinsr := PinsDenote.pmono hxr pins pinsP hpp hpins
     have hdr : Frontend.denoteDecl sr.store (.thmDecl cv e) = some (.thmDecl cv' x') := by

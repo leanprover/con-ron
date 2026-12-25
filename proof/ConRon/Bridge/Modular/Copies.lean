@@ -21,6 +21,7 @@ public import ConRon.Bridge.Inductives.BlockShape
 public import ConRon.Bridge.Inductives.XFreeIota
 import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Checker.NatOpNames
+import ConLeche.Verify.Cached.Cone
 import ConLeche.Verify.Cached.IndWalksC
 import ConLeche.Verify.Cached.IotaReadC
 import ConLeche.Verify.Cached.DeclNames
@@ -1542,7 +1543,7 @@ theorem copyCheck_run {s s' : AState} {pk : ConRon.Arena.Frontend.Olean.OleanPin
     · obtain ⟨-, rfl⟩ := AM.pure_ok h
       rename_i hbi
       refine ⟨c47.trans (CStep.of_rstep c47.ok hr8), ?_⟩
-      simp only [← hb8, hbi, ↓reduceIte]
+      simp only [ConLeche.Cached.sameStatementC_eq, ← hb8, hbi, ↓reduceIte]
     no_accept h
 
 /-! ## Every copy -/

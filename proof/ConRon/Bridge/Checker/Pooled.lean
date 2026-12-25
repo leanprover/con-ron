@@ -288,7 +288,7 @@ theorem view_foldOK
     {dsP : List Declaration} {I : IStreamIndex} {s₁ s : AState}
     {k : Nat} (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁)
     (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex allow dsP.toArray))
-    (hpI : PersIFBase I.base) (hk : k < dsP.length)
+    (hpI : PersIFBase I.base) (hk : k ≤ dsP.length)
     (hwf : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)))
     (hnd : ((ConLeche.Cached.recsConsts allow (dsP.take k)).map (·.name)).Nodup)
     (hlim : s₁.pins.maxNatSize = lim) (hst : StateOK s) (hx : PExt s₁.store s.store)
@@ -354,7 +354,7 @@ theorem job_spec
     have hstj : StateOK sj := by rw [← hsj]; exact ⟨EStore.enableScratch_wf hw.state.wf⟩
     have hpj : sj.pins = s₁.pins := by rw [← hsj]; exact hw.pins
     have hcj : sj.caches = Caches.empty := by rw [← hsj]; exact hw.caches
-    have hok := view_foldOK hpinsOK hpersPins hI hpI hk' hP.1 hP.2.1 hlim hstj hxj
+    have hok := view_foldOK hpinsOK hpersPins hI hpI (Nat.le_of_lt hk') hP.1 hP.2.1 hlim hstj hxj
       (CacheOK.of_empty hcj) hpj
     have hpinsj := PinsDenote.pmono hxj pins pinsP hpp hpins
     have hdj := denoteDecl_pext hxj (hpd _ (Array.getElem_mem_toList hk)) hdk

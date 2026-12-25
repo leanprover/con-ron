@@ -792,9 +792,8 @@ are hypotheses here and travel through: the walk only appends, and
 **The per-call frame** (asked for by the Frontend tier, task
 #97-P3-Checker-2): the walk touches the four stores and the pin record and
 NOTHING else, so `s'.caches = s.caches` and `s'.memos = s.memos` come out
-with the rest.  `Bridge/Frontend/Capstone.lean`'s
-`no_False_declaration_pipeline` needs them for the `internAllPins` call
-`runPipelineM` makes between `preparePrelude` and `installThenCheck`.
+with the rest.  `Bridge/Stages.lean`'s `stages_frame` needs them for the
+`internAllPins` call between `preparePrelude` and the check phase.
 
 **Proof**, relative to `internPinSets_run`:
 one link per bind, each a scratch-agnostic `IStepS` — the five basis blocks
