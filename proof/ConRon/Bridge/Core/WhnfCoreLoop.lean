@@ -167,10 +167,28 @@ theorem whnfCoreStoreCheapKeys_run (ks : Array EIdx) (v : EIdx) : ∀ (n i : Nat
     rw [ih (i + 1) _ (by omega)]
     rfl
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:452-455 storeChainI — **a finished chain
+/-- con-leche: ConLeche/Cached/CoreC.lean:403-414 storeChain — a chain with keys. -/
+theorem storePlain_sim (hs : CRel env fe s cs) {ks kc : Array EIdx} {es ec : List Expr}
+    (hk : KeysRel s.store ks es) (hkc : KeysRel s.store kc ec) {r : EIdx} {v : Expr}
+    (hr : DenE s.store r v) :
+    Sim env fe EqV s cs (do whnfCoreStoreKeys ks 0 r; whnfCoreStoreCheapKeys kc 0 r)
+      (modify fun st => Cached.storeChain st es ec v) := by
+  intro x s' hx
+  simp only [bind, StateT.bind, Except.bind, whnfCoreStoreKeys_run ks r _ 0 s rfl,
+    whnfCoreStoreCheapKeys_run kc r _ 0 _ rfl, List.drop_zero] at hx
+  cases hx
+  refine ⟨(), _, rfl, rfl, hs.setModes rfl rfl { hs.plain with whnfCore := ?_, whnfCoreCheap := ?_ }
+    hs.eager rfl, .of_store rfl rfl⟩
+  · exact insertMany hs.state.wf hs.plain.whnfCore hk hr
+      (fun i => foldl_insert_getElem? _ _ _ _) (fun e => foldl_insert_getElem? _ _ _ _)
+  · exact insertMany hs.state.wf hs.plain.whnfCoreCheap hkc hr
+      (fun i => foldl_insert_getElem? _ _ _ _) (fun e => foldl_insert_getElem? _ _ _ _)
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:448-458 storeChainI — **a finished chain
 stored on both sides**. -/
 @[sim] theorem storeChain_sim (hs : CRel env fe s cs) {cheap : Bool} {at' : Cached.CoreAt}
-    (hc : at'.isCheap = cheap) {ks kc : Array EIdx} {es ec : List Expr} (hk : KeysRel s.store ks es)
+    (hc : at'.isCheap = cheap) (hl : at'.inLoops = false) {ks kc : Array EIdx} {es ec : List Expr}
+    (hk : KeysRel s.store ks es)
     (hkc : KeysRel s.store kc ec) {r : EIdx} {v : Expr} (hr : DenE s.store r v) :
     Sim env fe EqV s cs (whnfCoreStoreChain cheap ks kc r) (Cached.storeChainI at' es ec v) := by
   rw [whnfCoreStoreChain, Cached.storeChainI, hk.isEmpty, hc]
@@ -180,18 +198,9 @@ stored on both sides**. -/
     by_cases h0 : ks.size = 0
     · simp only [h0]; exact Sim.pure hs rfl
     · simp only [h0, Bool.false_eq_true, ite_false, decide_false, Bool.or_self]
-      refine Sim.con (isHotM_cn hs at') fun cs₁ hs => ?_
+      refine Sim.con (isHotM_cn hs hl) fun cs₁ hs => ?_
       simp only [Bool.false_eq_true, ite_false]
-      intro x s' hx
-      simp only [bind, StateT.bind, Except.bind, whnfCoreStoreKeys_run ks r _ 0 s rfl,
-        whnfCoreStoreCheapKeys_run kc r _ 0 _ rfl, List.drop_zero] at hx
-      cases hx
-      refine ⟨(), _, rfl, rfl, hs.setModes rfl rfl { hs.plain with whnfCore := ?_, whnfCoreCheap := ?_ }
-        hs.eager hs.loops hs.eagerLoops, .of_store rfl rfl⟩
-      · exact insertMany hs.state.wf hs.plain.whnfCore hk hr
-          (fun i => foldl_insert_getElem? _ _ _ _) (fun e => foldl_insert_getElem? _ _ _ _)
-      · exact insertMany hs.state.wf hs.plain.whnfCoreCheap hkc hr
-          (fun i => foldl_insert_getElem? _ _ _ _) (fun e => foldl_insert_getElem? _ _ _ _)
+      exact storePlain_sim hs hk hkc hr
 
 /-! ## The loop -/
 

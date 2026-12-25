@@ -36,20 +36,4 @@ theorem whnfLoop_sim (K : KnotRel env fe r rc) (d : Nat) :
     rw [Cached.whnfLoopI.eq_def, Arena.whnfLoop, Arena.whnfStep]
     sim
 
-/-! ## The memos of the knot -/
-
-/-- con-leche: ConLeche/Cached/CoreC.lean:1768-1776 whnfTopI — `whnf` past its memo: with the
-loops off, the plain loop. -/
-theorem whnfTop_sim (K : KnotRel env fe r rc) (d n : Nat)
-    (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
-    Sim env fe DenE s cs (Arena.whnfLoop r fe d n i) (Cached.whnfTopI (mkFEnv env) rc d e) := by
-  have h : Cached.whnfTopI (mkFEnv env) rc d e cs =
-      Cached.whnfLoopI (mkFEnv env) rc .full d e cs := by
-    unfold Cached.whnfTopI
-    show (if (Cached.isOpen e || !cs.loops.enabled) = true then _ else _ : Cached.CheckCM Expr) cs = _
-    rw [hs.loops, show (Cached.isOpen e || !false) = true by simp, ite_eq_left rfl]; rfl
-  intro r s' hr
-  rw [h]
-  exact whnfLoop_sim K d n hs hi r s' hr
-
 end ConRon.Bridge.Core

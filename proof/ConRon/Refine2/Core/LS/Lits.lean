@@ -11,6 +11,7 @@ headline `reduceNat` (`reduce_nat_ls`).
 -/
 import ConRon.Refine2.Core.LS.PrimsB
 import ConRon.Refine2.Core.LS.Leaves
+import ConRon.Refine2.Core.LS.LoopAnswer
 
 -- the Core regions' `lockstep_simp` rules (scoped, task #97-P5-Core round 5)
 open scoped ConRon.Refine2.Lockstep.CoreLSReg ConRon.Refine2.Lockstep.PA1.CoreLSReg ConRon.Refine2.Lockstep.PB.CoreLSReg
@@ -1170,12 +1171,12 @@ attribute [local lockstep_simp] bytearray_mk_size List.length_map
 set_option maxHeartbeats 4000000 in
 /-- `ByteArray.size` on a literal (official `reduce_byte_array_size`). -/
 @[lockstep] theorem reduce_nat_byte_size_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth b lst}
+    {pers st mode eager lane fu fe lfe hot depth b lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.reduce_nat_byte_size pers st mode eager lane fu fe depth b) lst
-      (reduceNatByteSize (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
+      (arena.core.reduce_nat_byte_size pers st mode eager lane fu fe hot depth b) lst
+      (reduceNatByteSize (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe hot
         (absU depth) (absEIdx b)) := by
   rw [arena.core.reduce_nat_byte_size, reduceNatByteSize]
   lockstep
@@ -1183,12 +1184,12 @@ set_option maxHeartbeats 4000000 in
 set_option maxHeartbeats 4000000 in
 /-- `ByteArray.getAsNat!` on a literal (official `reduce_byte_array_get_as_nat`). -/
 @[lockstep] theorem reduce_nat_byte_get_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth a b lst}
+    {pers st mode eager lane fu fe lfe hot depth a b lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.reduce_nat_byte_get pers st mode eager lane fu fe depth a b) lst
-      (reduceNatByteGet (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
+      (arena.core.reduce_nat_byte_get pers st mode eager lane fu fe hot depth a b) lst
+      (reduceNatByteGet (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe hot
         (absU depth) (absEIdx a) (absEIdx b)) := by
   rw [arena.core.reduce_nat_byte_get, reduceNatByteGet]
   lockstep
@@ -1245,12 +1246,12 @@ section
 set_option maxHeartbeats 4000000 in
 /-- **`arena::core::reduce_nat` ⊑ `Arena.reduceNat`** — the headline of region B. -/
 @[lockstep] theorem reduce_nat_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth e lst}
+    {pers st mode eager lane fu fe lfe hot depth e lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.reduce_nat pers st mode eager lane fu fe depth e) lst
-      (reduceNat (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
+      (arena.core.reduce_nat pers st mode eager lane fu fe hot depth e) lst
+      (reduceNat (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe hot
         (absU depth) (absEIdx e)) := by
   rw [arena.core.reduce_nat, reduceNat, hctx.natLit]
   lockstep

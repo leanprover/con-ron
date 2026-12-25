@@ -145,6 +145,27 @@ theorem laneKnot_zero_whnf (mode eager fe lane d e lst) :
   · exact (coreKnotIO_zero_run mode eager fe false d e e lst).2.1
   · exact (coreKnot_zero_run mode eager fe false d e e lst).2.1
 
+theorem laneKnot_zero_whnfRule (mode eager fe lane d e lst) :
+    ((laneKnot mode eager fe lane 0).whnfRule d e).run lst
+      = .error (.internal "fuel exhausted: whnf") := by
+  rw [laneKnot]; split
+  · rw [coreKnotIO]; rfl
+  · rw [coreKnot]; rfl
+
+theorem laneKnot_zero_whnfIn (mode eager fe lane d e lst) :
+    ((laneKnot mode eager fe lane 0).whnfIn d e).run lst
+      = .error (.internal "fuel exhausted: whnf") := by
+  rw [laneKnot]; split
+  · rw [coreKnotIO]; rfl
+  · rw [coreKnot]; rfl
+
+theorem laneKnot_zero_whnfCoreIn (mode eager fe lane d e lst) :
+    ((laneKnot mode eager fe lane 0).whnfCoreIn d e).run lst
+      = .error (.internal "fuel exhausted: whnfCore") := by
+  rw [laneKnot]; split
+  · rw [coreKnotIO]; rfl
+  · rw [coreKnot]; rfl
+
 theorem laneKnot_zero_infer (mode eager fe lane d e lst) :
     ((laneKnot mode eager fe lane 0).infer d e).run lst
       = .error (.internal "fuel exhausted: infer") := by
@@ -199,6 +220,30 @@ theorem knotRel_zero : KnotRel 0 := by
     rw [fail_run hr] at hrun
     rw [← Result.ok_injective hrun]
     exact AOut₀.err (AErrSim.internal (laneKnot_zero_whnf _ _ _ _ _ _ _))
+  · intro pers st mode eager lane fu fe lfe depth e lst o _ _ _ hf hrun
+    rw [arena.core.knot_whnf_core_in, ite_eq_left (absU_eq_zero hf)] at hrun
+    obtain ⟨s, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    obtain ⟨v, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    rw [fail_run hr] at hrun
+    rw [← Result.ok_injective hrun]
+    exact AOut₀.err (AErrSim.internal (laneKnot_zero_whnfCoreIn _ _ _ _ _ _ _))
+  · intro pers st mode eager lane fu fe lfe depth e lst o _ _ _ hf hrun
+    rw [arena.core.knot_whnf_in, ite_eq_left (absU_eq_zero hf)] at hrun
+    obtain ⟨s, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    obtain ⟨v, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    rw [fail_run hr] at hrun
+    rw [← Result.ok_injective hrun]
+    exact AOut₀.err (AErrSim.internal (laneKnot_zero_whnfIn _ _ _ _ _ _ _))
+  · intro pers st mode eager lane fu fe lfe depth e lst o _ _ _ hf hrun
+    rw [arena.core.knot_whnf_rule, ite_eq_left (absU_eq_zero hf)] at hrun
+    obtain ⟨s, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    obtain ⟨v, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    rw [fail_run hr] at hrun
+    rw [← Result.ok_injective hrun]
+    exact AOut₀.err (AErrSim.internal (laneKnot_zero_whnfRule _ _ _ _ _ _ _))
   · intro pers st mode eager lane fu fe lfe depth e lst o _ _ _ hf hrun
     rw [arena.core.knot_infer, ite_eq_left (absU_eq_zero hf)] at hrun
     obtain ⟨s, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
@@ -765,7 +810,7 @@ theorem coreKnot_succ_whnf_eq (mode eager lfe f d e) :
            match s.caches.whnfC[e]? with
            | some x => pure x
            | none => do
-               let x ← whnfBody (coreKnot mode eager lfe id f) lfe d e
+               let x ← whnfTop (coreKnot mode eager lfe id f) lfe d e
                whnfSet e x
                pure x) := by
   rw [coreKnot]; rfl
@@ -781,7 +826,7 @@ theorem coreKnot_succ_whnf_split (mode eager lfe f d e lst)
       = (((match lst.caches.whnfC[e]? with
             | some x => pure x
             | none => do
-                let x ← whnfBody (coreKnot mode eager lfe id f) lfe d e
+                let x ← whnfTop (coreKnot mode eager lfe id f) lfe d e
                 whnfSet e x
                 pure x) : AM EIdx)).run lst := by
   rw [coreKnot_succ_whnf_eq, ite_eq_right (by simp [hs])]; rfl
@@ -795,7 +840,7 @@ theorem coreKnot_succ_whnf_miss (mode eager lfe f d e lst)
     (hs : whnfStuckTag e = false) (h : lst.caches.whnfC[e]? = none) :
     ((coreKnot mode eager lfe id (f + 1)).whnf d e).run lst
       = (((do
-            let x ← whnfBody (coreKnot mode eager lfe id f) lfe d e
+            let x ← whnfTop (coreKnot mode eager lfe id f) lfe d e
             whnfSet e x
             pure x) : AM EIdx)).run lst := by
   rw [coreKnot_succ_whnf_split _ _ _ _ _ _ _ hs, h]
@@ -862,7 +907,7 @@ theorem knotRel_succ_whnf {f : Nat} (hb : BodyRel f)
       rw [hoc] at hrun hprobe
       have htw := (coreKnot_succ_whnf_miss (ConRon.Refine.absMode mode) eager lfe f
         (absU depth) (absEIdx e) lst hsv hprobe.symm).trans
-        (am_run_bind (whnfBody (coreKnot (ConRon.Refine.absMode mode) eager lfe id f)
+        (am_run_bind (whnfTop (coreKnot (ConRon.Refine.absMode mode) eager lfe id f)
           lfe (absU depth) (absEIdx e)) _ lst)
       obtain ⟨i, hi, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
       obtain ⟨p, hbd, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
@@ -888,12 +933,168 @@ theorem knotRel_succ_whnf {f : Nat} (hb : BodyRel f)
         rw [am_run_bind, hset]
         rfl
 
+/-! ## The three slots of `whnf`'s loop -/
+
+theorem coreKnotIO_succ_loops (mode eager lfe f d e) :
+    (coreKnotIO mode eager lfe (f + 1)).whnfCoreIn d e
+        = (coreKnot mode eager lfe id (f + 1)).whnfCoreIn d e ∧
+      (coreKnotIO mode eager lfe (f + 1)).whnfIn d e
+        = (coreKnot mode eager lfe id (f + 1)).whnfIn d e ∧
+      (coreKnotIO mode eager lfe (f + 1)).whnfRule d e
+        = (coreKnot mode eager lfe id (f + 1)).whnfRule d e := by
+  rw [coreKnotIO]; exact ⟨rfl, rfl, rfl⟩
+
+theorem coreKnot_succ_whnfCoreIn_eq (mode eager lfe f d e) :
+    (coreKnot mode eager lfe id (f + 1)).whnfCoreIn d e
+      = whnfCoreLoopIn mode (coreKnot mode eager lfe id f) lfe d whnfCoreLoopFuel e #[] #[] := by
+  rw [coreKnot]; rfl
+
+theorem coreKnot_succ_whnfRule_eq (mode eager lfe f d e) :
+    (coreKnot mode eager lfe id (f + 1)).whnfRule d e
+      = whnfBodyIn (coreKnot mode eager lfe id f) lfe d e := by
+  rw [coreKnot]; rfl
+
+theorem coreKnot_succ_whnfIn_eq (mode eager lfe f d e) :
+    (coreKnot mode eager lfe id (f + 1)).whnfIn d e
+      = (if whnfStuckTag e then pure e
+         else do
+           match ← whnfLookupIn e with
+           | some x => pure x
+           | none => do
+               let x ← whnfBodyIn (coreKnot mode eager lfe id f) lfe d e
+               whnfStoreIn e x
+               pure x) := by
+  rw [coreKnot]; rfl
+
+theorem knotRel_succ_whnfCoreIn {f : Nat} (hb : BodyRel f)
+    {pers st mode eager lane fu fe lfe depth e lst o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f + 1)
+    (hrun : arena.core.knot_whnf_core_in pers st mode eager lane fu fe depth e = ok o) :
+    Sim₀ absEIdx pers lst o
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane (f + 1)).whnfCoreIn
+        (absU depth) (absEIdx e)) := by
+  rw [arena.core.knot_whnf_core_in, ite_eq_right (absU_ne_zero hf)] at hrun
+  have htwin : (laneKnot (ConRon.Refine.absMode mode) eager lfe lane (f + 1)).whnfCoreIn
+      (absU depth) (absEIdx e)
+      = (coreKnot (ConRon.Refine.absMode mode) eager lfe id (f + 1)).whnfCoreIn
+          (absU depth) (absEIdx e) := by
+    by_cases hio : lane = arena.core.LANE_IO
+    · rw [hio, laneKnot_io, (coreKnotIO_succ_loops _ _ _ _ _ _).1]
+    · rw [laneKnot_of_ne _ _ _ _ hio]
+  obtain ⟨i, hi, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hbody := hb.whnfCoreIn hrel hinv hctx (absU_pred hf hi) hrun
+  rw [laneKnot_full] at hbody
+  rw [htwin, coreKnot_succ_whnfCoreIn_eq]
+  exact hbody
+
+theorem knotRel_succ_whnfRule {f : Nat} (hb : BodyRel f)
+    {pers st mode eager lane fu fe lfe depth e lst o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f + 1)
+    (hrun : arena.core.knot_whnf_rule pers st mode eager lane fu fe depth e = ok o) :
+    Sim₀ absEIdx pers lst o
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane (f + 1)).whnfRule
+        (absU depth) (absEIdx e)) := by
+  rw [arena.core.knot_whnf_rule, ite_eq_right (absU_ne_zero hf)] at hrun
+  have htwin : (laneKnot (ConRon.Refine.absMode mode) eager lfe lane (f + 1)).whnfRule
+      (absU depth) (absEIdx e)
+      = (coreKnot (ConRon.Refine.absMode mode) eager lfe id (f + 1)).whnfRule
+          (absU depth) (absEIdx e) := by
+    by_cases hio : lane = arena.core.LANE_IO
+    · rw [hio, laneKnot_io, (coreKnotIO_succ_loops _ _ _ _ _ _).2.2]
+    · rw [laneKnot_of_ne _ _ _ _ hio]
+  obtain ⟨i, hi, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hbody := hb.whnfBodyIn hrel hinv hctx (absU_pred hf hi) hrun
+  rw [laneKnot_full] at hbody
+  rw [htwin, coreKnot_succ_whnfRule_eq]
+  exact hbody
+
+theorem knotRel_succ_whnfIn {f : Nat} (hb : BodyRel f)
+    {pers st mode eager lane fu fe lfe depth e lst o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f + 1)
+    (hrun : arena.core.knot_whnf_in pers st mode eager lane fu fe depth e = ok o) :
+    Sim₀ absEIdx pers lst o
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane (f + 1)).whnfIn
+        (absU depth) (absEIdx e)) := by
+  rw [arena.core.knot_whnf_in, ite_eq_right (absU_ne_zero hf)] at hrun
+  have htwin : (laneKnot (ConRon.Refine.absMode mode) eager lfe lane (f + 1)).whnfIn
+      (absU depth) (absEIdx e)
+      = (coreKnot (ConRon.Refine.absMode mode) eager lfe id (f + 1)).whnfIn
+          (absU depth) (absEIdx e) := by
+    by_cases hio : lane = arena.core.LANE_IO
+    · rw [hio, laneKnot_io, (coreKnotIO_succ_loops _ _ _ _ _ _).2.1]
+    · rw [laneKnot_of_ne _ _ _ _ hio]
+  rw [htwin, coreKnot_succ_whnfIn_eq]
+  obtain ⟨bt, hbt, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hst : bt = whnfStuckTag (absEIdx e) := whnf_stuck_tag_abs hbt
+  rw [← hst]
+  cases bt with
+  | true =>
+    simp only [ite_true] at hrun ⊢
+    obtain ⟨e1, he1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    rw [← Result.ok_injective hrun, dupId_eidx _ _ he1]
+    exact AOut₀.ok rfl hrel hinv
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at hrun ⊢
+    obtain ⟨⟨r, st1⟩, hl, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    have hlk := hb.whnfLookupIn hrel hinv hl
+    unfold Sim₀
+    rw [am_run_bind]
+    cases r with
+    | Err er =>
+      rw [← Result.ok_injective hrun]
+      exact AOut₀.err (AErrSim.bind (Sim₀.apply_err hlk) _)
+    | Ok op =>
+      obtain ⟨lst1, hx1, hrel1, hinv1⟩ := Sim₀.apply hlk
+      rw [hx1]
+      cases op with
+      | some x =>
+        rw [← Result.ok_injective hrun]
+        exact AOut₀.ok rfl hrel1 hinv1
+      | none =>
+        obtain ⟨i, hi, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        obtain ⟨⟨r, st2⟩, hbd, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        have hbody := hb.whnfBodyIn hrel1 hinv1 hctx (absU_pred hf hi) hbd
+        rw [laneKnot_full] at hbody
+        show AOut₀ _ _ _ _ (((do
+          let x ← whnfBodyIn (coreKnot (ConRon.Refine.absMode mode) eager lfe id f) lfe (absU depth)
+            (absEIdx e)
+          whnfStoreIn (absEIdx e) x
+          pure x) : AM EIdx).run lst1)
+        rw [am_run_bind]
+        cases r with
+        | Err er =>
+          rw [← Result.ok_injective hrun]
+          exact AOut₀.err (AErrSim.bind (Sim₀.apply_err hbody) _)
+        | Ok r1 =>
+          obtain ⟨lst2, hx2, hrel2, hinv2⟩ := Sim₀.apply hbody
+          rw [hx2]
+          obtain ⟨⟨r2, st3⟩, hs, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+          have hset := hb.whnfStoreIn hrel2 hinv2 hs
+          show AOut₀ _ _ _ _ (((do
+            whnfStoreIn (absEIdx e) (absEIdx r1)
+            pure (absEIdx r1)) : AM EIdx).run lst2)
+          rw [am_run_bind]
+          cases r2 with
+          | Err er =>
+            rw [← Result.ok_injective hrun]
+            exact AOut₀.err (AErrSim.bind (Sim₀.apply_err hset) _)
+          | Ok u =>
+            obtain ⟨lst3, hx3, hrel3, hinv3⟩ := Sim₀.apply hset
+            rw [hx3, ← Result.ok_injective hrun]
+            exact AOut₀.ok rfl hrel3 hinv3
+
 /-! ## The step, and the induction -/
 
 /-- **`BodyRel f → KnotRel (f + 1)`** — the five fields above, assembled. -/
 theorem knotRel_succ {f : Nat} (hb : BodyRel f) : KnotRel (f + 1) where
   whnfCore h1 h2 h3 h4 h5 := knotRel_succ_whnfCore hb h1 h2 h3 h4 h5
   whnf h1 h2 h3 h4 h5 := knotRel_succ_whnf hb h1 h2 h3 h4 h5
+  whnfCoreIn h1 h2 h3 h4 h5 := knotRel_succ_whnfCoreIn hb h1 h2 h3 h4 h5
+  whnfIn h1 h2 h3 h4 h5 := knotRel_succ_whnfIn hb h1 h2 h3 h4 h5
+  whnfRule h1 h2 h3 h4 h5 := knotRel_succ_whnfRule hb h1 h2 h3 h4 h5
   infer h1 h2 h3 h4 h5 := knotRel_succ_infer hb h1 h2 h3 h4 h5
   inferIO h1 h2 h3 h4 h5 := knotRel_succ_inferIO hb h1 h2 h3 h4 h5
   defeq h1 h2 h3 h4 h5 := knotRel_succ_defeq hb h1 h2 h3 h4 h5

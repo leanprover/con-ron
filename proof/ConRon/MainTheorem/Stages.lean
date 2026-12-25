@@ -418,6 +418,14 @@ def emptyTier : arena.store.PersTier :=
   { frozen := false, n := emptyNTables, l := emptyLTables, ls := emptyLsTables,
     e := emptyETables, env := emptyIndex }
 
+/-- `LoopState::empty()` (`arena/core_state.rs`): no recursor specialised, every table empty. -/
+def emptyLoops : arena.core_state.LoopState :=
+  { hyps := emptyMap _ _, has_hyps := false, specs := alloc.vec.Vec.new _,
+    spec_ix := emptyMap _ _, proj_ix := emptyMap _ _, rule_c := emptyMap _ _,
+    hot := emptyMap _ _, hot_c := emptyMap _ _, core_c := emptyMap _ _, whnf_c := emptyMap _ _,
+    open_core_c := emptyMap _ _, open_whnf_c := emptyMap _ _, nat_var := none,
+    out_c := emptyMap _ _, in_c := emptyMap _ _ }
+
 /-- **The binary's start state**, `AState::empty()`, which is `AState::init(EStore::empty())`: a store whose four layers (names,
 levels, level lists, expressions) have both tiers empty and the scratch flag down,
 empty memo tables and caches, and no pins (`startState_eq`). -/
@@ -450,13 +458,14 @@ def startState : arena.monad.AState :=
         eager_memos :=
           { whnf_core_c := emptyMap _ _, whnf_core_cheap_c := emptyMap _ _,
             whnf_c := emptyMap _ _, infer_c := emptyMap _ _,
-            infer_io_c := emptyMap _ _, defeq_c := emptyMap _ _ } },
+            infer_io_c := emptyMap _ _, defeq_c := emptyMap _ _, loops := emptyLoops },
+        loops := emptyLoops },
     pins :=
       { names := alloc.vec.Vec.new _, reserved := alloc.vec.Vec.new _,
         empty_levels := { word := 0#u32 }, zero_level := { word := 0#u32 },
         sort_one := { word := 0#u32 },
         max_nat_size := { limbs := .from [134217728#u64] (by scalar_tac) },
-        allow_axioms := false } }
+        allow_axioms := false, loop_partial_eval := true } }
 
 /-- `max_nat_size_default` is the one-limb `2^27` of `startState`'s pins. -/
 theorem max_nat_size_default_eq :
@@ -477,7 +486,7 @@ theorem startState_eq : arena.monad.AState.empty = ok startState := by
     arena.store.NStore.empty, arena.store.LStore.empty, arena.store.LsStore.empty,
     arena.store.EStore.empty, ron.hashmap2.HashMap2.new, arena.cons_map.ConsMap.new,
     arena.monad.AState.init, arena.monad.Memos.empty, arena.core_state.Caches.empty,
-    arena.core_state.ModeMemos.empty, arena.pins.Pins.empty, arena.handle.LsIdx.of_word, arena.handle.LIdx.of_word,
+    arena.core_state.ModeMemos.empty, arena.core_state.LoopState.empty, arena.pins.Pins.empty, arena.handle.LsIdx.of_word, arena.handle.LIdx.of_word,
     arena.handle.EIdx.of_word, max_nat_size_default_eq, bind_ok]
   rfl
 

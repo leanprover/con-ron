@@ -143,14 +143,17 @@ The standard-axiom and `ofReduce*` pins are con-leche's (`iffA` … `choiceA`,
 `ofReduceNatA`/`ofReduceBoolA`), compared by `matchesPin`'s plain equality.
 
 First, what a check reads of the configuration goes into the pin record: the maximum `Nat` size
-(`Pins.maxNatSize`) and whether axioms are installed (`Pins.allowAxioms`).  con-leche hands the one to
-every declaration's fresh state (`CState.init`) and the other to the functions that read it
-(`Config.installs`); here every worker inherits both with the pins (`AState.worker`) and no job writes
+(`Pins.maxNatSize`), whether axioms are installed (`Pins.allowAxioms`) and whether loops are
+partially evaluated (`Pins.loopPartialEval`).  con-leche hands the first and the last to every
+declaration's fresh state (`CState.init`) and the other to the functions that read it
+(`Config.installs`); here every worker inherits them with the pins (`AState.worker`) and no job writes
 them. -/
 def internAllPins (pins : List NatOpPinSet) (cfg : ConLeche.Cached.Config) :
     AM (List INatOpPinSet) := do
   let s ← get
-  set { s with pins := { s.pins with maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms } }
+  set { s with pins := { s.pins with
+    maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms
+    loopPartialEval := cfg.loopPartialEval } }
   let _ ← BasisKind.decls .eqK
   let _ ← BasisKind.decls .natK
   let _ ← BasisKind.decls .emptyK

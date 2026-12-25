@@ -501,9 +501,6 @@ impl CheckerIo for StdIo {
             Bad::JobsBare => "--jobs takes a worker count: --jobs=<n>; omit the flag for one worker \
                  per hardware thread"
                 .to_string(),
-            Bad::LoopPartialEvaluation => "--loop-partial-evaluation is not supported yet: con-ron checks \
-                 without the partial evaluation of loops (--no-loop-partial-evaluation)"
-                .to_string(),
             Bad::ProgressValue(v) => match driver::progress_pace(&path_of(v)) {
                 Err(m) => m,
                 Ok(_) => String::new(),

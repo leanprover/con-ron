@@ -195,16 +195,6 @@ theorem unitLikeFuel_eq : Arena.unitLikeFuel = ConLeche.unitLikeFuel := rfl
 
 /-! ## Recursor η -/
 
-@[sim] theorem iotaRecSpine_sim (hR : RulesOK env) (K : KnotRel env fe r rc)
-    (hs : CRel env fe s cs) (d : Nat) {a : EIdx} {a' : Expr} (ha : DenE s.store a a') :
-    Sim env fe (OptRel DenE) s cs (Arena.iotaRecSpine mode r fe d a)
-      (Cached.iotaRecAtI mode (mkFEnv env) rc d a') := by
-  unfold Arena.iotaRecSpine Cached.iotaRecAtI Arena.whnfAppIota
-  refine Sim.read (headAndArgs_rd hs ha) fun ⟨hd, args⟩ ⟨h1, h2⟩ => ?_
-  dsimp only at h1 h2 ⊢
-  have hsz : args.size = a'.getAppArgs.length := by rw [← h2.length, Array.length_toList]
-  sim
-
 @[sim] theorem recEtaTele_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (n : Nat) :
     ∀ {d : Nat} {f t : EIdx} {f' t' : Expr} {s cs}, CRel env fe s cs → DenE s.store f f' →
       DenE s.store t t' →

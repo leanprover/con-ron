@@ -17,7 +17,7 @@ public import ConLeche.Verify.EnvWF
 import ConRon.Bridge.Core.Defeq
 import ConRon.Bridge.Core.Memos
 import ConRon.Bridge.Core.Whnf
-import ConRon.Bridge.Core.WhnfCoreLoop
+import ConRon.Bridge.Core.LoopWhnf
 import ConLeche.Verify.Cached.KnotC
 
 public section
@@ -51,9 +51,39 @@ theorem coreKnot_whnf_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel 
         match (← get).caches.whnfC[i]? with
         | some x => pure x
         | none => do
-          let x ← whnfBody (coreKnot mode eager fe id fuel) fe d i
+          let x ← whnfTop (coreKnot mode eager fe id fuel) fe d i
           whnfSet i x
           pure x) := rfl
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:2657-2662 whnfCoreI — the `whnfCore` slot of `whnf`'s
+loop. -/
+theorem coreKnot_whnfCoreIn_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (i : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).whnfCoreIn d i =
+      whnfCoreLoopIn mode (coreKnot mode eager fe id fuel) fe d whnfCoreLoopFuel i #[] #[] := by
+  rw [ConRon.Arena.coreKnot]; rfl
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:2676-2691 whnfInI — the slot `whnf` inside its loop. -/
+theorem coreKnot_whnfIn_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (i : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).whnfIn d i =
+      (do
+        if whnfStuckTag i then pure i
+        else
+        match ← whnfLookupIn i with
+        | some x => pure x
+        | none => do
+          let x ← whnfBodyIn (coreKnot mode eager fe id fuel) fe d i
+          whnfStoreIn i x
+          pure x) := rfl
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:2693-2702 whnfRuleI — the slot for a body that is
+stored. -/
+theorem coreKnot_whnfRule_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (i : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).whnfRule d i =
+      whnfBodyIn (coreKnot mode eager fe id fuel) fe d i := by
+  rw [ConRon.Arena.coreKnot]; rfl
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1916-1979 coreKnotI — the `infer`
 slot at `fuel + 1`. -/
@@ -129,10 +159,12 @@ private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
     intro eager
     have K := ih eager
     have KE := ih true
-    have htop := fun n {s cs i e} (d : Nat) hs hi => whnfTop_sim K d n (s := s) (cs := cs)
+    have htop := fun {s cs i e} (d : Nat) hs hi => whnfTop_sim K (s := s) (cs := cs) hs d
+      (i := i) (e := e) hi
+    have hin := fun {s cs i e} (d : Nat) hs hi => whnfLoopIn_sim K d whnfLoopFuel (s := s) (cs := cs)
       (i := i) (e := e) hs hi
     -- the knot's own equations spell the record out
-    dsimp only [Cached.cachedFns] at K KE htop
+    dsimp only [Cached.cachedFns] at K KE htop hin
     constructor
     · intro s cs i e cheap at' d hc hl hs hi
       show Sim _ _ _ _ _ _ (Cached.whnfCoreI mode (mkFEnv env) eager at' d e)
@@ -141,8 +173,21 @@ private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
     · intro s cs i e d hs hi
       show Sim _ _ _ _ _ _ (Cached.whnfI mode (mkFEnv env) eager d e)
       rw [coreKnot_whnf_succ, Cached.whnfI]
-      simp only [Cached.memoEI, Arena.whnfBody]
+      simp only [Cached.memoEI]
       sim
+    · intro s cs i e d hs hi
+      show Sim _ _ _ _ _ _ (Cached.whnfCoreI mode (mkFEnv env) eager .loops d e)
+      rw [coreKnot_whnfCoreIn_succ, Cached.whnfCoreI]
+      exact whnfCoreLoopIn_sim hR K d _ hs hi .empty .empty
+    · intro s cs i e d hs hi
+      show Sim _ _ _ _ _ _ (Cached.whnfInI mode (mkFEnv env) eager d e)
+      rw [coreKnot_whnfIn_succ, Cached.whnfInI]
+      simp only [Arena.whnfBodyIn, Cached.whnfBodyI]
+      sim
+    · intro s cs i e d hs hi
+      show Sim _ _ _ _ _ _ (Cached.whnfRuleI mode (mkFEnv env) eager d e)
+      rw [coreKnot_whnfRule_succ, Cached.whnfRuleI]
+      exact hin d hs hi
     · intro s cs i e d hs hi
       show Sim _ _ _ _ _ _ (Cached.inferI mode (mkFEnv env) eager false d e)
       rw [coreKnot_infer_succ, Cached.inferI]
@@ -166,6 +211,7 @@ private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
       rw [coreKnot_defeqE_succ, Cached.defeqEI, Cached.withEagerMemos, Cached.defeqI]
       simp only [Cached.memoBI]
       have hb := fun {s cs i e j g} (hs : CRel env fe s cs) (hi : DenE s.store i e) (hj : DenE s.store j g) => defeqBody_sim (mode := mode) hR KE hs true d hi hj
+      have hflag : FlagIs s s.pins.loopPartialEval := rfl
       sim
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean — a stored recursor's prefix ends before
@@ -184,12 +230,17 @@ satisfies con-leche's invariant. -/
 private theorem crel_of_checkOK {s : AState} (h : CheckOK eager env fe s) :
     ∃ cs, CRel env fe s cs ∧ Cached.CSOK .verified eager env cs := by
   obtain ⟨cs, h1, h2⟩ := h.caches.knot
-  -- the maximum `Nat` size is no part of the invariant
-  refine ⟨{ cs with maxNatSize := s.pins.maxNatSize }, ⟨⟨h.state, ⟨h.caches.lvlEq, h.caches.lvlsEq,
-    h.caches.constTy, h.caches.constVal, h.caches.ruleBody, h.caches.readL, h.caches.readN,
-    h.caches.readLs, ⟨h1.plain, h1.eager, h1.loops, h1.eagerLoops⟩⟩, h.pins, h.ienv⟩, ?_, rfl⟩, ?_⟩
+  -- the maximum `Nat` size and the loops' flag are no part of the invariant
+  refine ⟨{ cs with
+      maxNatSize := s.pins.maxNatSize
+      loops := { cs.loops with enabled := s.pins.loopPartialEval } },
+    ⟨⟨h.state, ⟨h.caches.lvlEq, h.caches.lvlsEq,
+      h.caches.constTy, h.caches.constVal, h.caches.ruleBody, h.caches.readL, h.caches.readN,
+      h.caches.readLs, ⟨{ h1.plain with loops := h1.plain.loops.enabled _ }, h1.eager⟩⟩,
+      h.pins, h.ienv⟩, ?_, rfl, rfl⟩, ?_⟩
   · exact ⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩
-  · exact ⟨⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩, h2.plain, h2.eager⟩
+  · exact ⟨⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩,
+      { h2.plain with loops := h2.plain.loops.enabled _ }, h2.eager⟩
 
 private theorem checkOK_of_crel {s : AState} {cs : Cached.CState} (h : CRel env fe s cs)
     (h2 : Cached.CSOK .verified eager env cs) : CheckOK eager env fe s :=

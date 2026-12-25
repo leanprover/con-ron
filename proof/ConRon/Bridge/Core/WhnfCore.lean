@@ -42,14 +42,6 @@ attribute [simrel] StepRel.done StepRel.cont
 
 /-! ## The stuck spine -/
 
-@[sim] theorem mkAppNFrom_sim (hs : CRel env fe s cs) {f : EIdx} {f' : Expr} {as : Array EIdx}
-    {A : Array Expr} (hf : DenE s.store f f') (ha : ArrRel DenE s.store as A) (i : Nat) :
-    Sim env fe DenE s cs (mkAppNFrom f as i) (pure (Expr.mkAppN f' (A.toList.drop i))) :=
-  .of_triple (ExprOps.mkAppNFrom_spec _ s f as i rfl hs.state (by rw [hf]; rfl)
-      (by rw [denEs_iff.mp (ha.drop i)]; rfl)) hs
-    fun _ _ ⟨h1, h2, _, h4, h5, h6⟩ => ⟨h1, h2, h4, h5, by
-      exact h6 _ _ hf (denEs_iff.mp (ha.drop i))⟩
-
 @[sim] theorem iotaRecAt_sim' (hR : RulesOK env) (K : KnotRel env fe r rc)
     (hs : CRel env fe s cs) (d : Nat) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {cv : IConstantVal} {cv' : ConstantVal} {mI rP : Nat} {isK : Bool}
@@ -67,22 +59,12 @@ attribute [simrel] StepRel.done StepRel.cont
   exact iotaRecAt_sim K (prepareMajor_sim K) hs d hc hus hcv hrs he hf (hR _ _ _ _ _ _ hf) ha
     (by rw [ha.length, List.length_take, Array.length_toList]; omega)
 
-@[simrel] theorem argsArr_rel {st : EStore} {as : List EIdx} {e : Expr}
-    (h : ListRel DenE st as e.getAppArgs) : ArrRel DenE st as.toArray (Cached.getAppArgsArr e) := by
-  unfold ArrRel; rw [Cached.getAppArgsArr_toList]; simpa using h
-
 @[simrel] theorem takeEidx_rel {st : EStore} {as : Array EIdx} {e : Expr}
     (h : ListRel DenE st as.toList e.getAppArgs) (k : Nat) :
     ListRel DenE st (takeEidx as k).toList ((Cached.getAppArgsArr e).toList.take k) := by
   rw [Cached.getAppArgsArr_toList]; rw [ExprOps.takeEidx_toList]; exact h.take k
 
-attribute [sim_simp] Cached.iotaNumArgs_eq_length Nat.zero_add List.size_toArray
 
-attribute [sim_grind =] Cached.getAppArgsArr_size Array.length_toList
-
-@[sim_simp] theorem mkAppRange_size (f : Expr) (A : Array Expr) (i : Nat) :
-    Cached.mkAppRange f A i A.size = Expr.mkAppN f (A.toList.drop i) := by
-  rw [Cached.mkAppRange_eq, List.take_of_length_le (by simp)]
 
 @[sim] theorem whnfStuck_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
     (d : Nat) {at' : Cached.CoreAt} (hl : at'.inLoops = false) {h e : EIdx} {h' e' : Expr}
@@ -93,25 +75,10 @@ attribute [sim_grind =] Cached.getAppArgsArr_size Array.length_toList
 
 /-! ## The β spine -/
 
-@[sim] theorem instantiateRevRange_sim (hs : CRel env fe s cs) {e : EIdx} {e' : Expr}
-    {as : Array EIdx} {A : Array Expr} (he : DenE s.store e e') (ha : ArrRel DenE s.store as A)
-    (a b : Nat) : Sim env fe DenE s cs (instantiateRevRange coreWalkFuel e as a b 0)
-      (pure (Cached.instRevRangeAt false e' A a b)) :=
-  .of_triple (ExprOps.instantiateRevRange_spec coreWalkFuel s e as a b 0
-      (A.extract a b).toList.reverse hs.state
-      (by
-        rw [ExprOps.InstLVec, List.reverse_reverse]
-        refine denEs_iff.mp ?_
-        simpa using (ha.drop a).take (b - a))
-      (by rw [he]; rfl)) hs
-    fun _ _ ⟨h1, h2, h3, h4, _, h6⟩ => ⟨h1, h2, h3, h4, by
-      show DenE _ _ (Expr.instantiateRevRange e' A a b)
-      rw [Expr.instantiateRevRange_spec]; exact h6 _ he⟩
-
-theorem betaPeel_sim (d a : Nat) {as : Array EIdx} {A : Array Expr} (n : Nat) :
+theorem betaPeel_sim (opn : Bool) (d a : Nat) {as : Array EIdx} {A : Array Expr} (n : Nat) :
     ∀ {i : Nat} {t : EIdx} {t' : Expr} {s cs}, as.size - i ≤ n → CRel env fe s cs →
       DenE s.store t t' → ArrRel DenE s.store as A →
-      Sim env fe StepRel s cs (Arena.betaPeel t a as i) (Cached.betaPeelI d false t' a A i) := by
+      Sim env fe StepRel s cs (Arena.betaPeel opn t a as i) (Cached.betaPeelI d opn t' a A i) := by
   induction n with
   | zero =>
     intro i t t' s cs hn hs ht ha
@@ -127,10 +94,10 @@ theorem betaPeel_sim (d a : Nat) {as : Array EIdx} {A : Array Expr} (n : Nat) :
       cases t' <;> sim
     · rw [dite_eq_right hi, dite_eq_right (by omega)]; sim
 
-@[sim] theorem betaPeel_sim' (hs : CRel env fe s cs) (d a i : Nat) {as : Array EIdx}
+@[sim] theorem betaPeel_sim' (hs : CRel env fe s cs) (opn : Bool) (d a i : Nat) {as : Array EIdx}
     {A : Array Expr} {t : EIdx} {t' : Expr} (ht : DenE s.store t t') (ha : ArrRel DenE s.store as A) :
-    Sim env fe StepRel s cs (Arena.betaPeel t a as i) (Cached.betaPeelI d false t' a A i) :=
-  betaPeel_sim d a _ (Nat.le_refl _) hs ht ha
+    Sim env fe StepRel s cs (Arena.betaPeel opn t a as i) (Cached.betaPeelI d opn t' a A i) :=
+  betaPeel_sim opn d a _ (Nat.le_refl _) hs ht ha
 
 @[simrel] theorem takeAll_rel {st : EStore} {as : List EIdx} {e : Expr} {k : Nat}
     (h : ListRel DenE st as e.getAppArgs) (hk : e.getAppArgs.length = k) :
@@ -165,6 +132,33 @@ theorem internAppRebuilt_sim (hs : CRel env fe s cs) {node f a : EIdx} {same : B
   | true => have hn := hn rfl; sim
   | false => sim
 
+/-- con-leche: ConLeche/Cached/CoreC.lean:1477-1508 whnfAppI — the argument loop takes one more
+argument. -/
+theorem SpineInv.next {γ δ : Type} {dw : EStore → γ → δ → Prop} (hs : CRel env fe s cs) {h₀ : Expr}
+    {A : Array Expr} {as nodes : Array EIdx} {i : Nat} {hd : EIdx} {va : Array EIdx} {same : Bool}
+    {v : EIdx} {v' : Expr} (H : SpineInv h₀ A as nodes i hd va same s.store v v') (hi : i < as.size)
+    (hiA : i < A.size) {f : EIdx → AM γ} {c : Cached.CheckCM δ}
+    (hk : ∀ ap s₁, CRel env fe s₁ cs → SpineInv h₀ A as nodes (i + 1) hd (va.push as[i])
+      (ap == nodes[i]!) s₁.store ap (.app v' A[i]) → Sim env fe dw s₁ cs (f ap) c) :
+    Sim env fe dw s cs (internAppRebuilt nodes[i]! same v as[i] >>= f) c := by
+  have hin : i < nodes.size := by rw [H.size]; exact hi
+  have ha : DenE s.store as[i] A[i] := by
+    have := H.args.get (i := i) (by simpa using hi) default (.bvar 0)
+    simpa [List.getD_eq_getElem?_getD, hi, hiA] using this
+  have htk : A.toList.take (i + 1) = A.toList.take i ++ [A[i]] := by
+    rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hiA)]; simp
+  rw [getElem!_pos nodes i hin] at hk ⊢
+  have hnode := H.nodes i hin
+  refine Sim.twin (internAppRebuilt_sim hs H.v ha fun h => ?_) fun ap s₁ hap hs₁ hx _ => ?_
+  · rw [htk, Expr.mkAppN_append_one] at hnode; rwa [H.same h]
+  have hnode := (RelMono.mono hx hnode : DenE _ _ _)
+  exact hk ap s₁ hs₁ ⟨hap, RelMono.mono hx H.hd, by
+      rw [Array.toList_push]
+      exact (RelMono.mono hx H.va : ListRel DenE _ _ _).append (.cons (RelMono.mono hx ha) .nil),
+      RelMono.mono hx H.args, H.size, fun j hj => RelMono.mono hx (H.nodes j hj), fun h => by
+        obtain rfl := eq_of_beq h
+        exact DenE.fun _ _ _ hap hnode⟩
+
 /-- con-leche: ConLeche/Cached/CoreC.lean:1477-1508 whnfAppI — **the argument loop**. -/
 theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' : Cached.CoreAt}
     (hl : at'.inLoops = false) {h₀ : Expr} {A : Array Expr} {as nodes : Array EIdx} (n : Nat) :
@@ -187,7 +181,6 @@ theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' 
     by_cases hi : i < as.size
     case neg => rw [dite_eq_right hi, dite_eq_right (by omega)]; sim
     have hiA : i < A.size := by omega
-    have hin : i < nodes.size := by rw [H.size]; exact hi
     rw [dite_eq_left hi, dite_eq_left hiA]
     have ha : DenE s.store as[i] A[i] := by
       have := H.args.get (i := i) (by simpa using hi) default (.bvar 0)
@@ -220,35 +213,20 @@ theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' 
             else Cached.whnfAppI mode (mkFEnv env) rc d at' false fa A (i + 1)
           | _ => Cached.whnfAppI mode (mkFEnv env) rc d at' false fa A (i + 1)
         | _ => Cached.whnfAppI mode (mkFEnv env) rc d at' false fa A (i + 1)) := by
-      have htk : A.toList.take (i + 1) = A.toList.take i ++ [A[i]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hiA)]; simp
-      rw [getElem!_pos nodes i hin]
-      have hnode := H.nodes i hin
-      refine Sim.twin (internAppRebuilt_sim hs hv ha fun h => ?_) fun ap s₁ hap hs₁ hx => ?_
-      · rw [htk, Expr.mkAppN_append_one] at hnode; rwa [H.same h]
-      have hnode := (RelMono.mono hx hnode : DenE _ _ _)
-      have H₁ : SpineInv h₀ A as nodes (i + 1) hd (va.push as[i]) (ap == nodes[i]) s₁.store ap
-          (.app v' A[i]) :=
-        ⟨hap, RelMono.mono hx H.hd, by
-          rw [Array.toList_push]
-          exact (RelMono.mono hx H.va : ListRel DenE _ _ _).append (.cons (RelMono.mono hx ha) .nil),
-          RelMono.mono hx H.args, H.size, fun j hj => RelMono.mono hx (H.nodes j hj), fun h => by
-            obtain rfl := eq_of_beq h
-            exact DenE.fun _ _ _ hap hnode⟩
+      refine H.next hs hi hiA fun ap s₁ hs₁ H₁ => ?_
       have hargs := H₁.args
       have hhd := H₁.hd
       have hva := H₁.va
-      clear hnode H hv ha hs
+      clear H hv ha hs
       simp only [pure_bind]
-      generalize Expr.app v' A[i] = F at hap H₁ hhd hva ⊢
+      generalize Expr.app v' A[i] = F at H₁ hhd hva ⊢
       have ih : ∀ {s cs}, CRel env fe s cs → SpineInv h₀ A as nodes (i + 1) hd (va.push as[i])
-          (ap == nodes[i]) s.store ap F → Sim env fe StepRel s cs
-            (Arena.whnfApp mode r fe d ap hd (va.push as[i]) (ap == nodes[i]) as nodes (i + 1))
+          (ap == nodes[i]!) s.store ap F → Sim env fe StepRel s cs
+            (Arena.whnfApp mode r fe d ap hd (va.push as[i]) (ap == nodes[i]!) as nodes (i + 1))
             (Cached.whnfAppI mode (mkFEnv env) rc d at' false F A (i + 1)) :=
         fun hs h => ih (by omega) hs h
       generalize (va.push as[i]) = va at *
-      generalize (ap == nodes[i]) = same at *
-      clear hap
+      generalize (ap == nodes[i]!) = same at *
       have hap := H₁.v
       unfold Arena.whnfAppIota Cached.iotaAtI
       sim
@@ -258,6 +236,16 @@ theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' 
       have htag : (v.tag == ETag.lam) = false := by rw [hv.tag hs]; rfl
       simp only [htag, Bool.false_eq_true, ite_false]
       exact next
+
+@[sim] theorem iotaRecSpine_sim (hR : RulesOK env) (K : KnotRel env fe r rc)
+    (hs : CRel env fe s cs) (d : Nat) {a : EIdx} {a' : Expr} (ha : DenE s.store a a') :
+    Sim env fe (OptRel DenE) s cs (Arena.iotaRecSpine mode r fe d a)
+      (Cached.iotaRecAtI mode (mkFEnv env) rc d a') := by
+  unfold Arena.iotaRecSpine Cached.iotaRecAtI Arena.whnfAppIota
+  refine Sim.read (headAndArgs_rd hs ha) fun ⟨hd, args⟩ ⟨h1, h2⟩ => ?_
+  dsimp only at h1 h2 ⊢
+  have hsz : args.size = a'.getAppArgs.length := by rw [← h2.length, Array.length_toList]
+  sim
 
 /-! ## The projection and the step -/
 
@@ -281,7 +269,7 @@ theorem whnfCoreStepApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : C
   refine Sim.read (getAppSpine_rd hs he) fun sp hsp => ?_
   obtain ⟨h1, h2, h3, h4⟩ := hsp
   have h2 := denEs_iff.mpr h2
-  refine Sim.bind (K.whnfCore d hc hl hs h1) fun v v' s₁ cs₁ hv hs₁ hx => ?_
+  refine Sim.bind (K.whnfCore d hc hl hs h1) fun v v' s₁ cs₁ hv hs₁ hx _ => ?_
   refine Sim.read (headAndArgs_rd hs₁ hv) fun hv' ⟨h5, h6⟩ => ?_
   refine whnfApp_sim hR K d hl (h₀ := e'.getAppFn) _ (Nat.le_refl _) hs₁ ⟨hv, h5, h6, ?_, h3,
     fun j hj => ?_, fun h => ?_⟩

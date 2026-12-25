@@ -3,7 +3,7 @@
 -/
 module
 
-public import ConRon.Bridge.Core.Major
+public import ConRon.Bridge.Core.LoopAnswer
 public import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Specs
 public import ConLeche.Verify.Cached.DiscC1
@@ -18,10 +18,6 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFnsA}
   {rc : Cached.CoreFnsC}
-
-@[sim_simp] theorem whnfArgI_full (d : Nat) (e : Expr) :
-    Cached.whnfArgI (mkFEnv env) rc .full d e = rc.whnf d e := rfl
-attribute [sim_simp] Cached.nameIsC_eq
 
 @[sim] theorem rawNatLit?_sim (hs : CRel env fe s cs) {a : EIdx} {a' : Expr}
     (ha : DenE s.store a a') : Sim env fe (OptRel EqV) s cs (Arena.rawNatLit? a)
@@ -49,19 +45,6 @@ attribute [sim_simp] Cached.nameIsC_eq
       let x ← internE (.lit (.natVal n))
       pure (some x)) := rfl
 
-/-- con-leche: none — the operations of the two sides. -/
-@[sim] theorem natBinOpOfName?_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name}
-    (hc : DenN s.store c c') :
-    Sim env fe (OptRel fun _ op op' => op' = natBinOpSpec op) s cs (Arena.natBinOpOfName? c)
-      (pure (Cached.NatBinOp.ofName? c')) := by
-  intro o s' hr
-  obtain ⟨rfl, h⟩ := run_of_triple (natBinOpOfName?_spec s c c' hs.checkOK hc) hr
-  refine ⟨_, cs, rfl, ?_, hs, .refl _⟩
-  rw [← h]
-  cases o with
-  | none => exact .none
-  | some op => exact .some rfl
-
 /-- con-leche: ConLeche/Cached/CoreC.lean:592-602 reduceNatI — the refusals and the result. -/
 theorem natBinOpResult_sim (hs : CRel env fe s cs) (op : Arena.NatBinOp) (a b : Nat) :
     Sim env fe (OptRel DenE) s cs (Arena.natBinOpResult op a b)
@@ -81,10 +64,10 @@ theorem natBinOpResult_sim (hs : CRel env fe s cs) (op : Arena.NatBinOp) (a b : 
 @[sim_simp] theorem byteGetAsNat_eq' (b : ByteArray) (i : Nat) :
     Arena.byteGetAsNat b i = ConLeche.byteGetAsNat b i := rfl
 
-@[sim] theorem reduceNat_sim (K : KnotRel env fe r rc) (d : Nat) (hs : CRel env fe s cs) {i : EIdx}
-    {e : Expr} (hi : DenE s.store i e) :
-    Sim env fe (OptRel DenE) s cs (Arena.reduceNat r fe d i)
-      (Cached.reduceNatI (mkFEnv env) rc .full d e) := by
+@[sim] theorem reduceNat_sim (K : KnotRel env fe r rc) (d : Nat) (hs : CRel env fe s cs)
+    {hot : Bool} {at' : Cached.CoreAt} (hh : at'.inLoops = hot) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.reduceNat r fe hot d i)
+      (Cached.reduceNatI (mkFEnv env) rc at' d e) := by
   unfold Arena.reduceNat Cached.reduceNatI Arena.reduceNatByteSize Arena.reduceNatByteGet
   rw [← show fe.natLit = _ from natLit_rel hs, ← show fe.byteLitStoredBy = _ from byteLit_rel hs]
   sim

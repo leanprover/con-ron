@@ -25,6 +25,11 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
+/-- con-leche: none — the run's flag for the partial evaluation of loops, at a state.  No step
+changes it: `sim` carries this over with the relations, for the steps that put tables with their own
+copy of the flag aside and back (`takeLoops`, `enterEager`). -/
+@[expose] def FlagIs (s : AState) (b : Bool) : Prop := s.pins.loopPartialEval = b
+
 /-- con-leche: none — what a step may do to the twin's state beside the caches: the store grows,
 the pins stay. -/
 structure Grow (s s' : AState) : Prop where
@@ -70,6 +75,7 @@ theorem Sim.fail {e : Arena.CheckError} {c : Cached.CheckCM β} :
 theorem Sim.bind {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ} {g : β → Cached.CheckCM δ}
     (h : Sim env fe dv s cs m c)
     (hk : ∀ a b s' cs', dv s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
+      s'.pins = s.pins →
       Sim env fe dw s' cs' (f a) (g b)) :
     Sim env fe dw s cs (m >>= f) (c >>= g) := by
   intro r s' hr
@@ -80,7 +86,7 @@ theorem Sim.bind {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ} {g : β 
     obtain ⟨a, s₁⟩ := p
     rw [hm] at hr
     obtain ⟨b, cs₁, hc, hd, hs₁, hx₁⟩ := h a s₁ hm
-    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a b s₁ cs₁ hd hs₁ hx₁.ext r s' hr
+    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a b s₁ cs₁ hd hs₁ hx₁.ext hx₁.pins r s' hr
     exact ⟨v, cs', by simp only [hc]; exact hv, hd', hs', hx₁.trans hx'⟩
 
 /-- con-leche: none — a branching step on both sides, its answer related as its
@@ -88,6 +94,7 @@ type says. -/
 theorem Sim.bindR [SimRel α β dv] {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ}
     {g : β → Cached.CheckCM δ} (h : Sim env fe dv s cs m c)
     (hk : ∀ a b s' cs', dv s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
+      s'.pins = s.pins →
       Sim env fe dw s' cs' (f a) (g b)) :
     Sim env fe dw s cs (m >>= f) (c >>= g) := Sim.bind h hk
 
@@ -95,6 +102,7 @@ theorem Sim.bindR [SimRel α β dv] {m : AM α} {c : Cached.CheckCM β} {f : α 
 theorem Sim.twin {m : AM α} {v : β} {f : α → AM γ} {c : Cached.CheckCM δ}
     (h : Sim env fe dv s cs m (Pure.pure v))
     (hk : ∀ a s', dv s'.store a v → CRel env fe s' cs → Ext s.store s'.store →
+      s'.pins = s.pins →
       Sim env fe dw s' cs (f a) c) :
     Sim env fe dw s cs (m >>= f) c := by
   intro r s' hr
@@ -106,7 +114,7 @@ theorem Sim.twin {m : AM α} {v : β} {f : α → AM γ} {c : Cached.CheckCM δ}
     rw [hm] at hr
     obtain ⟨b, cs₁, hc, hd, hs₁, hx₁⟩ := h a s₁ hm
     cases hc
-    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a s₁ hd hs₁ hx₁.ext r s' hr
+    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a s₁ hd hs₁ hx₁.ext hx₁.pins r s' hr
     exact ⟨v, cs', hv, hd', hs', hx₁.trans hx'⟩
 
 /-- con-leche: none — a step of the twin that reads. -/
@@ -154,6 +162,14 @@ theorem Sim.get {f : AState → AM γ} {g : Cached.CState → Cached.CheckCM δ}
     (h : Sim env fe dw s cs (f s) (g cs)) :
     Sim env fe dw s cs (MonadState.get >>= f) (MonadState.get >>= g) := h
 
+/-- con-leche: none — con-leche reads its state where the twin calls a reader. -/
+theorem Sim.conGet {m : AM γ} {g : Cached.CState → Cached.CheckCM δ}
+    (h : Sim env fe dw s cs m (g cs)) : Sim env fe dw s cs m (MonadState.get >>= g) := h
+
+/-- con-leche: none — the twin reads its state alone. -/
+theorem Sim.twinGet {f : AState → AM γ} {c : Cached.CheckCM δ}
+    (h : Sim env fe dw s cs (f s) c) : Sim env fe dw s cs (MonadState.get >>= f) c := h
+
 /-- con-leche: none — a test on both sides. -/
 theorem Sim.ite {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Cached.CheckCM δ}
     (h : p ↔ q) (ht : p → q → Sim env fe dw s cs a c) (hf : ¬ p → ¬ q → Sim env fe dw s cs b d) :
@@ -161,6 +177,14 @@ theorem Sim.ite {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Ca
   by_cases hp : p
   · rw [ite_eq_left hp, ite_eq_left (h.mp hp)]; exact ht hp (h.mp hp)
   · rw [ite_eq_right hp, ite_eq_right (fun hq => hp (h.mpr hq))]; exact hf hp (fun hq => hp (h.mpr hq))
+
+/-- con-leche: none — a test on both sides, the twin's negated. -/
+theorem Sim.ite' {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Cached.CheckCM δ}
+    (h : ¬ p ↔ q) (ht : ¬ p → q → Sim env fe dw s cs a c) (hf : p → ¬ q → Sim env fe dw s cs b d) :
+    Sim env fe dw s cs (if p then b else a) (if q then c else d) := by
+  by_cases hp : p
+  · rw [ite_eq_left hp, ite_eq_right (fun hq => h.mpr hq hp)]; exact hf hp (fun hq => h.mpr hq hp)
+  · rw [ite_eq_right hp, ite_eq_left (h.mp hp)]; exact ht hp (h.mp hp)
 
 /-- con-leche: none — the test under a bind on con-leche's side alone. -/
 theorem Sim.iteR {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Cached.CheckCM β}

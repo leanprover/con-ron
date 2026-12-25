@@ -490,8 +490,8 @@ def helpText : String := String.intercalate "\n" [
   "  --trusted           Skip the checks only the proof needs; outside the theorem",
   "  --jobs=N            Accepted for the command line's sake; one worker always",
   "  --max-nat-size=N    Largest Nat numeral in bytes (default 134217728)",
-  "  --no-loop-partial-evaluation",
-  "                      No partial evaluation of loops; con-ron has none yet",
+  "  --[no-]loop-partial-evaluation",
+  "                      Specialise recursors that loop (default: on)",
   "  --[no-]allow-axioms Accept non-standard axioms; weaker theorem (off)",
   "  --progress[=PACE]   Progress on stderr; PACE is N declarations, P% or Ss",
   "  --compare           Check SOLUTION, then CHALLENGE with its axioms and",
@@ -532,9 +532,9 @@ def helpText : String := String.intercalate "\n" [
 The parsed command line.  `progress = .off` is "no flag given"; `jobs = none`
 is "no flag given", one worker per hardware thread. -/
 structure Args where
-  /-- `--verified`/`--trusted`, `--max-nat-size=<n>`, `--[no-]allow-axioms`; con-ron does not
-  specialise recursors that loop, `--no-loop-partial-evaluation`. -/
-  config : ConLeche.Cached.Config := { loopPartialEval := false }
+  /-- `--verified`/`--trusted`, `--max-nat-size=<n>`, `--[no-]loop-partial-evaluation`,
+  `--[no-]allow-axioms`. -/
+  config : ConLeche.Cached.Config := {}
   progress : Pace := .off
   jobs : Option Nat := none
   /-- `--olean`: the positional arguments are root module names. -/
@@ -602,9 +602,10 @@ def parseArgs : List String → Args → Args
   | "--" :: rest, a => { a with files := a.files ++ rest.toArray }.closed
   | "--verified" :: rest, a => parseArgs rest { a with config.mode := .verified }
   | "--trusted" :: rest, a => parseArgs rest { a with config.mode := .trusted }
-  | "--loop-partial-evaluation" :: _, a =>
-    { a with bad := some "--loop-partial-evaluation is not supported yet" }
-  | "--no-loop-partial-evaluation" :: rest, a => parseArgs rest a
+  | "--loop-partial-evaluation" :: rest, a =>
+    parseArgs rest { a with config.loopPartialEval := true }
+  | "--no-loop-partial-evaluation" :: rest, a =>
+    parseArgs rest { a with config.loopPartialEval := false }
   | "--allow-axioms" :: rest, a => parseArgs rest { a with config.allowAxioms := true }
   | "--no-allow-axioms" :: rest, a => parseArgs rest { a with config.allowAxioms := false }
   | "--progress" :: rest, a => parseArgs rest { a with progress := .every 1 }
@@ -1065,8 +1066,7 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
       let paths := match a.oleanVersion with
         | some v => paths.push ("--olean-version=" ++ v)
         | none => paths
-      -- a worker is this binary: `--no-loop-partial-evaluation` need not be said
-      let cfg := { a.config with loopPartialEval := true }
+      let cfg := a.config
       let args (m : Name) : Array String :=
         match cmp with
         | some s => if m == root then ConLeche.Driver.Schedule.cmpWorkerArgs cfg

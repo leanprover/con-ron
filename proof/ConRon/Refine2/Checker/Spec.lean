@@ -761,7 +761,9 @@ calls in order — `internAllPins` itself, re-bracketed
 def internAllPinsPortSpec (pins : List NatOpPinSet) (cfg : ConLeche.Cached.Config) :
     AM (List INatOpPinSet) := do
   let s ← get
-  set { s with pins := { s.pins with maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms } }
+  set { s with pins := { s.pins with
+    maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms,
+    loopPartialEval := cfg.loopPartialEval } }
   internAllBasisSpec [.eqK, .natK, .emptyK, .falseK, .quotK]
   internAllAxiomPinsSpec
   internAllNamesSpec

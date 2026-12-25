@@ -829,7 +829,8 @@ theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
   obtain ⟨-, rfl⟩ := g1
   revert hrun
   generalize hs1 : { s with pins := { s.pins with
-    maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms } } = s1
+    maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms,
+    loopPartialEval := cfg.loopPartialEval } } = s1
   intro hrun
   have hst1 : s1.store = s.store := by rw [← hs1]
   have hal1 : s1.pins.allowAxioms = cfg.allowAxioms := by rw [← hs1]

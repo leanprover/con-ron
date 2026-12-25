@@ -77545,3 +77545,90 @@ con-leche's #691 changes how a *specialised* recursor finds its rule (`loopRuleI
 `ruleAtNat`, `ruleAtAnswer`), code this port does not have yet.  `start f5224f949`: no finding, 200
 citations moved, 917 of 917 fixtures agree at the new pin.  No Rust, twin or proof changed.  The four new
 functions are uncovered with the rest of the loops, and come with the port below.
+
+#### The port
+
+con-ron evaluates loops partially, by default, as con-leche does: at the same points it notices a loop,
+specialises a recursor, normalises a rule, makes a definition hot, unfolds an answer or computes it again
+plainly.  `--no-loop-partial-evaluation` turns it off.  The option is a field of the configuration record in
+the twin and in the Rust (`loopPartialEval`, `loop_partial_eval`); `intern_all_pins` stores it in the pin
+record, where `mark_hyps` and `whnf_top` read it.  With it off no table of the loops is ever written, so
+every test of them answers as before the port.
+
+**Where the code is.**  `arena::loop_spec` (twin `Arena/LoopSpec.lean`) is con-leche's `Cached/LoopSpec.lean`:
+the specialised recursors, the walks that specialise and unfold, the brackets.  The functions that call the
+knot are in `arena::core`.  The twin's `Core.lean` was split for Lean's sake: what comes before the knot is
+`Arena/CoreDefs.lean` now.
+
+**A specialised recursor in the store.**  con-leche represents recursor number `i` as a free variable whose
+index no input can contain, typed by itself.  con-ron interns that very term.  The derived column already
+holds the largest free variable of a node and saturates at 32,767, and con-leche's indices begin at 32,768, so
+"does this term mention a specialised recursor?" is one word read (`mentions_spec`).  The other candidate was a
+node kind of its own: that is a new constructor in the store, the views, the denotation and every walk, for no
+gain in speed (the walks skip closed terms without variables either way).  With con-leche's own term the
+denotation of the twin's state is con-leche's state, table by table.
+
+**A function family for `whnf`'s loop.**  con-leche's `whnfCoreI` takes the caller as an argument (`CoreAt`).
+Here `whnf_core_in`, `whnf_in` and `whnf_rule` are slots of their own.  The plain family stays as it was but
+for two arguments (`reduce_nat` takes `hot`, `beta_peel` takes `opn`), so its proofs stayed too.
+
+**The relations.**  For Theorem 1, `LoopRel` (`Bridge/InStep.lean`) relates each table of the twin's
+`LoopState` to con-leche's in both directions (`TblRel`): a miss here is a miss there.  That is needed because
+a miss in `hyps`, `specIx` or `hot` changes what is computed.  `CRel.flag` says that both sides have the option on or both
+off.  For Theorem 2, `LoopStateRel` and `LoopStateInv` (`Refine2/AbsState.lean`) say the same of the Rust and the twin.
+
+**Differences from con-leche**, none in a decision:
+
+* `hasHyps` is a field, for a test that con-leche makes with `hyps.isEmpty`.
+* Positions that con-leche reads with a default (`args[i]!`, `extract`) are clamped to the spine (`clamp_to`);
+  `loop_iota` fails with an internal error where the prefix is longer than the spine, which its callers exclude.
+* The callees of a normalised body are a list with repetitions, and the closure of the hot definitions a worklist
+  over it.  con-leche folds over a set.  The hot set does not depend on the order (`Bridge/Core/LoopHot.lean`).
+* The walk that unfolds a term keeps its two memos in the state, as con-leche does; the walk that specialises has no
+  memo in either.
+
+**Shortened on the way.**  At first the rule of a specialised recursor was taken as handed in, which con-leche's
+`ruleBodyAtM` does not do: it looks the rule up in the stored recursor.  The proof then needed an invariant that every
+specialised recursor's rules are the environment's.  With the lookup (`spec_rule_body`) the relation has no clause
+about the environment at all.
+
+**Theorems.**  Theorems 1 and 2 cover all of the new code, with the option on and off.  The capstones' statements are unchanged; they
+are at the default configuration, in which loops are evaluated partially now.  No new hole, no axiom.
+
+**Numbers** (`instructions:u`, one run each, `--jobs=1` but for Mathlib at 16; before is `49ac9879`).
+
+| input | before | loops on (default) | loops off |
+|---|---:|---:|---:|
+| Mathlib v4.37.0, `--olean`, 808,943 declarations | 3,655.6 G | 3,749.4 G (+2.6 %) | 3,671.0 G (+0.4 %) |
+| `Init` | 178.04 G | 174.71 G (−1.9 %) | 179.26 G (+0.7 %) |
+| `grind-field-kernel-cancel` | 17.734 G | 12.471 G (−30 %) | 18.013 G |
+| `grind-ring-5` | 7.010 G | 6.091 G (−13 %) | 7.070 G |
+| `gf3-matrix-product` | 42.254 G | 43.388 G (+2.7 %) | 42.292 G |
+| `magma-list-deep-n21` | 8.800 G | 1.964 G (−78 %) | 8.879 G |
+| `magma-list-pair-n7` | 8.998 G | 4.919 G (−45 %) | 9.064 G |
+| `magma-string-n4` | 4.860 G | 4.863 G | 4.899 G |
+| `magma-string-pair-n9` | 16.972 G | 9.555 G (−44 %) | 17.133 G |
+| `shared-subterm` | 0.3686 G | 0.3534 G (−4 %) | 0.3699 G |
+| `church-numerals` | 0.3837 G | 0.3843 G | 0.3844 G |
+| `discarded-argument-match` | 0.3973 G | 0.4274 G (+7.6 %) | 0.3987 G |
+
+con-leche reports Mathlib +3.1 %, `Init` 0, `grind-field-kernel-cancel` −31 %, `magma-list-deep-n21` −78 % and
+`gf3-matrix-product` +4 %.  Mathlib's peak memory is the same (3.0 GB).  With the option off the cost is a
+different inlining of the shared functions, spread over all of them; no single function accounts for it.
+
+`gf3-matrix-product` was +8.6 % at first.  The field of a literal's constructor form was computed as `nat::sub(n, 1)`,
+one pass over all limbs, where the plain path has `nat::pred`, a copy that stops at the first borrow.
+
+**Lines** before and after the port: the Rust 155,925 → 161,241 (+5,316, of which 1,070 are doc lines), the twin 41,157 → 43,247
+(+2,090), `Bridge` 110,493 → 116,022 (+5,529), `Refine2` 151,948 → 156,039 (+4,091).  The estimate was 3,000 / 1,300 /
+1,200–1,500 / 3,700.  `Bridge` is far over it: the estimate counted the state relation and one simulation per function, but
+where con-leche walks a term with structural recursion and a memo and the twin with fuel over handles, a simulation in step
+does not exist and each walk needs an induction of its own (`LoopOut`, `LoopSpecialise`, `LoopHot`: 1,900 lines).
+
+**Tests.**  `diff-e2e.sh`: 917 of 917 with the option on and off, con-leche's `loop_pe*` fixtures included; display gate 7/7,
+command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the scheduler's log, stack verdict and memory
+limit), as before.  With the option off five more cases differ: they pin the text of the workers' command lines, which
+then carry `--no-loop-partial-evaluation`, as con-leche's do.
+
+**What failed first.**  The census of unused declarations found 27, of which 13 are lemmas of the forms (deleted) and 14 `rfl`
+lemmas of the simp sets (allowlisted, as for #223).

@@ -21,6 +21,8 @@
 //! | `justify` | `proof/ConRon/Arena/Justify.lean` |
 //! | `axiom_rule` | `proof/ConRon/Arena/AxiomRule.lean` |
 //!
+//! `loop_spec` is `proof/ConRon/Arena/LoopSpec.lean`.
+//!
 //! `config` is con-leche's `Cached/Config.lean`, whose record the twin uses
 //! itself.
 //!
@@ -37,6 +39,7 @@ pub mod monad;
 pub mod expr_ops;
 pub mod env;
 pub mod prop_read;
+pub mod loop_spec;
 pub mod core;
 pub mod fenv;
 pub mod core_io;

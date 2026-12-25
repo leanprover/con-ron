@@ -27,37 +27,6 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
 
 section Readers
 
-theorem viewLam_rd (hs : CRel env fe s cs) {h : EIdx} {t b : Expr}
-    (hd : DenE s.store h (.lam t b)) : Rd s (viewBind h)
-      (fun r => ∃ t' b', r = some (t', b') ∧ DenE s.store t' t ∧ DenE s.store b' b) := by
-  intro r s' hr; cases hr
-  refine ⟨rfl, ?_⟩
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (view_isSome_of_denote hd)
-  have h1 := ViewRel.of_view hs hd hv
-  cases h1 with
-  | lam h1 h2 => exact ⟨_, _, viewBind_of_view hv (.inl rfl), h1, h2⟩
-
-theorem viewApp_rd (hs : CRel env fe s cs) {h : EIdx} {f a : Expr}
-    (hd : DenE s.store h (.app f a)) : Rd s (viewApp h)
-      (fun r => ∃ f' a', r = some (f', a') ∧ DenE s.store f' f ∧ DenE s.store a' a) := by
-  intro r s' hr; cases hr
-  refine ⟨rfl, ?_⟩
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (view_isSome_of_denote hd)
-  have h1 := ViewRel.of_view hs hd hv
-  cases h1 with
-  | @app f' _ a' _ h1 h2 =>
-    refine ⟨_, _, ?_, h1, h2⟩
-    have key : ∀ t : ETables, t.get h = some (.app f' a') → t.getApp h = some (f', a') := by
-      intro t h
-      simp only [ETables.get] at h
-      repeat' split at h
-      all_goals simp_all [ETables.getApp, Option.map_eq_some_iff]
-    simp only [EStore.view, EStore.viewApp, EStore.persGetApp] at hv ⊢
-    repeat' split at hv
-    all_goals simp_all
-
-attribute [sim] viewLam_rd viewApp_rd
-
 @[sim] theorem numArgs_sim (fuel : Nat) : ∀ {h : EIdx} {e : Expr} {s cs}, CRel env fe s cs →
     DenE s.store h e → Sim env fe EqV s cs (Arena.numArgs fuel h) (pure e.numArgs) := by
   induction fuel with
@@ -69,42 +38,6 @@ attribute [sim] viewLam_rd viewApp_rd
   induction k with
   | zero => intro h e s cs hs hd; unfold Arena.binderDom; cases e <;> sim
   | succ n ih => intro h e s cs hs hd; unfold Arena.binderDom; cases e <;> sim
-
-@[sim] theorem viewBVar_rd (hs : CRel env fe s cs) {h : EIdx} {i : Nat}
-    (hd : DenE s.store h (.bvar i)) : Rd s (viewBVar h) (fun r => r = some i) := by
-  intro r s' hr; cases hr
-  refine ⟨rfl, ?_⟩
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (view_isSome_of_denote hd)
-  have h1 := ViewRel.of_view hs hd hv
-  cases h1 with
-  | bvar =>
-    have key : ∀ t : ETables, t.get h = some (.bvar i) → t.getBVar h = some i := by
-      intro t h
-      simp only [ETables.get] at h
-      repeat' split at h
-      all_goals simp_all [ETables.getBVar, Option.map_eq_some_iff]
-    simp only [EStore.view, EStore.viewBVar, EStore.persGetBVar] at hv ⊢
-    repeat' split at hv
-    all_goals simp_all
-
-@[sim] theorem viewConstName_rd (hs : CRel env fe s cs) {h : EIdx} {n : ConLeche.Name}
-    {us : List Level} (hd : DenE s.store h (.const n us)) :
-    Rd s (viewConstName h) (fun r => ∃ n', r = some n' ∧ DenN s.store n' n) := by
-  intro r s' hr; cases hr
-  refine ⟨rfl, ?_⟩
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (view_isSome_of_denote hd)
-  have h1 := ViewRel.of_view hs hd hv
-  cases h1 with
-  | @const n' _ us' _ h1 h2 =>
-    refine ⟨n', ?_, h1⟩
-    have key : ∀ t : ETables, t.get h = some (.const n' us') → t.getConstName h = some n' := by
-      intro t h
-      simp only [ETables.get] at h
-      repeat' split at h
-      all_goals grind [ETables.getConstName, Option.map_eq_some_iff]
-    simp only [EStore.view, EStore.viewConstName, EStore.persGetConstName] at hv ⊢
-    repeat' split at hv
-    all_goals simp_all
 
 @[sim] theorem lamProj?_sim (fuel : Nat) : ∀ {k : Nat} {h : EIdx} {e : Expr} {s cs},
     CRel env fe s cs → DenE s.store h e →
@@ -223,22 +156,6 @@ by
 end Readers
 
 /-! ## Is the major premise a proof? -/
-
-@[sim] theorem zeroLevel_rd (hs : CRel env fe s cs) :
-    Rd s Arena.zeroLevel (fun r => DenL s.store r .zero) :=
-  .of_triple (pinZeroLevel_spec s hs.pins) fun _ h => h
-
-@[sim] theorem emptyLevels_rd (hs : CRel env fe s cs) :
-    Rd s Arena.emptyLevels (fun r => DenLs s.store r []) :=
-  .of_triple (pinEmptyLevels_spec s hs.pins) fun _ h => h
-
-@[sim] theorem pinNatSucc_rd (hs : CRel env fe s cs) :
-    Rd s pinNatSucc (fun r => DenN s.store r natSuccName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-
-@[sim] theorem pinNatZero_rd (hs : CRel env fe s cs) :
-    Rd s pinNatZero (fun r => DenN s.store r natZeroName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
 
 @[sim] theorem isPropType_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
     {h : EIdx} {e : Expr} (hd : DenE s.store h e) :

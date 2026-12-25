@@ -41,14 +41,20 @@ grade is idempotent, there being nothing below io to select. -/
 def coreKnotIO (mode : CheckMode) (eager : Bool) (fe : IFEnv) : Nat → CoreFnsA
   | 0 =>
     { whnfCore := fun _ _ _ => fail (.internal "fuel exhausted: whnfCore")
+      whnfCoreIn := fun _ _ => fail (.internal "fuel exhausted: whnfCore")
       whnf := fun _ _ => fail (.internal "fuel exhausted: whnf")
+      whnfIn := fun _ _ => fail (.internal "fuel exhausted: whnf")
+      whnfRule := fun _ _ => fail (.internal "fuel exhausted: whnf")
       infer := fun _ _ => fail (.internal "fuel exhausted: infer")
       defeq := fun _ _ _ => fail (.internal "fuel exhausted: defeq")
       defeqE := fun _ _ _ => fail (.internal "fuel exhausted: defeq")
       inferIO := fun _ _ => fail (.internal "fuel exhausted: infer") }
   | fuel + 1 =>
     { whnfCore := (coreKnot mode eager fe id (fuel + 1)).whnfCore
+      whnfCoreIn := (coreKnot mode eager fe id (fuel + 1)).whnfCoreIn
       whnf := (coreKnot mode eager fe id (fuel + 1)).whnf
+      whnfIn := (coreKnot mode eager fe id (fuel + 1)).whnfIn
+      whnfRule := (coreKnot mode eager fe id (fuel + 1)).whnfRule
       defeq := (coreKnot mode eager fe id (fuel + 1)).defeq
       defeqE := (coreKnot mode eager fe id (fuel + 1)).defeqE
       infer := fun d e => inferBodyIO (coreKnotIO mode eager fe fuel) fe d e

@@ -283,7 +283,8 @@ def internReservedPins : AM Unit := do
   let s ← get
   set { s with pins :=
     { names := hs.toArray, reserved := rs, emptyLevels := us,
-      zeroLevel := z, sortOne := s1, maxNatSize := maxNatSizeDefault, allowAxioms := false } }
+      zeroLevel := z, sortOne := s1, maxNatSize := maxNatSizeDefault, allowAxioms := false,
+      loopPartialEval := true } }
 
 /-! ## Reading the table -/
 

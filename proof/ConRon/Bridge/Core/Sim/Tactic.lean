@@ -172,6 +172,21 @@ partial def absorb (g : MVarId) : MetaM MVarId := do
       -- the fields are introduced by `cases`; put them back to look at them
       let (_, g) ← c.mvarId.revert (c.fields.filterMap fun e => e.fvarId?)
       return ← absorb g
+    if ty.isAppOfArity ``Eq 3 && ty.appArg!.isAppOfArity ``ConRon.Arena.AState.pins 1 then
+      -- the flag at the older state
+      let old := ty.appArg!.appArg!
+      let mut g := g
+      for d in (← getLCtx) do
+        let dt := (← instantiateMVars d.type).consumeMData
+        if dt.isAppOfArity ``FlagIs 2 && dt.appFn!.appArg! == old then
+          g ← g.withContext do
+            let new := mkApp2 (mkConst ``FlagIs) ty.appFn!.appArg!.appArg! dt.appArg!
+            let pf ← mkEqTrans (← mkCongrArg (mkConst ``ConRon.Arena.Pins.loopPartialEval) (.fvar fv))
+              d.toExpr
+            let g' ← g.assert d.userName new (← mkExpectedTypeHint pf new)
+            let (_, g') ← g'.intro1P
+            g'.tryClear d.fvarId
+      return ← absorb (← g.tryClear fv)
     if ty.isAppOfArity ``Eq 3 then
       let g ← g.replaceLocalDeclDefEq fv ty
       let r ← try some <$> (subst g fv) catch _ => pure none
@@ -292,6 +307,10 @@ def stepCall (g : MVarId) : TacticM (Option (List MVarId)) := g.withContext do
   let (y, _) := nextAction sg.c
   if x.isAppOf ``MonadState.get && y.isAppOf ``MonadState.get then
     return some (← g.apply (← mkConstWithFreshMVarLevels ``Sim.get))
+  if y.isAppOf ``MonadState.get then
+    return some (← g.apply (← mkConstWithFreshMVarLevels ``Sim.conGet))
+  if x.isAppOf ``MonadState.get then
+    return some (← g.apply (← mkConstWithFreshMVarLevels ``Sim.twinGet))
   for l in ← lemmasFor y do
     -- con-leche's own steps
     if (← inferType l).getForallBody.isAppOf ``Cn then

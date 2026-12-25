@@ -1237,15 +1237,20 @@ theorem intern_all_pins_port_refines {pers st lst}
   obtain ⟨n1, hn1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   have hcl := ConRon.Refine.Nat.clone_refines hn
   obtain ⟨hn1v, hn1wf⟩ := ConRon.Refine.Nat.norm_refines hn1
-  have hrel0 : AStateRel₀ pers { st with pins := { st.pins with max_nat_size := n1, allow_axioms := cfg.allow_axioms } }
+  have hrel0 : AStateRel₀ pers { st with pins := { st.pins with
+        max_nat_size := n1, allow_axioms := cfg.allow_axioms,
+        loop_partial_eval := cfg.loop_partial_eval } }
       { lst with pins := { lst.pins with maxNatSize := (absConfig cfg).maxNatSize,
-                                           allowAxioms := (absConfig cfg).allowAxioms } } :=
+                                           allowAxioms := (absConfig cfg).allowAxioms,
+                                           loopPartialEval := (absConfig cfg).loopPartialEval } } :=
     ⟨hrel.store, hrel.memos, hrel.caches,
       ⟨hrel.pins.names, hrel.pins.reserved, hrel.pins.emptyLevels, hrel.pins.zeroLevel,
         hrel.pins.sortOne, by
           show ConRon.Refine.Nat.toNat cfg.max_nat_size = ConRon.Refine.Nat.toNat n1
-          rw [hn1v, ← hcl.2]; rfl, hn1wf, rfl⟩⟩
-  have hinv0 : AStateInv pers { st with pins := { st.pins with max_nat_size := n1, allow_axioms := cfg.allow_axioms } } :=
+          rw [hn1v, ← hcl.2]; rfl, hn1wf, rfl, rfl⟩⟩
+  have hinv0 : AStateInv pers { st with pins := { st.pins with
+        max_nat_size := n1, allow_axioms := cfg.allow_axioms,
+        loop_partial_eval := cfg.loop_partial_eval } } :=
     ⟨hinv.store, hinv.memos, hinv.caches⟩
   rw [run_bind_ok (x := (get : AM AState)) rfl,
     run_bind_ok (x := (set _ : AM PUnit)) rfl]
@@ -1337,7 +1342,8 @@ theorem challenge_installs_refines {pers st st' lst} (hrel : AStateRel₀ pers s
   cases Result.ok_injective h
   exact ⟨_, rfl, ⟨hrel.store, hrel.memos, hrel.caches,
     ⟨hrel.pins.names, hrel.pins.reserved, hrel.pins.emptyLevels, hrel.pins.zeroLevel,
-      hrel.pins.sortOne, hrel.pins.maxNatSize, hrel.pins.maxNatSizeWF, rfl⟩⟩,
+      hrel.pins.sortOne, hrel.pins.maxNatSize, hrel.pins.maxNatSizeWF, rfl,
+      hrel.pins.loopPartialEval⟩⟩,
     ⟨hinv.store, hinv.memos, hinv.caches⟩⟩
 
 /-- info: 'ConRon.Refine2.all_basis_kinds_refines' depends on axioms: [propext, Classical.choice, Quot.sound] -/

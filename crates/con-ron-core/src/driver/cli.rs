@@ -94,8 +94,6 @@ const W_WORKER_STACK_SIZE_EQ: [u32; 20] =
 pub enum Bad {
     /// the bare `--jobs`
     JobsBare,
-    /// `--loop-partial-evaluation`, which this port does not have
-    LoopPartialEvaluation,
     /// a `--progress=` value of no form
     ProgressValue(Vec<u32>),
     /// `--jobs=0`
@@ -523,9 +521,7 @@ pub fn parse_valued(a: Args, s: &Vec<u32>) -> Args {
 }
 
 /// con-leche: ConLeche/Driver/Cli.lean:253-315 parseArgs
-/// One argument, `argv[i]` (not `--`).  Deviation: this port has no partial
-/// evaluation of loops, so `--loop-partial-evaluation` is a usage error and
-/// `--no-loop-partial-evaluation` says what is so.
+/// One argument, `argv[i]` (not `--`).
 pub fn parse_one(a: Args, argv: &Vec<Vec<u32>>, i: usize) -> Args {
     let mut a = a;
     let s = &argv[i];
@@ -534,8 +530,9 @@ pub fn parse_one(a: Args, argv: &Vec<Vec<u32>>, i: usize) -> Args {
     } else if cps_beq(s, &W_TRUSTED) {
         a.config.mode = CheckMode::Trusted;
     } else if cps_beq(s, &W_LOOP_PE) {
-        a = with_bad(a, Bad::LoopPartialEvaluation);
+        a.config.loop_partial_eval = true;
     } else if cps_beq(s, &W_NO_LOOP_PE) {
+        a.config.loop_partial_eval = false;
     } else if cps_beq(s, &W_ALLOW_AXIOMS) {
         a.config.allow_axioms = true;
     } else if cps_beq(s, &W_NO_ALLOW_AXIOMS) {

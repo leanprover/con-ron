@@ -56,6 +56,8 @@ noncomputable instance : DecidableEq arena.core_state.LIdxPair := Classical.decE
 noncomputable instance : DecidableEq arena.core_state.LsIdxPair := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.NLsKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.NNLsKey := Classical.decEq _
+noncomputable instance : DecidableEq arena.core_state.SpecKey := Classical.decEq _
+noncomputable instance : DecidableEq arena.core_state.HotKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.handle.EIdx := Classical.decEq _
 noncomputable instance : DecidableEq arena.handle.NIdx := Classical.decEq _
 noncomputable instance : DecidableEq arena.handle.LIdx := Classical.decEq _
@@ -78,8 +80,13 @@ def absNLsKey (k : arena.core_state.NLsKey) : NIdx × LsIdx :=
 def absNNLsKey (k : arena.core_state.NNLsKey) : NIdx × NIdx × LsIdx :=
   (absNIdx k.rec_name, absNIdx k.ctor, absLsIdx k.us)
 
+def absSpecKey (k : arena.core_state.SpecKey) : Nat × NIdx × Nat :=
+  (absU k.i, absNIdx k.n, absU k.j)
+def absHotKey (k : arena.core_state.HotKey) : NIdx × LsIdx × Nat :=
+  (absNIdx k.n, absLsIdx k.us, absU k.k)
+
 attribute [simp] absEIdxNat absEIdxPair absLIdxPair absLsIdxPair absNLsKey
-  absNNLsKey
+  absNNLsKey absSpecKey absHotKey
 
 theorem eidxNat_eq2 :
     Eq2Fwd arena.monad.EIdxNat.Insts.Con_ron_coreRonHashmapEq2
@@ -139,6 +146,27 @@ theorem nnlsKey_eq2 :
   intro a b c _ _ h
   obtain ⟨⟨w1⟩, ⟨w2⟩, ⟨w3⟩⟩ := a; obtain ⟨⟨w4⟩, ⟨w5⟩, ⟨w6⟩⟩ := b
   simp only [arena.core_state.NNLsKey.Insts.Con_ron_coreRonHashmapEq2.eq2,
+    arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2,
+    arena.handle.LsIdx.Insts.Con_ron_coreRonHashmapEq2.eq2, bind_ok] at h
+  grind
+
+theorem specKey_eq2 :
+    Eq2Fwd arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapEq2
+      (fun _ : arena.core_state.SpecKey => True) := by
+  apply eq2Fwd_of_iff
+  intro a b c _ _ h
+  obtain ⟨i, ⟨w⟩, j⟩ := a; obtain ⟨i', ⟨w'⟩, j'⟩ := b
+  simp only [arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapEq2.eq2,
+    arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2, bind_ok] at h
+  grind
+
+theorem hotKey_eq2 :
+    Eq2Fwd arena.core_state.HotKey.Insts.Con_ron_coreRonHashmapEq2
+      (fun _ : arena.core_state.HotKey => True) := by
+  apply eq2Fwd_of_iff
+  intro a b c _ _ h
+  obtain ⟨⟨w1⟩, ⟨w2⟩, k⟩ := a; obtain ⟨⟨w3⟩, ⟨w4⟩, k'⟩ := b
+  simp only [arena.core_state.HotKey.Insts.Con_ron_coreRonHashmapEq2.eq2,
     arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2,
     arena.handle.LsIdx.Insts.Con_ron_coreRonHashmapEq2.eq2, bind_ok] at h
   grind
@@ -228,6 +256,64 @@ so those three carry a value-well-formedness clause in `CachesInv`, which is
 what makes a memo HIT hand its caller a `LevelWF` answer (the same clause
 `RefineOld/State.lean`'s `StateWF` carried for the same reason). -/
 
+def absIRecRuleFire : arena.env.IRecRuleFire → IRecRuleFire
+  | .Plain => .plain
+  | .Nested lvls pins =>
+    .nested (lvls.val.map absLIdx) (pins.val.map absEIdx)
+  | .Levels lvls => .levels (lvls.val.map absLIdx)
+
+def absIRecRule (r : arena.env.IRecRule) : IRecRule :=
+  ⟨absNIdx r.ctor, absU r.nfields, absIRecRuleFire r.fire, absEIdx r.rhs⟩
+
+/-- A specialised recursor's record, field for field. -/
+def absSpecRec (r : arena.core_state.SpecRec) : ISpecRec where
+  recN := absNIdx r.rec_n
+  us := absLsIdx r.us
+  k := absU r.k
+  pre := (r.pre.val.map absEIdx).toArray
+  out := absEIdx r.out
+  mI := absU r.m_i
+  rP := absU r.r_p
+  isK := r.is_k
+  rules := r.rules.val.map absIRecRule
+  nP := absU r.n_p
+  isNat := r.is_nat
+  projs := r.projs.val.map fun p => (absNIdx p.1, absU p.2)
+  root := absU r.root
+
+/-- The loops of a declaration, table for table. -/
+structure LoopStateRel (rl : arena.core_state.LoopState) (ll : ILoopState) : Prop where
+  hyps : RelOn (fun _ => True) rl.hyps ll.hyps absEIdx id
+  hasHyps : ll.hasHyps = rl.has_hyps
+  specs : ll.specs.toList = rl.specs.val.map absSpecRec
+  specIx : RelOn (fun _ => True) rl.spec_ix ll.specIx absEIdxNat absU
+  projIx : RelOn (fun _ => True) rl.proj_ix ll.projIx absSpecKey absU
+  ruleC : RelOn (fun _ => True) rl.rule_c ll.ruleC absSpecKey absEIdx
+  hot : RelOn (fun _ => True) rl.hot ll.hot absNIdx id
+  hotC : RelOn (fun _ => True) rl.hot_c ll.hotC absHotKey absEIdx
+  coreC : RelOn (fun _ => True) rl.core_c ll.coreC absEIdx absEIdx
+  whnfC : RelOn (fun _ => True) rl.whnf_c ll.whnfC absEIdx absEIdx
+  openCoreC : RelOn (fun _ => True) rl.open_core_c ll.openCoreC absEIdx absEIdx
+  openWhnfC : RelOn (fun _ => True) rl.open_whnf_c ll.openWhnfC absEIdx absEIdx
+  natVar : ll.natVar = rl.nat_var.map absU
+  outC : RelOn (fun _ => True) rl.out_c ll.outC absEIdx (Option.map absEIdx)
+  inC : RelOn (fun _ => True) rl.in_c ll.inC absEIdx absEIdx
+
+/-- The loops' tables are well-formed. -/
+structure LoopStateInv (rl : arena.core_state.LoopState) : Prop where
+  hyps : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.hyps
+  specIx : Inv arena.monad.EIdxNat.Insts.Con_ron_coreRonHashmapHashable rl.spec_ix
+  projIx : Inv arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapHashable rl.proj_ix
+  ruleC : Inv arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapHashable rl.rule_c
+  hot : Inv arena.handle.NIdx.Insts.Con_ron_coreRonHashmapHashable rl.hot
+  hotC : Inv arena.core_state.HotKey.Insts.Con_ron_coreRonHashmapHashable rl.hot_c
+  coreC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.core_c
+  whnfC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.whnf_c
+  openCoreC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.open_core_c
+  openWhnfC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.open_whnf_c
+  outC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.out_c
+  inC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.in_c
+
 /-- A `ModeMemos` set, table for table — `CachesRel`'s first six clauses
 (the eager tower's stored set, `CachesRel.eagerMemos`, and the plain set the
 eager slot saves). -/
@@ -239,6 +325,7 @@ structure ModeMemosRel (rm : arena.core_state.ModeMemos) (lm : ModeMemos) : Prop
   inferC : RelOn (fun _ => True) rm.infer_c lm.inferC absEIdx absEIdx
   inferIOC : RelOn (fun _ => True) rm.infer_io_c lm.inferIOC absEIdx absEIdx
   defeqC : RelOn (fun _ => True) rm.defeq_c lm.defeqC absEIdxPair id
+  loops : LoopStateRel rm.loops lm.loops
 
 /-- A `ModeMemos` set's tables are well-formed — `CachesInv`'s first six. -/
 structure ModeMemosInv (rm : arena.core_state.ModeMemos) : Prop where
@@ -249,6 +336,7 @@ structure ModeMemosInv (rm : arena.core_state.ModeMemos) : Prop where
   inferC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rm.infer_c
   inferIOC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rm.infer_io_c
   defeqC : Inv arena.core_state.EIdxPair.Insts.Con_ron_coreRonHashmapHashable rm.defeq_c
+  loops : LoopStateInv rm.loops
 
 structure CachesRel (rc : arena.core_state.Caches) (lc : Caches) : Prop where
   whnfCoreC : RelOn (fun _ => True) rc.whnf_core_c lc.whnfCoreC absEIdx absEIdx
@@ -271,6 +359,8 @@ structure CachesRel (rc : arena.core_state.Caches) (lc : Caches) : Prop where
     ConRon.Refine.absLevels
   /-- The eager tower's stored mode memos, table for table. -/
   eagerMemos : ModeMemosRel rc.eager_memos lc.eagerMemos
+  /-- The plain tower's loops. -/
+  loops : LoopStateRel rc.loops lc.loops
 
 structure CachesInv (rc : arena.core_state.Caches) : Prop where
   whnfCoreC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable
@@ -302,6 +392,7 @@ structure CachesInv (rc : arena.core_state.Caches) : Prop where
   readLsVals : ∀ p ∈ sl_v rc.read_ls_c, ConRon.Refine.LevelsWF p.2
   /-- The eager tower's stored mode memos are well-formed. -/
   eagerMemos : ModeMemosInv rc.eager_memos
+  loops : LoopStateInv rc.loops
 
 /-! ## The pin table -/
 
@@ -318,12 +409,13 @@ structure PinsRel (rp : arena.pins.Pins) (lp : Pins) : Prop where
   maxNatSize : lp.maxNatSize = ConRon.Refine.Nat.toNat rp.max_nat_size
   maxNatSizeWF : ConRon.Refine.Nat.NatWF rp.max_nat_size
   allowAxioms : lp.allowAxioms = rp.allow_axioms
+  loopPartialEval : lp.loopPartialEval = rp.loop_partial_eval
 
-/-- **The Rust's configuration as con-leche's**: this port has no partial evaluation of loops. -/
+/-- **The Rust's configuration as con-leche's**. -/
 def absConfig (c : arena.config.Config) : ConLeche.Cached.Config where
   mode := ConRon.Refine.absMode c.mode
   maxNatSize := ConRon.Refine.Nat.toNat c.max_nat_size
-  loopPartialEval := false
+  loopPartialEval := c.loop_partial_eval
   allowAxioms := c.allow_axioms
 
 /-! ## The whole state -/
@@ -407,15 +499,6 @@ genuinely moves are the order of `IEnv`'s two lists and the values of
 
 def absIConstantVal (cv : arena.env.IConstantVal) : IConstantVal :=
   ⟨absNIdx cv.name, cv.level_params.val.map absNIdx, absEIdx cv.ty⟩
-
-def absIRecRuleFire : arena.env.IRecRuleFire → IRecRuleFire
-  | .Plain => .plain
-  | .Nested lvls pins =>
-    .nested (lvls.val.map absLIdx) (pins.val.map absEIdx)
-  | .Levels lvls => .levels (lvls.val.map absLIdx)
-
-def absIRecRule (r : arena.env.IRecRule) : IRecRule :=
-  ⟨absNIdx r.ctor, absU r.nfields, absIRecRuleFire r.fire, absEIdx r.rhs⟩
 
 def absIIndCaps (c : arena.env.IIndCaps) : IIndCaps :=
   ⟨c.eta, c.all.val.map absNIdx, absU c.nparams, absU c.n_idx, c.ctors.val.map absNIdx,

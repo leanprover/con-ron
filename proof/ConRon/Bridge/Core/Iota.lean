@@ -6,12 +6,12 @@ sides differ in shape: the twin gets the redex cut out of the spine, with the
 length of the spine beside it, con-leche the whole spine; the comparands are
 interned lists against lists; the argument vectors are lists against arrays; the
 twin tests nested what con-leche tests in one conjunction, or the other way
-round.  con-leche marks the induction hypotheses of the reduct (`markHypsM`);
-with the loops off that is no step (`markHypsM_cn`).
+round.
 -/
 module
 
 public import ConRon.Bridge.Core.Certs
+public import ConRon.Bridge.Core.LoopBase
 public import ConLeche.Verify.Cached.DiscC3
 import ConRon.Bridge.ExprOps.Spine
 import ConRon.Bridge.ExprOps.Subst
@@ -109,8 +109,6 @@ prefix ends before the major premise. -/
 
 end Vectors
 
-attribute [sim_simp] Cached.getAppArgsArr_toList Cached.getAppArgsArr_size Option.isSome_none
-  Option.isSome_some
 
 @[sim_simp] theorem recFireLevels_eq (rl : IRecRule) (lps : List NIdx) (us : LsIdx)
     (cvjLps : List NIdx) : Arena.recFireLevels rl lps us cvjLps = (do
@@ -127,8 +125,6 @@ attribute [sim_simp] Cached.getAppArgsArr_toList Cached.getAppArgsArr_size Optio
       | .nested _ pins => instSpinePins lps us as rP pins
       | .plain | .levels _ => pure (as.take cnP)) := by
   cases rl with | mk _ _ f _ => cases f <;> rfl
-
-attribute [sim] internBVar_sim
 
 /-! ## The step -/
 
