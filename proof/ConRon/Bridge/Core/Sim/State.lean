@@ -18,11 +18,15 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
+/-- con-leche: none — a stored recursor's record. -/
+@[expose] def StoredRec (env : Env) (c : ConLeche.Name) (mI rP : Nat) (isK : Bool)
+    (rs : List RecRule) : Prop := ∃ cv, env.find? c = some (.recInfo cv mI rP isK rs)
+
 /-- con-leche: ConLeche/Verify/Cached/LoopInv.lean SpecWF.stored — a specialised recursor's record is
 that of a stored recursor.  The one thing the twin has to know of con-leche's loops beyond their being
 in step: con-leche's `ruleBodyAtM` looks the record up again. -/
 @[expose] def SpecsStored (env : Env) (l : Cached.LoopState) : Prop :=
-  ∀ sr ∈ l.specs, ∃ cv, env.find? sr.recN = some (.recInfo cv sr.mI sr.rP sr.isK sr.rules)
+  ∀ sr ∈ l.specs, StoredRec env sr.recN sr.mI sr.rP sr.isK sr.rules
 
 /-- con-leche: none — **the state relation**. -/
 structure CRel (env : Env) (fe : IFEnv) (s : AState) (cs : Cached.CState) : Prop where

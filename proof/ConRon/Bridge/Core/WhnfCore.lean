@@ -64,9 +64,7 @@ attribute [simrel] StepRel.done StepRel.cont
     ListRel DenE st (takeEidx as k).toList ((Cached.getAppArgsArr e).toList.take k) := by
   rw [Cached.getAppArgsArr_toList]; rw [ExprOps.takeEidx_toList]; exact h.take k
 
-attribute [sim_simp] Cached.iotaNumArgs_eq_length Nat.zero_add List.size_toArray
 
-attribute [sim_grind =] Cached.getAppArgsArr_size Array.length_toList
 
 @[sim] theorem whnfStuck_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
     (d : Nat) {at' : Cached.CoreAt} (hl : at'.inLoops = false) {h e : EIdx} {h' e' : Expr}

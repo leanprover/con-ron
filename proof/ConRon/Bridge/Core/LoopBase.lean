@@ -15,7 +15,7 @@ import ConRon.Bridge.ExprOps.Spine
 import ConRon.Bridge.ExprOps.Ranges
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Pers
-import ConLeche.Verify.Cached.DiscC3
+public import ConLeche.Verify.Cached.DiscC3
 
 public section
 
@@ -69,6 +69,12 @@ theorem eidxCopyUpto_rel {st : EStore} {xs out : Array EIdx} {X : Array Expr} {O
   unfold ArrRel
   rw [Array.toList_extract]
   simpa [List.extract_eq_take_drop] using h
+
+attribute [sim] internBVar_sim
+attribute [sim_simp] Cached.getAppArgsArr_toList Cached.getAppArgsArr_size Option.isSome_none
+  Option.isSome_some
+attribute [sim_simp] Cached.iotaNumArgs_eq_length Nat.zero_add List.size_toArray
+attribute [sim_grind =] Cached.getAppArgsArr_size Array.length_toList
 
 /-! ## Open terms -/
 
@@ -259,6 +265,11 @@ theorem mkAppRange_sim {as : Array EIdx} {A : Array Expr} (j n : Nat) :
 @[sim_simp] theorem mkAppRange_size (f : Expr) (A : Array Expr) (i : Nat) :
     Cached.mkAppRange f A i A.size = Expr.mkAppN f (A.toList.drop i) := by
   rw [Cached.mkAppRange_eq, List.take_of_length_le (by simp)]
+
+@[sim_simp] theorem mkAppRange_length (f e : Expr) (i : Nat) :
+    Cached.mkAppRange f (Cached.getAppArgsArr e) i e.getAppArgs.length =
+      Expr.mkAppN f (e.getAppArgs.drop i) := by
+  rw [← Cached.getAppArgsArr_size, mkAppRange_size, Cached.getAppArgsArr_toList]
 
 @[simrel] theorem argsArr_rel {st : EStore} {as : List EIdx} {e : Expr}
     (h : ListRel DenE st as e.getAppArgs) : ArrRel DenE st as.toArray (Cached.getAppArgsArr e) := by

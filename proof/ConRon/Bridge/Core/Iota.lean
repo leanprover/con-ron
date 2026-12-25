@@ -109,8 +109,6 @@ prefix ends before the major premise. -/
 
 end Vectors
 
-attribute [sim_simp] Cached.getAppArgsArr_toList Cached.getAppArgsArr_size Option.isSome_none
-  Option.isSome_some
 
 @[sim_simp] theorem recFireLevels_eq (rl : IRecRule) (lps : List NIdx) (us : LsIdx)
     (cvjLps : List NIdx) : Arena.recFireLevels rl lps us cvjLps = (do
@@ -127,8 +125,6 @@ attribute [sim_simp] Cached.getAppArgsArr_toList Cached.getAppArgsArr_size Optio
       | .nested _ pins => instSpinePins lps us as rP pins
       | .plain | .levels _ => pure (as.take cnP)) := by
   cases rl with | mk _ _ f _ => cases f <;> rfl
-
-attribute [sim] internBVar_sim
 
 /-! ## The step -/
 

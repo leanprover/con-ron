@@ -418,7 +418,7 @@ theorem newSpecM_run (sr : Nat → Cached.SpecRec) (ix : Nat → Cached.LoopStat
         { cs.loops with specs := cs.loops.specs.push (sr cs.loops.specs.size) } }) := rfl
 
 theorem SpecsStored.push {l : Cached.LoopState} {sr : Cached.SpecRec} {l' : Cached.LoopState}
-    (h : SpecsStored env l) (hs : ∃ cv, env.find? sr.recN = some (.recInfo cv sr.mI sr.rP sr.isK sr.rules))
+    (h : SpecsStored env l) (hs : StoredRec env sr.recN sr.mI sr.rP sr.isK sr.rules)
     (hl : l'.specs = l.specs.push sr) : SpecsStored env l' := by
   intro x hx
   rw [hl, Array.mem_push] at hx
@@ -438,9 +438,9 @@ theorem DenSpec.push {st : EStore} {l : Array ISpecRec} {l' : Array Cached.SpecR
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — a new one. -/
 theorem newSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
-    {us' : List Level} {cv : ConstantVal} {mI rP nP k : Nat} {isK : Bool} {rs : List IRecRule}
+    {us' : List Level} {mI rP nP k : Nat} {isK : Bool} {rs : List IRecRule}
     {rs' : List RecRule} {pre : Array EIdx} {pre' : Array Expr} {key : EIdx} {key' : Expr}
-    (hf : env.find? c' = some (.recInfo cv mI rP isK rs')) (hc : DenN s.store c c')
+    (hf : StoredRec env c' mI rP isK rs') (hc : DenN s.store c c')
     (hus : DenLs s.store us us') (hr : ListRel DenRule s.store rs rs')
     (hp : ArrRel DenE s.store pre pre') (hk : DenE s.store key key') :
     Sim env fe EqV s cs (newSpec c us mI rP isK rs nP k pre key) (do
@@ -483,7 +483,7 @@ theorem newSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us 
       specs := DenSpec.push hl.specs ⟨hc, hus, rfl, hp, ho, rfl, rfl, rfl, hr, rfl, rfl, .nil, hsz⟩
       specIx := h2 }
   · rfl
-  · exact hs₁.stored.push ⟨cv, hf⟩ rfl
+  · exact hs₁.stored.push hf rfl
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — with its parts named. -/
 theorem getSpecM_eq (c : ConLeche.Name) (us : List Level) (mI rP : Nat) (isK : Bool)
@@ -504,9 +504,9 @@ theorem getSpecM_eq (c : ConLeche.Name) (us : List Level) (mI rP : Nat) (isK : B
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — **the same number for the same
 recursor at the same prefix**, the tables in step before and after. -/
 @[sim] theorem getSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
-    {us' : List Level} {cv : ConstantVal} {mI rP nP : Nat} {isK : Bool} {rs : List IRecRule}
+    {us' : List Level} {mI rP nP : Nat} {isK : Bool} {rs : List IRecRule}
     {rs' : List RecRule} {pre : Array EIdx} {pre' : Array Expr}
-    (hf : env.find? c' = some (.recInfo cv mI rP isK rs')) (hc : DenN s.store c c')
+    (hf : StoredRec env c' mI rP isK rs') (hc : DenN s.store c c')
     (hus : DenLs s.store us us') (hr : ListRel DenRule s.store rs rs')
     (hp : ArrRel DenE s.store pre pre') :
     Sim env fe EqV s cs (getSpec c us mI rP isK rs nP pre)
@@ -556,12 +556,16 @@ recursor at the same prefix**, the tables in step before and after. -/
       (f := fun i => pure (i, ps)) (dw := EqV) fun a b s' cs' h1 h2 _ _ => Sim.pure h2 (by cases h1; rfl)
     simpa only [bind_assoc] using this
 
+@[sim_grind →] theorem StoredRec.of {c : ConLeche.Name} {cv : ConstantVal} {mI rP : Nat} {isK : Bool}
+    {rs : List RecRule} (h : env.find? c = some (.recInfo cv mI rP isK rs)) :
+    StoredRec env c mI rP isK rs := ⟨cv, h⟩
+
 /-! ## The projected ones -/
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:328-335 getProjSpecM -/
 @[sim] theorem getProjSpec_sim (hs : CRel env fe s cs) (i : Nat) {sr : ISpecRec} {sr' : Cached.SpecRec}
     {sn : NIdx} {sn' : ConLeche.Name} (j : Nat) (hr : DenSpec s.store sr sr')
-    (hst : ∃ cv, env.find? sr'.recN = some (.recInfo cv sr'.mI sr'.rP sr'.isK sr'.rules))
+    (hst : StoredRec env sr'.recN sr'.mI sr'.rP sr'.isK sr'.rules)
     (hn : DenN s.store sn sn') :
     Sim env fe EqV s cs (getProjSpec i sr sn j) (Cached.getProjSpecM i sr' sn' j) := by
   unfold getProjSpec Cached.getProjSpecM
