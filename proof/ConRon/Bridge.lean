@@ -24,8 +24,8 @@ order.
   PERSISTENT extension, the `internPersistent` obligations and the
   promotion's exactness;
 * `Bridge/Checker.lean` — **the declaration-checker tier and THEOREM 1**:
-  `Arena.checkDecl_bridge` and the binary's fold `Arena.installThenCheck_bridge`
-  / `Arena.pooledAccepts_bridge` (the capstone is `ConRon/MainTheorem/Stages.lean`);
+  `Arena.checkDecl_bridge` and the binary's check phase `Arena.pooledAccepts_bridge` (the
+  capstone is `ConRon/MainTheorem/Stages.lean`);
 * `Bridge/Inductives.lean` — the inductive tier:
   `Arena/Inductives/**`'s twins and `indSpec_of_bridge`, which discharges
   the `Bridge/Checker/Hyp.lean` hypothesis `IndSpec` (stated over

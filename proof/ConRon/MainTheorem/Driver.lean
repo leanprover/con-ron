@@ -469,9 +469,11 @@ theorem str_copy_val {s t : alloc.vec.Vec Std.U32} (h : kernel.expr.str_copy s =
   rw [str_copy_from_loop_val s _ _ _ rfl h]
   simp
 
-/-- **The configuration a run checks with**: the verified mode, and whether it allows axioms. -/
+/-- **The configuration a run checks with**: the verified mode, whether it allows axioms, and the
+default maximum `Nat` size. -/
 abbrev ChecksAs (cfg : arena.config.Config) (allow : Bool) : Prop :=
-  (cfg.mode, cfg.allow_axioms) = (.Verified, allow)
+  (cfg.mode, cfg.allow_axioms) = (.Verified, allow) ∧
+    arena.pins.max_nat_size_default = ok cfg.max_nat_size
 
 /-! ### A run with `--allow-axioms`
 
@@ -548,11 +550,11 @@ theorem front_parse {argv rest : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {allow :
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
   rw [arena.config.config_default] at hcfg0
-  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  obtain ⟨n, hn, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
   cases Result.ok_injective hcfg0
   cases Result.ok_injective ha0
   cases allow with
-  | false => exact ⟨_, rfl, by rw [← show argv = rest from hf]; exact h⟩
+  | false => exact ⟨_, ⟨rfl, hn⟩, by rw [← show argv = rest from hf]; exact h⟩
   | true =>
     obtain ⟨w, hv, hw⟩ := hf
     obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := 0#usize) (y := 1#usize)
@@ -560,7 +562,7 @@ theorem front_parse {argv rest : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {allow :
     rw [ConRon.Args.loop_word (s := w) (by simp [hv]) (by rw [hw]; simp)
       (ConRon.Args.parse_one_allow (by simp [hv]) hw) hi,
       ConRon.Args.parse_loop_tail hv _ _ 0#usize i rfl (by scalar_tac)] at h
-    exact ⟨_, rfl, h⟩
+    exact ⟨_, ⟨rfl, hn⟩, h⟩
 
 /-- **The parse of `["--", f]`**: every default, and the one file `f`. -/
 theorem parse_args_end {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {d f}
@@ -860,10 +862,10 @@ theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S
   obtain ⟨ix, rfl⟩ := verdict_of_zero h hc
   cases settled_ok hst
   obtain ⟨st8, tier, frozen, h6, h7, h8, hrule⟩ := check_phase_ok hpool hph
-  rw [(Prod.mk.inj hver).1] at h8
+  rw [(Prod.mk.inj hver.1).1] at h8
   obtain ⟨b, hb⟩ := fileChunks_file hfs hq h3 rfl
   obtain ⟨chunks, hreads, hcat⟩ := fileChunks_parse hfs hq hb h3 rfl
-  exact ⟨b, hb, JsonStages.intro h1 h2 hreads h3 h4 hpins h5 (Prod.mk.inj hver).2 h6 h7 h8 hrule hcat⟩
+  exact ⟨b, hb, JsonStages.intro h1 h2 hreads h3 h4 hpins h5 (Prod.mk.inj hver.1).2 h6 h7 h8 hrule hcat⟩
 
 end CheckMain
 

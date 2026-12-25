@@ -286,17 +286,17 @@ theorem LS.allow_skip {α β : Type} {pers lst} {R : α → β → Prop} {m} {k 
 @[lockstep] theorem refuse_big_nat_ls {pers st n lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hn : ConRon.Refine.Nat.NatWF n) :
-    LSV pers (fun _ _ => True) (arena.core.refuse_big_nat st n) st lst
+    LSR pers (fun _ _ => True) (arena.core.refuse_big_nat st n) st lst
       (refuseBigNat (ConRon.Refine.Nat.toNat n)) := by
-  apply LSV.ofLS
+  apply LSR.of_LS
   rw [arena.core.refuse_big_nat, refuseBigNat]
   lockstep
 
 @[lockstep] theorem refuse_big_major_ls {pers st fe lfe h lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
-    LSV pers (fun _ _ => True) (arena.core.refuse_big_major pers st fe h) st lst
+    LSR pers (fun _ _ => True) (arena.core.refuse_big_major pers st fe h) st lst
       (refuseBigMajor lfe (absEIdx h)) := by
-  apply LSV.ofLS
+  apply LSR.of_LS
   rw [arena.core.refuse_big_major, refuseBigMajor, hctx.natLit]
   lockstep
 

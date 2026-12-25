@@ -551,9 +551,9 @@ theorem check_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   obtain ⟨ix, rfl⟩ := verdict_of_zero h hc
   cases settled_ok hst
   obtain ⟨st6, tier, frozen, h6, h7, h8, srcV, srcV', hsrc, hrule⟩ := check_phase_olean_ok hpool hph
-  rw [(Prod.mk.inj hver).1] at h8
+  rw [(Prod.mk.inj hver.1).1] at h8
   exact OleanStages.intro h1 h2 (intern_names_roots hwf hr2) (hfs s) (hfs io2) h3 h4 hvc hother
-    hpins h5 (Prod.mk.inj hver).2
+    hpins h5 (Prod.mk.inj hver.1).2
     h6 h7 h8 (hfs io3) hsrc hrule
 
 end Walk

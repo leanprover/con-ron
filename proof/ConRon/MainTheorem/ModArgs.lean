@@ -36,7 +36,7 @@ theorem parse_args_graph {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
   rw [arena.config.config_default] at hcfg0
-  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  obtain ⟨n, hn, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
   cases Result.ok_injective hcfg0
   cases Result.ok_injective ha0
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
@@ -53,7 +53,7 @@ theorem parse_args_graph {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 3#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_, rfl⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, hn⟩, rfl, rfl, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--check-graph", "--search-path=" ++ dirs, "--", root]`'s `argv`. -/
@@ -92,7 +92,7 @@ theorem parse_args_module {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
   rw [arena.config.config_default] at hcfg0
-  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  obtain ⟨n, hn, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
   cases Result.ok_injective hcfg0
   cases Result.ok_injective ha0
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
@@ -112,7 +112,7 @@ theorem parse_args_module {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 4#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_, rfl⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, hn⟩, rfl, rfl, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--olean", "--module", "--search-path=" ++ dirs, "--", root]`'s `argv`. -/
@@ -151,7 +151,7 @@ theorem parse_args_modular {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
   rw [arena.config.config_default] at hcfg0
-  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  obtain ⟨n, hn, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
   cases Result.ok_injective hcfg0
   cases Result.ok_injective ha0
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
@@ -171,7 +171,7 @@ theorem parse_args_modular {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 4#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_, rfl⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, hn⟩, rfl, rfl, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--olean", "--modular", "--search-path=" ++ dirs, "--", root]`'s `argv`. -/

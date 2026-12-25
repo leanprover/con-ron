@@ -23,6 +23,7 @@ distance to the end, against the twin's structural recursion on the list from th
 `IdxRel`.
 -/
 import ConRon.Refine2.Checker.Jobs
+import ConRon.Refine2.Checker.Phased
 import ConRon.Refine2.Checker.Needs
 import ConRon.Refine2.Checker.Install
 import ConRon.Refine2.Inductives.StreamRecs
@@ -824,6 +825,25 @@ theorem infer_flags_loop_la {tier : arena.store.PersTier} {I : IStreamIndex}
       rw [hview] at hx2
       simp only [Modular.inferAll, StateT.run_bind, hx1, except_ok_bind, hx2, hx3, hx4]
 
+
+/-- **`flags_state` ⊑ `flagsState`**: a worker's state (`worker_state_rel`), the default maximum
+`Nat` size put in on both sides. -/
+theorem flags_state_rel {pers : arena.store.PersTier} {st : arena.monad.AState}
+    {lst : AState} {w : arena.monad.AState} (ix : arena.stream_index.IStreamIndex)
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hpers : pers.frozen = false)
+    (hw : flags_state st.pins = ok w) :
+    AIdle (tierWith st.store ix) w (Modular.flagsState lst) ∧
+      AStateInv (tierWith st.store ix) w := by
+  rw [flags_state] at hw
+  obtain ⟨w0, hw0, hw⟩ := ConRon.Refine.bind_eq_ok_iff.mp hw
+  obtain ⟨n, hn, hw⟩ := ConRon.Refine.bind_eq_ok_iff.mp hw
+  cases Result.ok_injective hw
+  obtain ⟨hr, hi⟩ := worker_state_rel ix hrel hinv hpers hw0
+  rw [arena.pins.max_nat_size_default] at hn
+  obtain ⟨hnv, hnwf⟩ := ConRon.Refine.Nat.from_u64_refines hn
+  exact ⟨⟨hr.store, hr.memos, hr.caches,
+    { hr.pins with maxNatSize := by rw [hnv]; rfl, maxNatSizeWF := hnwf }⟩,
+    ⟨hi.store, hi.memos, hi.caches⟩⟩
 
 /-- **`infer_flags` ⊑ `inferFlags`, accepting**, between two idle workers at the frozen index
 `I`: the owner map read in a bracket of its own, then each recorded statement inferred in its

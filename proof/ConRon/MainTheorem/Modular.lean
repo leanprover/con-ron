@@ -63,7 +63,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {cfg : arena.config.Config}
     (h5 : arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3))
-    (hcfg : cfg.allow_axioms = false)
+    (hcfg : cfg.allow_axioms = false) {lim : Nat} (hsize : (absConfig cfg).maxNatSize = lim)
     {w : frontend.modular.worker.WorkerRead}
     (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 sp ipins m x
       = ok (.Ok w, st4))
@@ -83,12 +83,12 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     {tier : arena.store.PersTier} {frozen : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st5.store ix = ok (tier, frozen))
     {ws ws' : arena.monad.AState}
-    (hws : arena.checker.worker_state st5.pins = ok ws)
+    (hws : frontend.modular.reach.flags_state st5.pins = ok ws)
     (hinfer : frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws'))
     (h8 : ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
       (fun c k => oleanJobStepSol finst' fsv' tier .Verified ipins ds w.pins w.values
         sp none c (w.start.val + k))) :
-    ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absRoots sp) F
+    ConLeche.Driver.WorkerAccepted lim (ConRon.Refine.absPins pins) (absRoots sp) F
       (ConRon.Refine.absName mName) 1 xC := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   obtain ⟨hrel0, hinv0, -⟩ := init_rel (pers := emptyTier) rfl hest hst0
@@ -114,7 +114,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
   obtain ⟨I, sE, hE, hrelE, hinvE, hIrel, hIfr⟩ := build_index_empty_refines hrelO hinvO h6
   obtain ⟨htier, -⟩ := freeze_tier_ok h7
   subst htier
-  obtain ⟨hidle, hinvW⟩ := worker_state_rel ix hrelE hinvE rfl hws
+  obtain ⟨hidle, hinvW⟩ := ConRon.Refine2.Modular.flags_state_rel ix hrelE hinvE rfl hws
   obtain ⟨w₁, hF, -, -⟩ := ConRon.Refine2.Modular.infer_flags_la hidle hinvW rfl ⟨hIrel, hIfr⟩
     (hwr.reach.pending.imp fun _ _ h => h) hinfer
   -- the pool
@@ -139,7 +139,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
   exact ConRon.Bridge.Modular.workerStage_run ConRon.Bridge.CoreSpec.of_core
     ConRon.Bridge.Inductives.indSpec_of_bridge ConRon.Bridge.Modular.Home.homeHyp_holds hR hsp
     (names := rest.map ConRon.Refine.absName) (hs := hs.map absNIdx) hA
-    (by simpa only [List.map_cons] using hB) (fun h => hx _ h) hC hcfg hD hO' hP' hF
+    (by simpa only [List.map_cons] using hB) (fun h => hx _ h) hC hcfg hsize hD hO' hP' hF
 
 
 end Worker2
@@ -552,7 +552,7 @@ theorem module_phase_ok (hpool : PoolSound io) {s s' : S} {pers st mode ipins}
         let e ← arena.stream_index.stream_index_empty
         arena.stream_index.build_index pers st e ds 0#usize) = ok (.Ok ix0, st1) ∧
       arena.checker.freeze_tier st1.store ix0 = ok (tier, frozen) ∧
-      arena.checker.worker_state st1.pins = ok ws ∧
+      frontend.modular.reach.flags_state st1.pins = ok ws ∧
       frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
       ParallelAll (ds.length - w.start.val) (oleanWorkerInit st1.pins w.cache)
         (fun c k => oleanJobStepSol io.CheckerFsInst s tier mode ipins ds w.pins w.values sp none
@@ -602,7 +602,7 @@ theorem module_phase_in_ok {F : Type} {finst : frontend.checker_io.CheckerFs F} 
         let e ← arena.stream_index.stream_index_empty
         arena.stream_index.build_index pers st e ds 0#usize) = ok (.Ok ix0, st1) ∧
       arena.checker.freeze_tier st1.store ix0 = ok (tier, frozen) ∧
-      arena.checker.worker_state st1.pins = ok ws ∧
+      frontend.modular.reach.flags_state st1.pins = ok ws ∧
       frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
       ParallelAll (ds.length - w.start.val) (oleanWorkerInit st1.pins w.cache)
         (fun c k => oleanJobStepSol finst fsv tier mode ipins ds w.pins w.values sp none
@@ -671,6 +671,7 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
         ConRon.Bridge.Frontend.Olean.ImpsD st (absImports x) (solX sol))
       (h5 : arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3))
       (hcfg : cfg.allow_axioms = false)
+      (hsize : (absConfig cfg).maxNatSize = ConLeche.maxNatSizeDefault)
       (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 sp ipins m x
         = ok (.Ok w, st4))
       {codes : alloc.vec.Vec Std.U64} {vc vc' : frontend.olean.records.ValueCache}
@@ -686,7 +687,7 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
         arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
         = ok (.Ok ix, st5))
       (h7 : arena.checker.freeze_tier st5.store ix = ok (tier, frozen))
-      (hws : arena.checker.worker_state st5.pins = ok ws)
+      (hws : frontend.modular.reach.flags_state st5.pins = ok ws)
       (hinfer : frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws'))
       (h8 : ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
         (fun c k => oleanJobStepSol finst' fsv' tier .Verified ipins ds w.pins w.values
@@ -697,13 +698,13 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
 theorem WorkerStages.accepted {fs : ConLeche.FS} {sp : frontend.olean.files.Roots}
     {mName : kernel.name.Name} {sol : Option kernel.name.Name}
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet} (h : WorkerStages fs sp mName sol pins) :
-    ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absRoots sp) fs
+    ConLeche.Driver.WorkerAccepted ConLeche.maxNatSizeDefault (ConRon.Refine.absPins pins) (absRoots sp) fs
       (ConRon.Refine.absName mName) 1 (solX sol) := by
   cases h with
-  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hcfg hwork hcodes hvc hother hds h6 h7 hws hinfer h8 =>
+  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hcfg hsize hwork hcodes hvc hother hds h6 h7 hws hinfer h8 =>
     obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
     exact rust_worker_gen2 ConRon.Bridge.Modular.reachRunHyp_holds hsnap hsnap' hbare hx h1 hroot
-      hdec h5 hcfg hwork hcodes hvc hother hds h6 h7 hws hinfer h8
+      hdec h5 hcfg hsize hwork hcodes hvc hother hds h6 h7 hws hinfer h8
 
 /-- A worker run's pins are the embedded ones. -/
 theorem WorkerStages.hpins {fs : ConLeche.FS} {sp : frontend.olean.files.Roots}
@@ -795,7 +796,7 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     (h : driver.worker.check_module io s a sp mName sol = ok (c, s'))
     (hc : c.val = 0) : ∃ pins, WorkerStages fs sp mName sol pins := by
   rw [driver.worker.check_module] at h
-  obtain ⟨hm, ha⟩ := Prod.mk.inj hver
+  obtain ⟨hm, ha⟩ := Prod.mk.inj hver.1
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r0 with
@@ -843,7 +844,7 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_ok hpool hph
   rw [hm] at h8
   exact ⟨ps, WorkerStages.intro (hfs s) (hfs io2) hpins hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 ha hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 ha (default_size hver.2) hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 end Worker
 
@@ -1235,7 +1236,7 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
     (h : driver.worker.check_module_in finst wn fsv sp mName sol cfg = ok c)
     (hc : c.val = 0) : ∃ pins, WorkerStages fs sp mName sol pins := by
   rw [driver.worker.check_module_in] at h
-  obtain ⟨hm, ha⟩ := Prod.mk.inj hver
+  obtain ⟨hm, ha⟩ := Prod.mk.inj hver.1
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r0 with
@@ -1277,7 +1278,7 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_in_ok hph
   rw [hm] at h8
   exact ⟨ps, WorkerStages.intro hsnap hsnap hr2 hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 ha hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 ha (default_size hver.2) hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 /-- **What an exit 0 of `--olean --modular` ran**: the graph check's calls, its modules read
 back, and at every one of them, well formed, a worker's calls. -/

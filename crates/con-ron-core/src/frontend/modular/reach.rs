@@ -43,6 +43,7 @@
 //!   a record's names are loops, each loop its own function with every
 //!   hash-map lookup in a helper outside the loop body.
 
+use crate::arena::checker::worker_state;
 use crate::arena::checker_base::{all_level_params_defined, consts_resolve_f_fast};
 use crate::arena::core::{
     enter_record, ensure_sort_core, infer_type_core, leave_record, lit_shape_ok, lvl_eq, zero_level,
@@ -57,7 +58,7 @@ use crate::arena::install::{decl_constants, decl_tables};
 use crate::arena::justify::decl_label;
 use crate::arena::monad::{read_level_m, read_names, view_const_name, AState};
 use crate::arena::needs::{needs_const, needs_expr, needs_st_empty, needs_table, NeedsSt};
-use crate::arena::pins::pin_sorry_ax;
+use crate::arena::pins::{max_nat_size_default, pin_sorry_ax, Pins};
 use crate::arena::store::PersTier;
 use crate::arena::stream_index::stream_index_view;
 use crate::arena::trust_axioms::reduce_op_names;
@@ -2226,6 +2227,16 @@ pub fn infer_one(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, what: &Vec<u
             Err(core_types::invalid(text::cat(t, &{ const M: [u32; 68] = [32, 111, 102, 32, 116, 119, 111, 32, 109, 111, 100, 117, 108, 101, 115, 32, 97, 114, 101, 32, 110, 111, 116, 32, 111, 110, 101, 32, 99, 111, 110, 115, 116, 97, 110, 116, 32, 40, 105, 116, 115, 32, 116, 121, 112, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 32, 112, 114, 111, 112, 111, 115, 105, 116, 105, 111, 110, 41]; core_types::code_points(&M) })))
         }
     }
+}
+
+/// con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
+/// Lean twin: `proof/ConRon/Arena/Modular/Reach.lean:1009-1013 flagsState`.
+/// **The state the flags are inferred on**: a worker's, at the default maximum `Nat`
+/// size, whatever the run's is (the cited `run' {}`).
+pub fn flags_state(pins: &Pins) -> AState {
+    let mut st = worker_state(pins);
+    st.pins.max_nat_size = max_nat_size_default();
+    st
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags

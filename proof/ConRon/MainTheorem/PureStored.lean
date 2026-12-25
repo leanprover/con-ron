@@ -1,49 +1,40 @@
 import ConRon.Bridge.Stages
-import ConRon.Bridge.RecordsStored
 import ConRon.Bridge.Compare.Stages
 import ConRon.Bridge.Compare.StagesOleans
 import ConLeche.Model.IsModelJson
 import ConLeche.Model.IsModelBridge
+import ConLeche.Model.PureChecker
+import ConLeche.Model.Solution
 import ConLeche.Verify.IsModelRecords
 import ConLeche.Verify.IsModelSide
 import ConLeche.Verify.OleanInput
 import ConLeche.Verify.CompareInput
+import ConLeche.Verify.Cached.Cone
+import ConLeche.Verify.Cached.DeclsComplete
+import ConLeche.Verify.Cached.MainC
 import ConLeche.Verify.Cached.PureRun
-import ConLeche.Verify.Frontend.FileFalse
-import ConLeche.Verify.Frontend.Prepare
-import ConLeche.Verify.Driver.Reach
-import ConLeche.Verify.Driver.Copies
-import ConLeche.Verify.Inductives.IotaRead
-import ConLeche.Verify.Cached.DeclPushes
-import ConLeche.Verify.CheckDeclInv
-import ConLeche.Model.Fold
-import ConLeche.Model.IndTier
-import ConRon.Bridge.Specs
-import ConRon.Bridge.Checker.Install
 import ConLeche.Verify.Driver.SeesMoves
+import ConLeche.Semantics.DeclWF
+import ConRon.Bridge.Specs
 
 /-!
-# `ConRon.MainTheorem.PureStored` — what the PURE accept stores, and the stages in con-leche's words
+# `ConRon.MainTheorem.PureStored` — the stages in con-leche's words
 
-con-leche's main theorems reach `IsModel` (`ConLeche/IsModel.lean`) from the CACHED checker's
-accept: the fold's model (`Cached.checkDecls_sound`) and that the fold stores every record it
-read (`Cached.checkDecls_recordsStored`, `Olean.checkDecls_inputStored`), joined by
-`isModel_of_envModelS'`.  Theorem 1 ends instead at the PURE fold (`checkDeclsPure`, the pure run
-`PureRun`) and, for a comparison's challenge, at the mixed run (`Compare.MixedRun`).  The
-storing half for those two runs is `Bridge/RecordsStored.lean` (`pureRun_recordsStored`,
-`mixedRun_recordsStored`, a `module`, so that downstream modules can import it); this file states
-the `.olean` input's half and the stages' conclusions in con-leche's words:
+Theorem 1 ends at con-leche's specification (`stages_accept` and its siblings: `checkDeclsPure`,
+`checkChallengePure`, `CheckRun`).  con-leche's checker accepts exactly what the specification does
+(`checkDecls_iff`, `checkChallenge_iff`), so its theorems about what the checker accepts apply, and
+give the conclusions of its main theorems:
 
-| here | con-leche, at the cached accept |
+| here | con-leche |
 |---|---|
-| `inputStored_of_covered` | `Olean.inputStored_of`, the reader's cover a premise |
-| `stages_isModel` | `json_isModel` |
-| `stagesC_isModel` | `compare_json_isModel` |
-| `stagesO_isModel` | `oleans_isModel` |
-| `stagesOC_isModel` | `compare_isModel` |
+| `stages_isModel` | `json_isModel`, from `model_exists` |
+| `stagesC_isModel` | `compare_json_isModel`, from `solution_model_exists` |
+| `stagesO_isModel` | `oleans_isModel`, from `checkDecls_sound` and `checkDecls_recordsStored` |
+| `stagesOC_isModel` | `compare_isModel`, from `solution_envModel_run` and `declsRun_recordsStored` |
 
-Each is upstream's proof with the pure run's facts (`PureRun.env`, `.chain`, `.blockRead`,
-`.reads`, `.basisNamesOk`) in place of the cached run's.
+For an `.olean` input con-leche's proof also reads its own reader's run; the twin's reader gives what is
+needed of it, that the records cover the closure (`inputStored_of_covered` in place of
+`Olean.inputStored_of`).
 -/
 
 namespace ConRon.Bridge
@@ -90,8 +81,7 @@ theorem fillDecl_basisNamesOk (f : Expr → Expr) (d : Declaration) :
 
 /-- con-leche: ConLeche/Model/IsModelJson.lean:43 json_isModel — **the stream's records have a
 model, at (B)**: the check phase accepting, the chunks parse (`parseChunks`) to records that
-have a model in every set theory.  `stages_frame`, `Arena.pooledAccepts_bridge`, then
-`model_exists`'s proof at the pure accept (`pureRun_recordsStored`). -/
+have a model in every set theory.  `stages_accept`, then con-leche's `model_exists`. -/
 theorem stages_isModel (V : Type w) [ConLeche.SetTheory V]
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     {chunks : List ByteArray} {pins : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
@@ -106,21 +96,14 @@ theorem stages_isModel (V : Type w) [ConLeche.SetTheory V]
     (hF : Arena.PooledAccepts .verified ipins ds sE I sF) :
     ∃ rc, ConLeche.Frontend.parseChunks chunks = .ok rc ∧
       ∃ model, IsModel V model (· ∈ constantsOf rc.decls.toList) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, rc, preC, hclR, -, hden⟩ :=
-    stages_frame hA hB hC hD hE
-  have hpure :=
-    Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hden hF
-  rw [hal, hcfg] at hpure
-  have hrun := PureRun.of_foldlM (pins := pins) _ hpure
-  obtain ⟨m⟩ := ((ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) hpure).1.elim fun _ h => h.nonempty)
-  obtain ⟨model, hI⟩ := isModel_of_envModelS' m (pureRun_recordsStored hrun)
+  obtain ⟨-, rc, preC, hclR, -, -, h⟩ := stages_accept hk hind hA hB hC hD hE hF (axiomRule_off hcfg)
+  obtain ⟨model, hI⟩ := model_exists V (verifiedCfg cfg) rfl hcfg pins
+    (ConLeche.Frontend.preparePrelude preC rc.decls) (by rw [(checkDecls_iff (cfg := verifiedCfg cfg) rfl).mpr h]; rfl)
   exact ⟨rc, hclR, model, hI.anti fun _ => constantsOf_preparePrelude⟩
 
 /-- con-leche: ConLeche/Model/IsModelJson.lean:64 compare_json_isModel — **a compared run's
 challenge has a model, at (B)**: the challenge's chunks parse to records that have a model in
-every set theory.  `stagesC_model`'s proof, with the challenge's mixed run storing its records
-(`mixedRun_recordsStored`) and `isModel_sideRecords` reading the side records as the
-challenge's own. -/
+every set theory.  `stagesC_accept`, then con-leche's `solution_model_exists`. -/
 theorem stagesC_isModel (V : Type w) [ConLeche.SetTheory V]
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     {chunksC chunksS : List ByteArray} {pins : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
@@ -148,30 +131,20 @@ theorem stagesC_isModel (V : Type w) [ConLeche.SetTheory V]
         recsC.toArray w sI.worker = .ok (.ok (), s''))) :
     ∃ rcC, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
       ∃ model, IsModel V model (· ∈ constantsOf rcC.decls.toList) := by
-  obtain ⟨-, rcC, rcS, preC, hclC, -, -, hpure, -, hrun, -⟩ :=
-    stagesC_runs hk hind hA hB hC hCS hDS hE hFS (axiomRule_off hcfg) hDC hsorry hside hinst hFC
+  obtain ⟨-, rcC, rcS, preC, hclC, -, -, -, hS, hC⟩ :=
+    stagesC_accept hk hind hA hB hC hCS hDS hE hFS (axiomRule_off hcfg) hDC hsorry hside hinst hFC
       (axiomRule_off hcfg)
-  rw [show cfg.allowAxioms = false from hcfg] at hpure hrun
-  obtain ⟨m⟩ := Compare.mixed_model (pinsP := pins) V hpure hrun
-  obtain ⟨model, hI⟩ : ∃ model, IsModel V model (· ∈ constantsOf
-      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.sideRecord)) :=
-    isModel_of_envModelS' m (mixedRun_recordsStored hrun rfl)
-  have he : (ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-      ConLeche.sideRecord =
-      (sideRecords (some Env.empty) (ConLeche.Frontend.preparePrelude preC rcC.decls)).toList := by
-    simp [sideRecords]
-  rw [he] at hI
-  exact ⟨rcC, hclC, model, ((isModel_sideRecords _ _ _).mp hI).anti
-    fun _ => constantsOf_preparePrelude⟩
+  obtain ⟨model, hI⟩ := solution_model_exists V (verifiedCfg cfg) rfl hcfg pins
+    (ConLeche.Frontend.preparePrelude preC rcS.decls) (ConLeche.Frontend.preparePrelude preC rcC.decls)
+    (by rw [(checkDecls_iff (cfg := verifiedCfg cfg) rfl).mpr hS]; rfl) (by rw [(checkChallenge_iff (cfg := verifiedCfg cfg) rfl).mpr hC]; rfl)
+  exact ⟨rcC, hclC, model, hI.anti fun _ => constantsOf_preparePrelude⟩
 
 /-- con-leche: ConLeche/Model/IsModelOlean.lean:31 oleans_isModel — **the closure's views, and its
 constants have a model, at (B), on `--olean`**: the values no check reads read (`hO`) and the
 check phase accepting, every module of the closure of the roots has its private view by the
 specification (`ViewOf`: malformed is not empty, con-leche task #651), and every constant of
-those views (`closureConstants`) is in a model.  `stagesO_frame` (the reader's cover of the
-closure, the pass over the other values, the views where the listed values read),
-`Arena.pooledOleanAccepts_bridge` (the pure accept, and the values its jobs read), then
-`oleans_isModel`'s proof at the pure accept (`inputStored_of_covered`). -/
+those views (`closureConstants`) is in a model.  `stagesO_accept`, then con-leche's model of what the
+checker accepts, whose environment stores the closure's records (`inputStored_of_covered`). -/
 theorem stagesO_isModel (V : Type w) [ConLeche.SetTheory V]
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     {F : FS} {sp : ConLeche.Frontend.Olean.SearchPath} {names : List ConLeche.Name}
@@ -194,29 +167,25 @@ theorem stagesO_isModel (V : Type w) [ConLeche.SetTheory V]
     (∀ m, ConLeche.Frontend.Olean.InClosure sp F names.toArray m →
       ∃ d, ConLeche.Frontend.Olean.ViewOf sp F m d) ∧
     ∃ model, IsModel V model (ConLeche.Frontend.Olean.closureConstants sp F names.toArray) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, preC, rdP,
-    hvals, hden, -, hcov, hother, hviews, -⟩ := stagesO_frame hA hB hR hC hD hO hE
-  obtain ⟨hpure, hvf⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
-    hden hwfC hoffC hxC hvals hnu rfl hF
-  rw [hal, hcfg] at hpure
-  -- the closure's views: every value the read lists is a checked theorem's, read by its job,
-  -- or read by the pass over the others (upstream's `checkMainG_oleans_accept`)
-  refine ⟨hviews fun code hc => ?_, ?_⟩
-  · rcases hother code hc with ⟨cv, hm⟩ | hv
-    · exact valueFact_mem hvf hm
-    · exact hv
-  have hrun := PureRun.of_foldlM (pins := pins) _ hpure
-  obtain ⟨m⟩ := ((ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) hpure).1.elim fun _ h => h.nonempty)
-  exact isModel_of_envModelS' m (inputStored_of_covered hcov (pre := preC) (used := ConLeche.Driver.usedOf (some (sp, rdP)))
-    (g := fillDecl (fillRef (valueOf sp F rdP.values))) (pureRun_recordsStored hrun)
-    (fun d hd => List.mem_map_of_mem (Array.mem_toList_iff.mpr hd)) hrun.basisNamesOk
+  obtain ⟨-, preC, rdP, -, -, hcov, hviews, -, -, h⟩ :=
+    stagesO_accept hk hind hA hB hR hC hD hO hE hF (axiomRule_off hcfg)
+  refine ⟨hviews, ?_⟩
+  have h := (checkDecls_iff (cfg := verifiedCfg cfg) rfl).mpr h
+  obtain ⟨n, fe, run, -, he⟩ := checkDecls_run _ h
+  obtain ⟨m⟩ := checkDecls_sound (V := V) (cfg := verifiedCfg cfg) rfl hcfg h
+  exact isModel_of_envModelS' m (inputStored_of_covered hcov (pre := preC)
+    (used := ConLeche.Driver.usedOf (some (sp, rdP)))
+    (g := fillDecl (ConLeche.Driver.fillOf sp F rdP.values))
+    (D := (ConLeche.Driver.solChecked preC sp F rdP).toList) (he ▸ declsRun_recordsStored run)
+    (fun d hd => Array.mem_toList_iff.mpr (Array.mem_map_of_mem hd)) (declsRun_basisNamesOk run)
     (fillDecl_basisNamesOk _) (fun d c hc => ⟨c, (fillDecl_constants _ d).symm ▸ hc,
       StoredAs.refl c⟩))
 
 /-- con-leche: ConLeche/Model/IsModelCompare.lean:31 compare_isModel — **a compared `--olean`
 run's challenge closure has its views and a model, at (B), on every snapshot that agrees with the
-run's under the challenge's lookup**: `stagesOC_runs`, its mixed run storing its records, and
-`chalChecked_inputStored`'s reading of a hole and a side record by its statement; then `views_of_agree` and `closureConstants_local`. -/
+run's under the challenge's lookup**: `stagesOC_accept`, then con-leche's model of a run with an
+accepted solution, whose environment stores the closure's records, a hole and a side record by its
+statement; then `views_of_agree` and `closureConstants_local`. -/
 theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     {F : FS} {crp : ConLeche.Frontend.Olean.SearchPath} {sr : ConLeche.Frontend.Olean.Roots}
@@ -257,27 +226,30 @@ theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
       (∀ m, ConLeche.Frontend.Olean.InClosure crp fs' #[c] m →
         ∃ d, ConLeche.Frontend.Olean.ViewOf crp fs' m d) ∧
       ∃ model, IsModel V model (ConLeche.Frontend.Olean.closureConstants crp fs' #[c]) := by
-  obtain ⟨-, preC, rdPC, rdPS, -, hcov, hviews, -, -, -, -, -, hpure, -, hrun, -⟩ :=
-    stagesOC_runs hk hind (cr := crp) rfl hsr hA hB hRC hRS hC hD hCS hDS hE hFS (axiomRule_off hcfg)
+  obtain ⟨-, preC, rdPC, rdPS, -, hcov, hviews, -, -, -, -, -, -, hS, hrun, -⟩ :=
+    stagesOC_accept hk hind (cr := crp) rfl hsr hA hB hRC hRS hC hD hCS hDS hE hFS (axiomRule_off hcfg)
       hotherS hsorry hholes hhole hside hOC hinst hFC (axiomRule_off hcfg)
-  rw [show cfg.allowAxioms = false from hcfg] at hpure hrun
-  obtain ⟨m⟩ := Compare.mixed_model (pinsP := pins) V hpure hrun
-  have hstored : RecordsStored (ConLeche.Frontend.Olean.closureConstants crp F #[c])
-      (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC rdPC.decls
-        (ConLeche.Driver.usedOf (some ((crp : ConLeche.Frontend.Olean.Roots), rdPC)))).decls.toList.map
-        (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
-        (ConLeche.Cached.fillDecl (fillRef (valueOf crp F rdPC.values))))) :=
-    inputStored_of_covered hcov (pre := preC) (used := ConLeche.Driver.usedOf (some (crp, rdPC)))
-      (g := fun d => fillDecl (fillRef (valueOf crp F rdPC.values))
-        (sideRecord (ConLeche.Driver.holeRecord holes d)))
-      (mixedRun_recordsStored hrun rfl)
-      (fun d hd => List.mem_map_of_mem (List.mem_map_of_mem (List.mem_map_of_mem
-        (Array.mem_toList_iff.mpr hd))))
-      (mixedRun_basisNamesOk hrun)
-      (fun d => by
-        rw [fillDecl_basisNamesOk, basisNamesOk_sideRecord, basisNamesOk_holeRecord])
-      (fun d => StoredAs.covers_trans (covers_stmt (holeRecord_constants holes d))
-        (by rw [fillDecl_constants]; exact covers_stmt (constants_sideRecord _)))
+  let envS := streamEnv (ConLeche.Driver.solChecked preC sr F rdPS).toList
+    (allowAxioms := cfg.allowAxioms)
+  have run := DeclsRun.of_checkRun (cfg := verifiedCfg cfg) rfl
+    (solutionOfC_ofOption (some envS) (ConLeche.Driver.chalChecked preC envS holes crp F rdPC)) hrun
+    ConLeche.Semantics.EnvWF.empty 0
+  obtain ⟨m⟩ := ConLeche.Model.Solution.solution_envModel_run (V := V)
+    (cfg := verifiedCfg cfg) rfl hcfg
+    (dsS := ConLeche.Driver.solChecked preC sr F rdPS)
+    (rs := ConLeche.Driver.chalChecked preC envS holes crp F rdPC) ((checkDecls_iff (cfg := verifiedCfg cfg) rfl).mpr hS) run
+  have hstored := inputStored_of_covered hcov (pre := preC)
+    (used := ConLeche.Driver.usedOf (some (crp, rdPC)))
+    (g := fun d => fillDecl (ConLeche.Driver.fillOf crp F rdPC.values)
+      (sideRecordC (ConLeche.Driver.holeRecord holes d)))
+    (declsRun_recordsStored run)
+    (fun d hd => Array.mem_toList_iff.mpr
+      (Array.mem_map_of_mem (Array.mem_map_of_mem (Array.mem_map_of_mem hd))))
+    (declsRun_basisNamesOk run)
+    (fun d => by
+      rw [fillDecl_basisNamesOk, basisNamesOk_sideRecord, basisNamesOk_holeRecord])
+    (fun d => StoredAs.covers_trans (covers_stmt (holeRecord_constants holes d))
+      (by rw [fillDecl_constants, sideRecordC_eq]; exact covers_stmt (constants_sideRecord _)))
   intro fs' hag
   have hsafe : ∀ r ∈ #[c], ConLeche.Frontend.Olean.safeModName r = true := by simpa using hcs
   refine ⟨ConLeche.Driver.Compose.views_of_agree hag hsafe hviews, ?_⟩

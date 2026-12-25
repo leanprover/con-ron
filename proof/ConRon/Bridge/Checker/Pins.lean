@@ -781,7 +781,7 @@ theorem reservedBasisNames_sstep {s s' : AState} {hs : List NIdx}
 a stream record against, and hands back the interned pin list.  Its
 postcondition is the fold's precondition — `PinsOK`, `PersPins`,
 `PinsDenote`, `PersPinSets` — which is why the fold theorems
-(`Arena.installThenCheck_bridge`, `Arena.pooledAccepts_bridge`) can take them
+(`Arena.pooledAccepts_bridge`) can take them
 as hypotheses and the driver tier can discharge all four here.
 
 **`internAllPins` does NOT establish `PinsOK`** — `internReservedPins` does,

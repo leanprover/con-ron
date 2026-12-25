@@ -14,7 +14,7 @@ module
 public import ConRon.Arena.Frontend.Olean.Index
 public import ConRon.Arena.Frontend.Olean.Present
 public import ConRon.Arena.Needs
-public import ConRon.Arena.Justify
+public import ConRon.Arena.Checker
 public import ConRon.Arena.Inductives.StreamRecs
 public import ConRon.Arena.Frontend.Compare
 
@@ -1005,6 +1005,12 @@ def inferAll (I : IStreamIndex) (owner : Std.HashMap NIdx Nat) (n : Nat) :
     inferOne (I.view (partPos owner n y)) what y cv
     dropScratch
     inferAll I owner n rest
+
+/-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
+**The state the flags are inferred on**: a worker's, at the default maximum `Nat` size, whatever the
+run's is (the cited `run' {}`). -/
+def flagsState (s : AState) : AState :=
+  { s.worker with pins := { s.pins with maxNatSize := maxNatSizeDefault } }
 
 /-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
 **The inferred flags**, at the frozen index `I` of `ctx ++ own`. -/

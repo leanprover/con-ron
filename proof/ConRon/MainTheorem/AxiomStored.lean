@@ -1,5 +1,4 @@
 import ConRon.MainTheorem.PureStored
-import ConRon.Bridge.Ruled
 import ConLeche.Model.IsModelJson
 import ConLeche.Model.IsModelOlean
 import ConLeche.Model.IsModelCompareOlean
@@ -7,9 +6,9 @@ import ConLeche.Model.IsModelCompareOlean
 /-!
 # `ConRon.MainTheorem.AxiomStored` — the stages of a run that allows axioms, in con-leche's words
 
-The counterpart of `MainTheorem/PureStored.lean` for runs with `--allow-axioms`.  Theorem 1 gives the pure
-run of the records, and the axioms' check that nothing the checker computes with rests on an axiom
-(`Bridge/Ruled.lean`); con-leche's theorems about such runs take it from there.
+The counterpart of `MainTheorem/PureStored.lean` for runs with `--allow-axioms`.  Theorem 1 gives that
+con-leche's specification accepts the records, the axioms' check included; con-leche's theorems about such
+runs take it from there.
 
 | here | con-leche |
 |---|---|
@@ -36,10 +35,10 @@ theorem added_builtin {pre : ConLeche.Frontend.PreludeIx}
   obtain ⟨extra, hex, hperm⟩ := ConLeche.Frontend.preparePrelude_perm pre ds
   exact hpre d (hex d ((List.mem_append.mp (hperm.mem_iff.mp hd)).resolve_left hnd))
 
-theorem fillRef_eq (sp : ConLeche.Frontend.Olean.Roots) (F : FS)
-    (values : Array ConLeche.Frontend.Olean.ModRef) :
-    fillRef (valueOf sp F values) = ConLeche.Driver.fillOf sp F values :=
-  funext fun e => by cases e <;> rfl
+/-- A record is among those prepared with the prelude. -/
+theorem mem_prepared {pre : ConLeche.Frontend.PreludeIx} {ds : Array Declaration} (d : Declaration)
+    (hd : d ∈ ds.toList) : d ∈ (ConLeche.Frontend.preparePrelude pre ds).toList :=
+  Array.mem_toList_iff.2 (ConLeche.Frontend.mem_preparePrelude (Array.mem_toList_iff.1 hd))
 
 /-- con-leche: ConLeche/Model/IsModelJson.lean:63 json_isModelWithAxioms — **the stream's records have
 a model as far as their axioms allow, at (B)**. -/
@@ -58,22 +57,10 @@ theorem stages_isModelWithAxioms (V : Type w) [ConLeche.SetTheory V]
     (hrule : axiomRule storedValue () cfg.allowAxioms ipins ds sF = .ok ((), sZ)) :
     ∃ rc, ConLeche.Frontend.parseChunks chunks = .ok rc ∧
       ∃ model, IsModelWithAxioms V model (· ∈ rc.decls.toList) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, rc, preC, hclR, hknown, hden⟩ :=
-    stages_frame hA hB hC hD hE
-  have hpure :=
-    Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hden hF
-  rw [hal, hcfg] at hpure
-  obtain ⟨parts, hidx, -⟩ := hF
-  obtain ⟨hst', hx, -, hoff', -, -⟩ :=
-    buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
-  obtain ⟨-, hax⟩ := axiomRule_run (storedValue_spec sF.store) trivial (Ext.refl _) hst'.state
-    hoff' hst'.pins (PinsDenote.mono hx _ _ hipins) (denoteDecls_ext hx _ _ hden) hrule
-  have hax := hax hcfg
-  rw [fillDecl_id, List.map_id] at hax
-  have hrun := ruledRun_of hpure hax
+  obtain ⟨-, rc, preC, hclR, hknown, -, h⟩ := stages_accept hk hind hA hB hC hD hE hF hrule
+  have hrun := ConLeche.Model.RuledRun.of_checkDeclsPure (cfg := (verifiedCfg cfg).toCheckConfig) rfl hcfg h
   obtain ⟨_, _, M, h⟩ := hrun.goodRun V
-  exact ⟨rc, hclR, M, h.isModelWithAxioms.anti (fun d hd => Array.mem_toList_iff.2
-    (ConLeche.Frontend.mem_preparePrelude (pre := preC) (Array.mem_toList_iff.1 hd)))
+  exact ⟨rc, hclR, M, h.isModelWithAxioms.anti mem_prepared
     fun d hd hnd => hrun.builtin hd (added_builtin hknown _ d hd hnd)⟩
 
 /-- con-leche: ConLeche/Model/IsModelCompare.lean:72 compare_json_isModelOfSolved — **a compared run,
@@ -110,15 +97,11 @@ theorem stagesC_isModelOfSolved (V : Type w) [ConLeche.SetTheory V]
       ConLeche.Frontend.parseChunks chunksS = .ok rcS ∧
       ∃ modelS model, IsModelWithAxioms V modelS (· ∈ rcS.decls.toList) ∧
         IsModelOfSolved V modelS model (· ∈ rcS.decls.toList) (· ∈ rcC.decls.toList) := by
-  obtain ⟨-, rcC, rcS, preC, hclC, hclS, hknown, hpure, -, hrun, hax⟩ :=
-    stagesC_runs hk hind hA hB hC hCS hDS hE hFS hruleS hDC hsorry hside hinst hFC hruleC
-  obtain ⟨haxS, haxC⟩ := hax hcfg
-  rw [show cfg.allowAxioms = true from hcfg] at hpure hrun
-  have inPrep : ∀ {ds : Array Declaration} d, d ∈ ds.toList →
-      d ∈ (ConLeche.Frontend.preparePrelude preC ds).toList := fun d hd =>
-    Array.mem_toList_iff.2 (ConLeche.Frontend.mem_preparePrelude (Array.mem_toList_iff.1 hd))
-  exact ⟨rcC, rcS, hclC, hclS, isModelOfSolved_part V (ruledRun_of hpure haxS) rfl
-    (ruledChallenge_of hrun haxC) inPrep (added_builtin hknown _) inPrep (added_builtin hknown _)⟩
+  obtain ⟨-, rcC, rcS, preC, hclC, hclS, hknown, -, hS, hC⟩ :=
+    stagesC_accept hk hind hA hB hC hCS hDS hE hFS hruleS hDC hsorry hside hinst hFC hruleC
+  exact ⟨rcC, rcS, hclC, hclS, isModelOfSolved_accept V (verifiedCfg cfg) rfl hcfg pins _ _
+    ((checkDecls_iff rfl).mpr hS) ((checkDeclsWith_iff rfl).mpr hC) mem_prepared
+    (added_builtin hknown _) mem_prepared (added_builtin hknown _)⟩
 
 /-- con-leche: ConLeche/Model/IsModelOlean.lean:118 oleans_isModelWithAxioms — **the closure's views, and
 its constants have a model as far as their axioms allow, at (B), on `--olean`**. -/
@@ -147,28 +130,11 @@ theorem stagesO_isModelWithAxioms (V : Type w) [ConLeche.SetTheory V]
       ∃ d, ConLeche.Frontend.Olean.ViewOf sp F m d) ∧
     ∃ model, EntriesModelWithAxioms V model
       (ConLeche.Frontend.Olean.ClosureEntry sp F names.toArray) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, preC, rdP,
-    hvals, hden, -, -, hother, hviews, hknown, hread⟩ := stagesO_frame hA hB hR hC hD hO hE
-  obtain ⟨hpure, hvf⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
-    hden hwfC hoffC hxC hvals hnu rfl hF
-  rw [hal, hcfg] at hpure
-  have hviews := hviews fun code hc => (hother code hc).elim (fun ⟨_, hm⟩ => valueFact_mem hvf hm) id
-  obtain ⟨parts, hidx, -⟩ := hF
-  obtain ⟨hst', hx, -, hoff', -, -⟩ :=
-    buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
-  have hxF := hxC.trans (PExt.of_ext hx)
-  obtain ⟨-, hax⟩ := axiomRule_run
-    (oleanValue_spec rfl (hnu.pmono hwfC hoffC hxF) (hvals.pmono hwfC hoffC hxF))
-    (Olean.CacheOK.empty _ F rdP.values) (Ext.refl _) hst'.state hoff' hst'.pins
-    (PinsDenote.mono hx _ _ hipins) (denoteDecls_ext hx _ _ hden) hrule
-  have hrun := ruledRun_of hpure (hax hcfg)
-  simp only [fillStream, fillRef_eq] at hrun
+  obtain ⟨-, preC, rdP, -, -, -, hviews, hknown, hread, h⟩ :=
+    stagesO_accept hk hind hA hB hR hC hD hO hE hF hrule
+  have hrun := ConLeche.Model.RuledRun.of_checkDeclsPure (cfg := (verifiedCfg cfg).toCheckConfig) rfl hcfg h
   obtain ⟨_, _, M, hR⟩ := hrun.goodRun V
-  exact ⟨hviews, M, (entries_of_resting (hread hviews) hknown
-    (ds := ((ConLeche.Frontend.prepareD preC rdP.decls
-      (ConLeche.Driver.usedOf (some (sp, rdP)))).decls).map
-        (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F rdP.values))) rfl
-    (by simpa using hrun) (by simpa using hR)).1⟩
+  exact ⟨hviews, M, (entries_of_resting hread hknown rfl hrun hR).1⟩
 
 /-- con-leche: ConLeche/Model/IsModelCompareOlean.lean compare_oleans_isModelOfSolved — **a compared
 `--olean` run, axioms allowed, at (B)**: both closures' views, a model of the solution's constants as far
@@ -219,29 +185,11 @@ theorem stagesOC_isModelOfSolved (V : Type w) [ConLeche.SetTheory V]
     ∃ modelS model, EntriesModelWithAxioms V modelS (ConLeche.Frontend.Olean.ClosureEntry sr F #[s]) ∧
       EntriesModelOfSolved V modelS model (ConLeche.Frontend.Olean.ClosureEntry sr F #[s])
         (ConLeche.Frontend.Olean.ClosureEntry cr F #[c]) := by
-  obtain ⟨-, preC, rdPC, rdPS, -, -, hvC, hvS, hrC, hrS, hh, hknown, hpure, -, hrun, hax⟩ :=
-    stagesOC_runs hk hind hcr hsr hA hB hRC hRS hC hD hCS hDS hE hFS hruleS hotherS hsorry
+  obtain ⟨-, preC, rdPC, rdPS, -, -, hvC, hvS, hrC, hrS, hh, hknown, -, hS, hrun, hax⟩ :=
+    stagesOC_accept hk hind hcr hsr hA hB hRC hRS hC hD hCS hDS hE hFS hruleS hotherS hsorry
       hholes hhole hside hOC hinst hFC hruleC
-  obtain ⟨haxS, haxC⟩ := hax hcfg
-  rw [show cfg.allowAxioms = true from hcfg] at hpure hrun
-  have hS := ruledRun_of hpure haxS
-  have hC := ruledChallenge_of hrun haxC
-  simp only [fillRef_eq] at hS hC
-  -- the records are con-leche's
-  have eS : (ConLeche.Frontend.prepareD preC rdPS.decls
-      (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList.map
-        (fillDecl (ConLeche.Driver.fillOf sr F rdPS.values)) =
-      (ConLeche.Driver.solChecked preC sr F rdPS).toList := (Array.toList_map).symm
-  have eC : ∀ envS, (((ConLeche.Frontend.prepareD preC rdPC.decls
-      (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-        (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
-        (fillDecl (ConLeche.Driver.fillOf cr F rdPC.values)) =
-      (ConLeche.Driver.chalChecked preC envS holes cr F rdPC).toList := fun envS => by
-    simp only [ConLeche.Driver.chalChecked, ConLeche.Driver.chalRecords, sideRecords, Array.toList_map]
-    rfl
-  rw [eS] at hS hC
-  rw [eC (streamEnv (ConLeche.Driver.solChecked preC sr F rdPS).toList Env.empty true),
-    Array.toArray_toList] at hC
-  exact ⟨hvC, hvS, compare_oleans_of_runs V hrC hrS hknown hS hC hh⟩
+  exact ⟨hvC, hvS, compare_oleans_of_runs V hrC hrS hknown
+    (.of_checkDeclsPure (cfg := (verifiedCfg cfg).toCheckConfig) rfl hcfg hS)
+    (.of_checkRun (cfg := (verifiedCfg cfg).toCheckConfig) rfl (hax hcfg) hrun) hh⟩
 
 end ConRon.Bridge

@@ -288,6 +288,16 @@ theorem recsConsts_names (ds : List Declaration) :
   simp only [ConLeche.Cached.recsConsts, List.map_flatMap]
   rfl
 
+/-- con-leche: none — the pins at another maximum `Nat` size. -/
+theorem _root_.ConRon.Bridge.PinsOK.atSize {s : AState} (h : PinsOK s) (n : Nat) :
+    PinsOK { s with pins := { s.pins with maxNatSize := n } } :=
+  ⟨h.ready, h.names, h.reserved, h.emptyLevels, h.zeroLevel, h.sortOne, h.anon⟩
+
+/-- con-leche: none — `PinsOK.atSize`'s persistence. -/
+theorem _root_.ConRon.Bridge.PersPins.atSize {s : AState} (h : PersPins s) (n : Nat) :
+    PersPins { s with pins := { s.pins with maxNatSize := n } } :=
+  ⟨h.names, h.reserved, h.emptyLevels, h.zeroLevel, h.sortOne⟩
+
 /-- con-leche: ConLeche/Verify/Driver/Worker.lean:238-249 WorkerAccepted — **an accepted worker
 at the twin is upstream's accepted worker**: phases 1–4 (`workerRead_run`), the home's values no
 own job reads (`readOtherValues_run`, `hO`: after `workerRead`, before the index, as the twin's
@@ -301,7 +311,7 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
     (hR : ReachRunHyp) {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     {pins : List INatOpPinSet} {pinsC : List NatOpPinSet} {m : NIdx} {mC : ConLeche.Name}
     {x : Array (ImportF NIdx)} {xC : Array ImportRec} {w : ConRon.Arena.Modular.WorkerRead}
-    {s s' sO sE w₁ : AState} {I : IStreamIndex} (hok : ModOK s) (hlim : s.pins.maxNatSize = ConLeche.maxNatSizeDefault)
+    {s s' sO sE w₁ : AState} {I : IStreamIndex} (hok : ModOK s) {lim : Nat} (hlim : s.pins.maxNatSize = lim)
     (hoff : s.store.scratchOn = false)
     (hpp : PersPins s) (hpps : PersPinSets pins) (hpins : PinsDenote s.store pins pinsC)
     (hm : denoteN s.store.ns m = some mC) (hx : ImpsD s.store x xC)
@@ -310,8 +320,8 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
       (ConRon.Arena.Frontend.Olean.loadedValueCodes s'.store w.home #[]) s' = .ok (.ok (), sO))
     (hP : Arena.PooledOleanAcceptsFromJ (modelFs F) w.pins sp w.values .verified pins none w.start
       w.cache (ConRon.Arena.Modular.workerDecls w) sO I sE)
-    (hI : ConRon.Arena.Modular.inferFlags I w.reach.ctx w.reach.pending sE.worker = .ok ((), w₁)) :
-    ConLeche.Driver.WorkerAccepted ConLeche.maxNatSizeDefault pinsC sp F mC 1 xC := by
+    (hI : ConRon.Arena.Modular.inferFlags I w.reach.ctx w.reach.pending (ConRon.Arena.Modular.flagsState sE) = .ok ((), w₁)) :
+    ConLeche.Driver.WorkerAccepted lim pinsC sp F mC 1 xC := by
   obtain ⟨hst', wC, pendC, hw⟩ := workerRead_run hH hR hsp hok hoff hpins hm hx h
   have hown' : denoteDecls s'.store w.own.toList = some wC.own.toList :=
     denoteDeclArray_iff.mp hw.ownRel
@@ -357,12 +367,14 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
     have hn := hw.nodup
     rw [← List.take_append_drop k wC.reach.ctx.toList, List.flatMap_append] at hn
     exact (List.nodup_append.mp hn).1
-  obtain ⟨-, hfl⟩ := inferFlags_run hk hokE.pins (hpp'.mono hpinsE)
-    (by rw [hpinsE]; exact hst.ok.noAxioms) (by rw [hpinsE, hst.pins, hlim]) hokE.state.wf hoffE hIE hpIE hpre
+  obtain ⟨-, hfl⟩ := inferFlags_run
+    (s₁ := { sE with pins := { sE.pins with maxNatSize := ConLeche.maxNatSizeDefault } })
+    hk (hokE.pins.atSize _) ((hpp'.mono hpinsE).atSize _)
+    (by simp only [hpinsE]; exact hst.ok.noAxioms) rfl hokE.state.wf hoffE hIE hpIE hpre
     hw.persCtx (denoteDecls_ext hxE _ _ hctx)
     (listRel_ext (fun _ _ hq => ⟨denoteN_ext hq.1 (hstO.ext.trans hxE),
       denoteStmt_ext (hstO.ext.trans hxE) hq.2⟩) hw.pend)
-    (WorkerOK.start hokE.state) hI
+    (WorkerOK.start ⟨hokE.state.wf⟩) hI
   -- the own records, from the context's environment
   have hstart : w.start = wC.reach.ctx.toList.length := by rw [hw.start]; simp
   rw [hstart] at hP'
@@ -397,14 +409,14 @@ theorem workerStage_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH : H
     (hN : (mC :: names).mapM ConRon.Arena.internName sA = .ok (m :: hs, sB))
     (hx : ListRel (NR sB.store) (m :: hs) (mC :: names) → ImpsD sB.store x xC)
     (hE : internAllPins pinsC cfg sB = .ok (pins, sC))
-    (hcfg : cfg.allowAxioms = false) (hsize : cfg.maxNatSize = ConLeche.maxNatSizeDefault)
+    (hcfg : cfg.allowAxioms = false) {lim : Nat} (hsize : cfg.maxNatSize = lim)
     (hW : ConRon.Arena.Modular.workerRead (modelFs F) sp pins m x sC = .ok (.ok w, sD))
     (hO : ConRon.Arena.Frontend.Olean.readOtherValues (modelFs F) w.pins sp w.values w.cache w.own
       (ConRon.Arena.Frontend.Olean.loadedValueCodes sD.store w.home #[]) sD = .ok (.ok (), sO))
     (hP : Arena.PooledOleanAcceptsFromJ (modelFs F) w.pins sp w.values .verified pins none w.start
       w.cache (ConRon.Arena.Modular.workerDecls w) sO I sE)
-    (hI : ConRon.Arena.Modular.inferFlags I w.reach.ctx w.reach.pending sE.worker = .ok ((), w₁)) :
-    ConLeche.Driver.WorkerAccepted ConLeche.maxNatSizeDefault pinsC sp F mC 1 xC := by
+    (hI : ConRon.Arena.Modular.inferFlags I w.reach.ctx w.reach.pending (ConRon.Arena.Modular.flagsState sE) = .ok ((), w₁)) :
+    ConLeche.Driver.WorkerAccepted lim pinsC sp F mC 1 xC := by
   have hok0 : StateOK (AState.init EStore.empty) := ⟨EStore.empty_wf⟩
   have hc0 : (AState.init EStore.empty).caches = Caches.empty := rfl
   obtain ⟨hokA, -, hpinsA, hppA, hoffA, -, hcachesA⟩ := internReservedPins_run hok0 rfl hA

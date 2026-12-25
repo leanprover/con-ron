@@ -2151,7 +2151,7 @@ structure frontend.olean.index.WorkerReads where
   clashes : alloc.vec.Vec frontend.olean.index.Clash
 
 /-- [con_ron_core::frontend::modular::reach::Reach]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2434:0-2441:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2445:0-2452:1
     Visibility: public -/
 structure frontend.modular.reach.Reach where
   ctx : alloc.vec.Vec arena.env.IDeclaration
@@ -2846,7 +2846,7 @@ structure frontend.olean.index.HeadTys where
 def frontend.olean.sparse.SparseRead := Unit
 
 /-- [con_ron_core::frontend::modular::reach::ReachLog]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1860:0-1868:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1861:0-1869:1
     Visibility: public -/
 structure frontend.modular.reach.ReachLog where
   seen : ron.hashmap2.HashMap2 arena.handle.NIdx Bool
@@ -2858,14 +2858,14 @@ structure frontend.modular.reach.ReachLog where
   sp : Std.Usize
 
 /-- [con_ron_core::frontend::modular::reach::SortSt]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2297:0-2300:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2308:0-2311:1
     Visibility: public -/
 structure frontend.modular.reach.SortSt where
   order : alloc.vec.Vec Std.U64
   placed : ron.hashmap2.HashMap2 Std.U64 Bool
 
 /-- [con_ron_core::frontend::modular::reach::PartRead]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 495:0-500:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 496:0-501:1
     Visibility: public -/
 structure frontend.modular.reach.PartRead where
   files : frontend.olean.view.ModFiles
@@ -2874,21 +2874,21 @@ structure frontend.modular.reach.PartRead where
   memo : frontend.olean.sparse.SM
 
 /-- [con_ron_core::frontend::modular::reach::PartKey]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 404:0-407:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 405:0-408:1
     Visibility: public -/
 structure frontend.modular.reach.PartKey where
   module : arena.handle.NIdx
   level : frontend.olean.view.OLeanLevel
 
 /-- [con_ron_core::frontend::modular::reach::Spot]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 464:0-467:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 465:0-468:1
     Visibility: public -/
 structure frontend.modular.reach.Spot where
   part : frontend.modular.reach.PartKey
   pos : frontend.olean.reads.NamePosition
 
 /-- [con_ron_core::frontend::modular::reach::ReachCache]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 504:0-525:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 505:0-526:1
     Visibility: public -/
 structure frontend.modular.reach.ReachCache where
   tables : ron.hashmap2.HashMap2 frontend.modular.reach.PartKey
@@ -2915,7 +2915,7 @@ structure frontend.olean.reads.MemoRead where
   st : frontend.olean.sparse.SM
 
 /-- [con_ron_core::frontend::modular::reach::ProofStatus]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 961:0-965:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 962:0-966:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.modular.reach.ProofStatus where
@@ -2924,7 +2924,7 @@ inductive frontend.modular.reach.ProofStatus where
 | Infer : frontend.modular.reach.ProofStatus
 
 /-- [con_ron_core::frontend::modular::reach::ReachEnv]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 487:0-490:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 488:0-491:1
     Visibility: public -/
 structure frontend.modular.reach.ReachEnv where
   module : arena.handle.NIdx

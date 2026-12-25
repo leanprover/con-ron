@@ -129682,7 +129682,7 @@ def driver.modular.graph_names
     kernel.name.Name) 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::infer_one::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2226:52-2226:395 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2227:52-2227:395 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.infer_one.M_3 : Array Std.U32 68#usize :=
   Array.make 68#usize [
@@ -129698,7 +129698,7 @@ def frontend.modular.reach.infer_one.M_3 : Array Std.U32 68#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::infer_one::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2224:48-2224:144 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2225:48-2225:144 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.infer_one.M_2 : Array Std.U32 16#usize :=
   Array.make 16#usize [
@@ -129707,7 +129707,7 @@ def frontend.modular.reach.infer_one.M_2 : Array Std.U32 16#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::infer_one::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2218:55-2218:312 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2219:55-2219:312 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.infer_one.M_1 : Array Std.U32 50#usize :=
   Array.make 50#usize [
@@ -129721,7 +129721,7 @@ def frontend.modular.reach.infer_one.M_1 : Array Std.U32 50#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::infer_one::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2217:28-2217:131 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2218:28-2218:131 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.infer_one.M : Array Std.U32 17#usize :=
   Array.make 17#usize [
@@ -129731,7 +129731,7 @@ def frontend.modular.reach.infer_one.M : Array Std.U32 17#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::cps_dup]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2197:4-2200:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2198:4-2201:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.cps_dup_loop
@@ -129750,7 +129750,7 @@ def frontend.modular.reach.cps_dup_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::cps_dup]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2194:0-2202:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2195:0-2203:1
     Visibility: public -/
 def frontend.modular.reach.cps_dup
   (a : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -129759,7 +129759,7 @@ def frontend.modular.reach.cps_dup
   frontend.modular.reach.cps_dup_loop a out 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::type_is_prop_c]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2143:0-2154:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2144:0-2155:1
     Visibility: public -/
 def frontend.modular.reach.type_is_prop_c
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -129785,7 +129785,7 @@ def frontend.modular.reach.type_is_prop_c
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::frontend::modular::reach::expr_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 171:0-181:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 172:0-182:1
     Visibility: public -/
 def frontend.modular.reach.expr_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -129813,7 +129813,7 @@ def frontend.modular.reach.expr_ok
   | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::frontend::modular::reach::infer_one]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2207:0-2229:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2208:0-2230:1
     Visibility: public -/
 def frontend.modular.reach.infer_one
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -129879,7 +129879,7 @@ def frontend.modular.reach.infer_one
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::frontend::modular::reach::part_pos]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2186:0-2191:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2187:0-2192:1
     Visibility: public -/
 def frontend.modular.reach.part_pos
   (m : ron.hashmap2.HashMap2 arena.handle.NIdx Std.U64) (n : Std.U64)
@@ -129895,7 +129895,7 @@ def frontend.modular.reach.part_pos
   | some j => ok j
 
 /-- [con_ron_core::frontend::modular::reach::first_owner_add]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2176:4-2181:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2177:4-2182:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.first_owner_add_loop
@@ -129930,7 +129930,7 @@ def frontend.modular.reach.first_owner_add_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::first_owner_add]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2174:0-2182:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2175:0-2183:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.first_owner_add
@@ -129941,7 +129941,7 @@ def frontend.modular.reach.first_owner_add
   frontend.modular.reach.first_owner_add_loop m ns j 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::decl_names]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 155:12-158:13
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 156:12-159:13
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.decl_names_loop
@@ -129963,7 +129963,7 @@ def frontend.modular.reach.decl_names_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::decl_names]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 149:0-162:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 150:0-163:1
     Visibility: public -/
 def frontend.modular.reach.decl_names
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -129981,7 +129981,7 @@ def frontend.modular.reach.decl_names
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::frontend::modular::reach::first_owner]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2162:4-2170:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2163:4-2171:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.first_owner_loop
@@ -130009,7 +130009,7 @@ def frontend.modular.reach.first_owner_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::first_owner]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2159:0-2170:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2160:0-2171:1
     Visibility: public -/
 def frontend.modular.reach.first_owner
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -130021,7 +130021,7 @@ def frontend.modular.reach.first_owner
   frontend.modular.reach.first_owner_loop pers st ds m 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::infer_flags]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2250:4-2262:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2261:4-2273:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.infer_flags_loop
@@ -130054,7 +130054,7 @@ def frontend.modular.reach.infer_flags_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::infer_flags]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2237:0-2262:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2248:0-2273:1
     Visibility: public -/
 def frontend.modular.reach.infer_flags
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -130077,6 +130077,15 @@ def frontend.modular.reach.infer_flags
       let n ← lift (UScalar.cast .U64 i1)
       frontend.modular.reach.infer_flags_loop pers st3 pending m n 0#usize
     | core.result.Result.Err e => ok (core.result.Result.Err e, st3)
+
+/-- [con_ron_core::frontend::modular::reach::flags_state]:
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2236:0-2240:1
+    Visibility: public -/
+def frontend.modular.reach.flags_state
+  (pins : arena.pins.Pins) : Result arena.monad.AState := do
+  let st ← arena.checker.worker_state pins
+  let n ← arena.pins.max_nat_size_default
+  ok { st with pins := { st.pins with max_nat_size := n } }
 
 /-- [con_ron_core::driver::worker::jobs_in_order]: loop 0:
     Source: 'crates/con-ron-core/src/driver/worker.rs', lines 282:4-290:1
@@ -130162,14 +130171,15 @@ def driver.worker.module_phase_in
   | core.result.Result.Ok ix =>
     let n ← driver.worker.module_jobs ds w.start
     let (tier, e) ← arena.checker.freeze_tier st1.store ix
-    let fws ← arena.checker.worker_state st1.pins
+    let fws ← frontend.modular.reach.flags_state st1.pins
     let (r1, _) ←
       frontend.modular.reach.infer_flags tier fws w.reach.ctx w.reach.pending
     match r1 with
     | core.result.Result.Ok _ =>
+      let ws ← arena.checker.worker_state st1.pins
       let cache ← frontend.olean.records.value_cache_dup w.cache
       let (r2, _, _) ←
-        driver.worker.jobs_in_order frontendchecker_ioCheckerFsInst fs tier fws
+        driver.worker.jobs_in_order frontendchecker_ioCheckerFsInst fs tier ws
           cache mode ipins ds w.pins w.values sp w.start 0#usize n
       let (ix1, e1) ← arena.checker.thaw_tier e tier
       match r2 with
@@ -135428,7 +135438,7 @@ def frontend.modular.worker.copy_recs
   else frontend.modular.worker.recs_loaded pers st ix ds true
 
 /-- [con_ron_core::frontend::modular::reach::owner_add]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2272:4-2275:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2283:4-2286:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.owner_add_loop
@@ -135453,7 +135463,7 @@ def frontend.modular.reach.owner_add_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::owner_add]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2270:0-2276:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2281:0-2287:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.owner_add
@@ -135464,7 +135474,7 @@ def frontend.modular.reach.owner_add
   frontend.modular.reach.owner_add_loop m ns j 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::owner_map]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2284:4-2292:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2295:4-2303:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.owner_map_loop
@@ -135492,7 +135502,7 @@ def frontend.modular.reach.owner_map_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::owner_map]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2281:0-2292:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2292:0-2303:1
     Visibility: public -/
 def frontend.modular.reach.owner_map
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -136170,7 +136180,7 @@ def frontend.modular.worker.push_unpinned
   frontend.modular.worker.push_unpinned_loop out ix fp xs 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::record_reads_tables]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 116:4-124:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 117:4-125:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.record_reads_tables_loop
@@ -136196,7 +136206,7 @@ def frontend.modular.reach.record_reads_tables_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::record_reads_tables]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 113:0-124:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 114:0-125:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.record_reads_tables
@@ -136208,7 +136218,7 @@ def frontend.modular.reach.record_reads_tables
   frontend.modular.reach.record_reads_tables_loop pers st ts x 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::record_reads_consts]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 101:4-109:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 102:4-110:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.record_reads_consts_loop
@@ -136234,7 +136244,7 @@ def frontend.modular.reach.record_reads_consts_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::record_reads_consts]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 98:0-109:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 99:0-110:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.record_reads_consts
@@ -136246,7 +136256,7 @@ def frontend.modular.reach.record_reads_consts
   frontend.modular.reach.record_reads_consts_loop pers st cs x 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::record_reads]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 129:0-145:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 130:0-146:1
     Visibility: public -/
 def frontend.modular.reach.record_reads
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -136663,7 +136673,7 @@ def frontend.modular.worker.ctx_names_nodup
   frontend.modular.worker.ctx_names_nodup_loop pers st ctx s 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2507:65-2507:202 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2518:65-2518:202 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reach.M : Array Std.U32 24#usize :=
   Array.make 24#usize [
@@ -136673,7 +136683,7 @@ def frontend.modular.reach.reach.M : Array Std.U32 24#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::in_read_order]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2483:4-2490:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2494:4-2501:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.in_read_order_loop
@@ -136716,7 +136726,7 @@ def frontend.modular.reach.in_read_order_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::in_read_order]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2479:0-2492:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2490:0-2503:1
     Visibility: public -/
 def frontend.modular.reach.in_read_order
   (l : frontend.modular.reach.ReachLog) (o : alloc.vec.Vec Std.U64) :
@@ -136730,7 +136740,7 @@ def frontend.modular.reach.in_read_order
   frontend.modular.reach.in_read_order_loop l o ctx homes 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::first_unloaded]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2468:4-2475:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2479:4-2486:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.first_unloaded_loop
@@ -136757,7 +136767,7 @@ def frontend.modular.reach.first_unloaded_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::first_unloaded]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2466:0-2475:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2477:0-2486:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.first_unloaded
@@ -136768,7 +136778,7 @@ def frontend.modular.reach.first_unloaded
   frontend.modular.reach.first_unloaded_loop wr rs 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach_roots]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2448:4-2453:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2459:4-2464:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.reach_roots_loop0
@@ -136800,7 +136810,7 @@ def frontend.modular.reach.reach_roots_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::reach_roots]: loop 1:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2455:4-2460:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2466:4-2471:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.reach_roots_loop1
@@ -136832,7 +136842,7 @@ def frontend.modular.reach.reach_roots_loop1
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::reach_roots]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2445:0-2462:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2456:0-2473:1
     Visibility: public -/
 def frontend.modular.reach.reach_roots
   (own : ron.hashmap2.HashMap2 arena.handle.NIdx Bool)
@@ -136848,7 +136858,7 @@ def frontend.modular.reach.reach_roots
   frontend.modular.reach.reach_roots_loop1 own extra out1 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::sort_visit_one::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2339:60-2339:233 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2350:60-2350:233 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.sort_visit_one.M_1 : Array Std.U32 32#usize :=
   Array.make 32#usize [
@@ -136859,7 +136869,7 @@ def frontend.modular.reach.sort_visit_one.M_1 : Array Std.U32 32#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::sort_visit_one::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2338:32-2338:161 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2349:32-2349:161 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.sort_visit_one.M : Array Std.U32 23#usize :=
   Array.make 23#usize [
@@ -136869,13 +136879,13 @@ def frontend.modular.reach.sort_visit_one.M : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::sort_cycle::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2329:79-2329:104 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2340:79-2340:104 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.sort_cycle.M_3 : Array Std.U32 1#usize :=
   Array.make 1#usize [ 41#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::sort_cycle::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2328:33-2328:176 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2339:33-2339:176 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.sort_cycle.M_2 : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -136886,13 +136896,13 @@ def frontend.modular.reach.sort_cycle.M_2 : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::sort_cycle::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2327:181-2327:224 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2338:181-2338:224 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.sort_cycle.M_1 : Array Std.U32 5#usize :=
   Array.make 5#usize [ 32#u32, 97#u32, 110#u32, 100#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::sort_cycle::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2327:25-2327:142 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2338:25-2338:142 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.sort_cycle.M : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -136902,7 +136912,7 @@ def frontend.modular.reach.sort_cycle.M : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::sort_cycle]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2310:0-2330:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2321:0-2341:1
     Visibility: public -/
 def frontend.modular.reach.sort_cycle
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137010,7 +137020,7 @@ def frontend.modular.reach.sort_cycle
       ok (e, st)
 
 /-- [con_ron_core::frontend::modular::reach::sort_out_of_steps::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2305:27-2305:196 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2316:27-2316:196 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.sort_out_of_steps.M : Array Std.U32 31#usize :=
   Array.make 31#usize [
@@ -137021,7 +137031,7 @@ def frontend.modular.reach.sort_out_of_steps.M : Array Std.U32 31#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::sort_out_of_steps]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2304:0-2306:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2315:0-2317:1
     Visibility: public -/
 def frontend.modular.reach.sort_out_of_steps
   : Result kernel.core_types.CheckError := do
@@ -137032,7 +137042,7 @@ def frontend.modular.reach.sort_out_of_steps
 mutual
 
 /-- [con_ron_core::frontend::modular::reach::sort_visit_one]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2335:0-2357:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2346:0-2368:1
     Visibility: public -/
 def frontend.modular.reach.sort_visit_one
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137114,7 +137124,7 @@ def frontend.modular.reach.sort_visit_one
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::sort_visit]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2369:4-2379:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2380:4-2390:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.sort_visit_loop
@@ -137153,7 +137163,7 @@ def frontend.modular.reach.sort_visit_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::sort_visit]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2364:0-2379:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2375:0-2390:1
     Visibility: public -/
 def frontend.modular.reach.sort_visit
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137178,7 +137188,7 @@ partial_fixpoint
 end
 
 /-- [con_ron_core::frontend::modular::reach::sort_from_one]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2383:0-2394:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2394:0-2405:1
     Visibility: public -/
 def frontend.modular.reach.sort_from_one
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137218,7 +137228,7 @@ def frontend.modular.reach.sort_from_one
       ok (r, st1, ss1)
 
 /-- [con_ron_core::frontend::modular::reach::sort_from]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2400:4-2408:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2411:4-2419:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.sort_from_loop
@@ -137245,7 +137255,7 @@ def frontend.modular.reach.sort_from_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::sort_from]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2398:0-2408:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2409:0-2419:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.sort_from
@@ -137260,7 +137270,7 @@ def frontend.modular.reach.sort_from
   frontend.modular.reach.sort_from_loop pers st ds rds owner fuel ss 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::read_order]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2414:0-2424:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2425:0-2435:1
     Visibility: public -/
 def frontend.modular.reach.read_order
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137285,7 +137295,7 @@ def frontend.modular.reach.read_order
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::frontend::modular::reach::validate_bad::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2135:48-2135:730 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2136:48-2136:730 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.validate_bad.M_3 : Array Std.U32 142#usize :=
   Array.make 142#usize [
@@ -137310,7 +137320,7 @@ def frontend.modular.reach.validate_bad.M_3 : Array Std.U32 142#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::validate_bad::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2133:36-2133:110 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2134:36-2134:110 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.validate_bad.M_2 : Array Std.U32 11#usize :=
   Array.make 11#usize [
@@ -137319,7 +137329,7 @@ def frontend.modular.reach.validate_bad.M_2 : Array Std.U32 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::validate_bad::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2132:32-2132:106 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2133:32-2133:106 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.validate_bad.M_1 : Array Std.U32 11#usize :=
   Array.make 11#usize [
@@ -137328,7 +137338,7 @@ def frontend.modular.reach.validate_bad.M_1 : Array Std.U32 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::validate_bad::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2127:38-2127:231 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2128:38-2128:231 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.validate_bad.M : Array Std.U32 36#usize :=
   Array.make 36#usize [
@@ -137340,7 +137350,7 @@ def frontend.modular.reach.validate_bad.M : Array Std.U32 36#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::validate_bad]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2125:0-2138:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2126:0-2139:1
     Visibility: public -/
 def frontend.modular.reach.validate_bad
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137378,7 +137388,7 @@ def frontend.modular.reach.validate_bad
     | core.result.Result.Err e => ok (e, st1)
 
 /-- [con_ron_core::frontend::modular::reach::exprs_ok]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 205:4-214:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 206:4-215:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.exprs_ok_loop
@@ -137407,7 +137417,7 @@ def frontend.modular.reach.exprs_ok_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::exprs_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 203:0-214:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 204:0-215:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.exprs_ok
@@ -137420,7 +137430,7 @@ def frontend.modular.reach.exprs_ok
   frontend.modular.reach.exprs_ok_loop pers st lps k es 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::table_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 336:0-344:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 337:0-345:1
     Visibility: public -/
 def frontend.modular.reach.table_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137440,7 +137450,7 @@ def frontend.modular.reach.table_ok
       frontend.modular.reach.exprs_ok pers st t.level_params k t.bodies
 
 /-- [con_ron_core::frontend::modular::reach::tables_ok]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 370:4-379:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 371:4-380:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.tables_ok_loop
@@ -137468,7 +137478,7 @@ def frontend.modular.reach.tables_ok_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::tables_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 368:0-379:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 369:0-380:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.tables_ok
@@ -137480,7 +137490,7 @@ def frontend.modular.reach.tables_ok
   frontend.modular.reach.tables_ok_loop pers st ts 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::ctor_head_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 288:0-305:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 289:0-306:1
     Visibility: public -/
 def frontend.modular.reach.ctor_head_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137509,7 +137519,7 @@ def frontend.modular.reach.ctor_head_ok
   | core.result.Result.Err e => ok (core.result.Result.Err e, st)
 
 /-- [con_ron_core::frontend::modular::reach::levels_defined]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 187:4-199:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 188:4-200:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.levels_defined_loop
@@ -137539,7 +137549,7 @@ def frontend.modular.reach.levels_defined_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::levels_defined]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 185:0-199:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 186:0-200:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.levels_defined
@@ -137552,7 +137562,7 @@ def frontend.modular.reach.levels_defined
   frontend.modular.reach.levels_defined_loop pers st ps lvls 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::nested_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 221:0-245:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 222:0-246:1
     Visibility: public -/
 def frontend.modular.reach.nested_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137591,7 +137601,7 @@ def frontend.modular.reach.nested_ok
   | arena.env.IRecRuleFire.Levels _ => ok (core.result.Result.Ok true, st)
 
 /-- [con_ron_core::frontend::modular::reach::rule_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 250:0-269:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 251:0-270:1
     Visibility: public -/
 def frontend.modular.reach.rule_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137624,7 +137634,7 @@ def frontend.modular.reach.rule_ok
   | core.result.Result.Err _ => ok (r1, st1)
 
 /-- [con_ron_core::frontend::modular::reach::rules_ok]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 275:4-284:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 276:4-285:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.rules_ok_loop
@@ -137654,7 +137664,7 @@ def frontend.modular.reach.rules_ok_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::rules_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 273:0-284:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 274:0-285:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.rules_ok
@@ -137667,7 +137677,7 @@ def frontend.modular.reach.rules_ok
   frontend.modular.reach.rules_ok_loop pers st lps ty m_i r_p rules 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::const_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 310:0-331:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 311:0-332:1
     Visibility: public -/
 def frontend.modular.reach.const_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137713,7 +137723,7 @@ def frontend.modular.reach.const_ok
     | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::frontend::modular::reach::consts_ok]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 350:4-364:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 351:4-365:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.consts_ok_loop
@@ -137748,7 +137758,7 @@ def frontend.modular.reach.consts_ok_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::consts_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 348:0-364:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 349:0-365:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.consts_ok
@@ -137760,7 +137770,7 @@ def frontend.modular.reach.consts_ok
   frontend.modular.reach.consts_ok_loop pers st cs 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::record_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 384:0-396:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 385:0-397:1
     Visibility: public -/
 def frontend.modular.reach.record_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137786,7 +137796,7 @@ def frontend.modular.reach.record_ok
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::frontend::modular::reach::validate_ctx]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2112:4-2121:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2113:4-2122:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.validate_ctx_loop
@@ -137817,7 +137827,7 @@ def frontend.modular.reach.validate_ctx_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::validate_ctx]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2110:0-2121:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2111:0-2122:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.validate_ctx
@@ -137830,7 +137840,7 @@ def frontend.modular.reach.validate_ctx
   frontend.modular.reach.validate_ctx_loop pers st ds hs 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach_out_of_steps::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2074:27-2074:171 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2075:27-2075:171 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reach_out_of_steps.M : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -137841,7 +137851,7 @@ def frontend.modular.reach.reach_out_of_steps.M : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::reach_out_of_steps]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2073:0-2075:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2074:0-2076:1
     Visibility: public -/
 def frontend.modular.reach.reach_out_of_steps
   : Result kernel.core_types.CheckError := do
@@ -137850,13 +137860,13 @@ def frontend.modular.reach.reach_out_of_steps
   kernel.core_types.internal v
 
 /-- [con_ron_core::frontend::modular::reach::reach_read::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2053:55-2053:80 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2054:55-2054:80 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reach_read.M_2 : Array Std.U32 1#usize :=
   Array.make 1#usize [ 41#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::reach_read::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2051:32-2051:118 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2052:32-2052:118 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reach_read.M_1 : Array Std.U32 14#usize :=
   Array.make 14#usize [
@@ -137865,7 +137875,7 @@ def frontend.modular.reach.reach_read.M_1 : Array Std.U32 14#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::reach_read::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2050:28-2050:219 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2051:28-2051:219 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reach_read.M : Array Std.U32 36#usize :=
   Array.make 36#usize [
@@ -137877,7 +137887,7 @@ def frontend.modular.reach.reach_read.M : Array Std.U32 36#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::any_stored]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2009:4-2016:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2010:4-2017:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.any_stored_loop
@@ -137904,7 +137914,7 @@ def frontend.modular.reach.any_stored_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::any_stored]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2007:0-2016:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2008:0-2017:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.any_stored
@@ -137915,13 +137925,13 @@ def frontend.modular.reach.any_stored
   frontend.modular.reach.any_stored_loop stored ns 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::in_record::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1998:36-1998:65 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1999:36-1999:65 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.in_record.M_2 : Array Std.U32 2#usize :=
   Array.make 2#usize [ 58#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::in_record::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1996:36-1996:113 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1997:36-1997:113 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.in_record.M_1 : Array Std.U32 12#usize :=
   Array.make 12#usize [
@@ -137930,7 +137940,7 @@ def frontend.modular.reach.in_record.M_1 : Array Std.U32 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::in_record::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1995:32-1995:120 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1996:32-1996:120 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.in_record.M : Array Std.U32 14#usize :=
   Array.make 14#usize [
@@ -137939,7 +137949,7 @@ def frontend.modular.reach.in_record.M : Array Std.U32 14#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::in_record]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1992:0-2003:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1993:0-2004:1
     Visibility: public -/
 def frontend.modular.reach.in_record
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -137968,7 +137978,7 @@ def frontend.modular.reach.in_record
   | kernel.core_types.CheckError.Native _ => ok e
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#10]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1955:230-1955:298 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1956:230-1956:298 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_10 : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -137977,7 +137987,7 @@ def frontend.modular.reach.missing_error.M_10 : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#9]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1955:61-1955:190 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1956:61-1956:190 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_9 : Array Std.U32 23#usize :=
   Array.make 23#usize [
@@ -137987,7 +137997,7 @@ def frontend.modular.reach.missing_error.M_9 : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#8]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1948:302-1948:418 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1949:302-1949:418 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_8 : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -137997,13 +138007,13 @@ def frontend.modular.reach.missing_error.M_8 : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#7]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1948:212-1948:261 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1949:212-1949:261 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_7 : Array Std.U32 6#usize :=
   Array.make 6#usize [ 32#u32, 102#u32, 114#u32, 111#u32, 109#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#6]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1948:60-1948:172 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1949:60-1949:172 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_6 : Array Std.U32 19#usize :=
   Array.make 19#usize [
@@ -138013,7 +138023,7 @@ def frontend.modular.reach.missing_error.M_6 : Array Std.U32 19#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#5]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1946:66-1946:267 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1947:66-1947:267 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_5 : Array Std.U32 38#usize :=
   Array.make 38#usize [
@@ -138025,7 +138035,7 @@ def frontend.modular.reach.missing_error.M_5 : Array Std.U32 38#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#4]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1945:209-1945:286 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1946:209-1946:286 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_4 : Array Std.U32 12#usize :=
   Array.make 12#usize [
@@ -138034,7 +138044,7 @@ def frontend.modular.reach.missing_error.M_4 : Array Std.U32 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1945:37-1945:169 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1946:37-1946:169 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_3 : Array Std.U32 23#usize :=
   Array.make 23#usize [
@@ -138044,7 +138054,7 @@ def frontend.modular.reach.missing_error.M_3 : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1941:306-1941:422 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1942:306-1942:422 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_2 : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -138054,13 +138064,13 @@ def frontend.modular.reach.missing_error.M_2 : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1941:216-1941:265 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1942:216-1942:265 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M_1 : Array Std.U32 6#usize :=
   Array.make 6#usize [ 32#u32, 102#u32, 114#u32, 111#u32, 109#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1941:60-1941:176 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1942:60-1942:176 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.missing_error.M : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -138070,7 +138080,7 @@ def frontend.modular.reach.missing_error.M : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::missing_error]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1938:0-1963:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1939:0-1964:1
     Visibility: public -/
 def frontend.modular.reach.missing_error
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -138140,7 +138150,7 @@ def frontend.modular.reach.missing_error
   | arena.env.IDeclaration.QuotDecl _ _ => ok (plain, st)
 
 /-- [con_ron_core::frontend::modular::reach::set_add_all]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1912:4-1915:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1913:4-1916:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.set_add_all_loop
@@ -138165,7 +138175,7 @@ def frontend.modular.reach.set_add_all_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::set_add_all]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1910:0-1916:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1911:0-1917:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.set_add_all
@@ -138176,7 +138186,7 @@ def frontend.modular.reach.set_add_all
   frontend.modular.reach.set_add_all_loop s ns 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::stack_push]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1872:0-1879:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1873:0-1880:1
     Visibility: public -/
 def frontend.modular.reach.stack_push
   (stack : alloc.vec.Vec arena.handle.NIdx) (sp : Std.Usize)
@@ -138201,7 +138211,7 @@ def frontend.modular.reach.stack_push
   ok (i1, stack1)
 
 /-- [con_ron_core::frontend::modular::reach::push_names]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1886:4-1892:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1887:4-1893:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.push_names_loop
@@ -138239,7 +138249,7 @@ def frontend.modular.reach.push_names_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::push_names]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1883:0-1894:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1884:0-1895:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.push_names
@@ -138252,7 +138262,7 @@ def frontend.modular.reach.push_names
   frontend.modular.reach.push_names_loop seen stack ys sp 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach_log_add]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1920:0-1926:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1921:0-1927:1
     Visibility: public -/
 def frontend.modular.reach.reach_log_add
   (l : frontend.modular.reach.ReachLog) (d : arena.env.IDeclaration)
@@ -138351,7 +138361,7 @@ def frontend.olean.present.record_of_entry
                                 ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M#7]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1824:56-1824:225 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1825:56-1825:225 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M_7 : Array Std.U32 32#usize :=
   Array.make 32#usize [
@@ -138362,7 +138372,7 @@ def frontend.modular.reach.read_record.M_7 : Array Std.U32 32#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M#6]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1822:40-1822:132 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1823:40-1823:132 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M_6 : Array Std.U32 15#usize :=
   Array.make 15#usize [
@@ -138371,7 +138381,7 @@ def frontend.modular.reach.read_record.M_6 : Array Std.U32 15#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M#5]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1821:36-1821:91 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1822:36-1822:91 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M_5 : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -138379,7 +138389,7 @@ def frontend.modular.reach.read_record.M_5 : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M#4]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1810:55-1810:207 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1811:55-1811:207 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M_4 : Array Std.U32 28#usize :=
   Array.make 28#usize [
@@ -138390,13 +138400,13 @@ def frontend.modular.reach.read_record.M_4 : Array Std.U32 28#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1808:32-1808:71 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1809:32-1809:71 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M_3 : Array Std.U32 4#usize :=
   Array.make 4#usize [ 32#u32, 111#u32, 102#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1807:28-1807:157 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1808:28-1808:157 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M_2 : Array Std.U32 23#usize :=
   Array.make 23#usize [
@@ -138406,7 +138416,7 @@ def frontend.modular.reach.read_record.M_2 : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1801:60-1801:190 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1802:60-1802:190 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M_1 : Array Std.U32 23#usize :=
   Array.make 23#usize [
@@ -138416,7 +138426,7 @@ def frontend.modular.reach.read_record.M_1 : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::read_record::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1800:32-1800:134 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1801:32-1801:134 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.read_record.M : Array Std.U32 17#usize :=
   Array.make 17#usize [
@@ -138426,7 +138436,7 @@ def frontend.modular.reach.read_record.M : Array Std.U32 17#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::name_position_dup]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 471:0-473:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 472:0-474:1
     Visibility: public -/
 def frontend.modular.reach.name_position_dup
   (q : frontend.olean.reads.NamePosition) :
@@ -138436,7 +138446,7 @@ def frontend.modular.reach.name_position_dup
   ok { q with «name» := n }
 
 /-- [con_ron_core::frontend::modular::reach::level_dup]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 421:0-427:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 422:0-428:1
     Visibility: public -/
 def frontend.modular.reach.level_dup
   (l : frontend.olean.view.OLeanLevel) :
@@ -138451,7 +138461,7 @@ def frontend.modular.reach.level_dup
     ok frontend.olean.view.OLeanLevel.Private
 
 /-- [con_ron_core::frontend::modular::reach::{impl con_ron_core::ron::hashmap::Dup for con_ron_core::frontend::modular::reach::PartKey}::dup2]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 451:4-453:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 452:4-454:5
     Visibility: public -/
 def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapDup.dup2
   (self : frontend.modular.reach.PartKey) :
@@ -138462,7 +138472,7 @@ def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapDup.dup2
   ok { module := n, level := ol }
 
 /-- [con_ron_core::frontend::modular::reach::spot_dup]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 477:0-479:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 478:0-480:1
     Visibility: public -/
 def frontend.modular.reach.spot_dup
   (s : frontend.modular.reach.Spot) : Result frontend.modular.reach.Spot := do
@@ -138472,7 +138482,7 @@ def frontend.modular.reach.spot_dup
   ok { part := pk, pos := np }
 
 /-- [con_ron_core::frontend::modular::reach::located_at]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1316:0-1321:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1317:0-1322:1
     Visibility: public -/
 def frontend.modular.reach.located_at
   (c : frontend.modular.reach.ReachCache) (y : arena.handle.NIdx) :
@@ -138488,7 +138498,7 @@ def frontend.modular.reach.located_at
               ok (some s1)
 
 /-- [con_ron_core::frontend::modular::reach::importer_spot]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 941:0-952:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 942:0-953:1
     Visibility: public -/
 def frontend.modular.reach.importer_spot
   (pk : frontend.olean.spec.OleanPins) (wr : frontend.olean.index.WorkerReads)
@@ -138513,7 +138523,7 @@ def frontend.modular.reach.importer_spot
         { part := { module := n, level := ol }, pos := np }))
 
 /-- [con_ron_core::frontend::modular::reach::record_spot]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1784:0-1792:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1785:0-1793:1
     Visibility: public -/
 def frontend.modular.reach.record_spot
   (pk : frontend.olean.spec.OleanPins) (wr : frontend.olean.index.WorkerReads)
@@ -138531,7 +138541,7 @@ def frontend.modular.reach.record_spot
               ok (some (s, false))
 
 /-- [con_ron_core::frontend::modular::reach::stmt_record::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1775:56-1775:389 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1776:56-1776:389 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stmt_record.M_2 : Array Std.U32 67#usize :=
   Array.make 67#usize [
@@ -138546,7 +138556,7 @@ def frontend.modular.reach.stmt_record.M_2 : Array Std.U32 67#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stmt_record::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1773:40-1773:108 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1774:40-1774:108 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stmt_record.M_1 : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -138555,7 +138565,7 @@ def frontend.modular.reach.stmt_record.M_1 : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stmt_record::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1772:36-1772:91 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1773:36-1773:91 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stmt_record.M : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -138563,7 +138573,7 @@ def frontend.modular.reach.stmt_record.M : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::axiom_of]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1749:0-1751:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1750:0-1752:1
     Visibility: public -/
 def frontend.modular.reach.axiom_of
   (cv : frontend.olean.spec.StmtRec) : Result arena.env.IDeclaration := do
@@ -138571,7 +138581,7 @@ def frontend.modular.reach.axiom_of
     { «name» := cv.name, level_params := cv.level_params, ty := cv.ty })
 
 /-- [con_ron_core::frontend::modular::reach::priv_spot::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 841:52-841:201 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 842:52-842:201 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.priv_spot.M_2 : Array Std.U32 27#usize :=
   Array.make 27#usize [
@@ -138582,7 +138592,7 @@ def frontend.modular.reach.priv_spot.M_2 : Array Std.U32 27#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::priv_spot::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 839:36-839:181 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 840:36-840:181 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.priv_spot.M_1 : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -138593,7 +138603,7 @@ def frontend.modular.reach.priv_spot.M_1 : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::priv_spot::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 838:32-838:87 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 839:32-839:87 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.priv_spot.M : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -138601,7 +138611,7 @@ def frontend.modular.reach.priv_spot.M : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::cache_lost::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 606:27-606:181 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 607:27-607:181 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.cache_lost.M : Array Std.U32 29#usize :=
   Array.make 29#usize [
@@ -138612,7 +138622,7 @@ def frontend.modular.reach.cache_lost.M : Array Std.U32 29#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::cache_lost]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 605:0-607:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 606:0-608:1
     Visibility: public -/
 def frontend.modular.reach.cache_lost
   : Result kernel.core_types.CheckError := do
@@ -138621,7 +138631,7 @@ def frontend.modular.reach.cache_lost
   kernel.core_types.internal v
 
 /-- [con_ron_core::frontend::modular::reach::level_index]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 411:0-417:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 412:0-418:1
     Visibility: public -/
 def frontend.modular.reach.level_index
   (l : frontend.olean.view.OLeanLevel) : Result Std.U64 := do
@@ -138631,7 +138641,7 @@ def frontend.modular.reach.level_index
   | frontend.olean.view.OLeanLevel.Private => ok 2#u64
 
 /-- [con_ron_core::frontend::modular::reach::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::frontend::modular::reach::PartKey}::eq2]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 442:4-444:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 443:4-445:5
     Visibility: public -/
 def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapEq2.eq2
   (self : frontend.modular.reach.PartKey)
@@ -138649,7 +138659,7 @@ def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapEq2.eq2
   else ok false
 
 /-- Trait implementation: [con_ron_core::frontend::modular::reach::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::frontend::modular::reach::PartKey}]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 440:0-445:1 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 441:0-446:1 -/
 @[reducible]
 def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapEq2 :
   ron.hashmap.Eq2 frontend.modular.reach.PartKey := {
@@ -138657,7 +138667,7 @@ def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapEq2 :
 }
 
 /-- [con_ron_core::frontend::modular::reach::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::frontend::modular::reach::PartKey}::hash64]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 433:4-435:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 434:4-436:5
     Visibility: public -/
 def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapHashable.hash64
   (self : frontend.modular.reach.PartKey) : Result Std.U64 := do
@@ -138668,7 +138678,7 @@ def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapHashable.hash64
   kernel.name.mix_hash i i2
 
 /-- Trait implementation: [con_ron_core::frontend::modular::reach::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::frontend::modular::reach::PartKey}]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 431:0-436:1 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 432:0-437:1 -/
 @[reducible]
 def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapHashable :
   ron.hashmap.Hashable frontend.modular.reach.PartKey := {
@@ -138677,7 +138687,7 @@ def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapHashable :
 }
 
 /-- [con_ron_core::frontend::modular::reach::look_at]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 660:0-668:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 661:0-669:1
     Visibility: public -/
 def frontend.modular.reach.look_at
   (c : frontend.modular.reach.ReachCache) (k : frontend.modular.reach.PartKey)
@@ -138706,7 +138716,7 @@ def frontend.modular.reach.look_at
       ok (core.result.Result.Ok (some np))
 
 /-- [con_ron_core::frontend::modular::reach::look_build]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 633:4-636:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 634:4-637:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.look_build_loop
@@ -138734,7 +138744,7 @@ def frontend.modular.reach.look_build_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::look_build]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 630:0-638:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 631:0-639:1
     Visibility: public -/
 def frontend.modular.reach.look_build
   (t : frontend.olean.reads.NamePositions) :
@@ -138748,7 +138758,7 @@ def frontend.modular.reach.look_build
   frontend.modular.reach.look_build_loop t.consts l 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::index_table]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 576:0-592:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 577:0-593:1
     Visibility: public -/
 def frontend.modular.reach.index_table
   (wr : frontend.olean.index.WorkerReads) (k : frontend.modular.reach.PartKey)
@@ -138780,7 +138790,7 @@ def frontend.modular.reach.index_table
     else ok none
 
 /-- [con_ron_core::frontend::modular::reach::table_of]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 612:0-626:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 613:0-627:1
     Visibility: public -/
 def frontend.modular.reach.table_of
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -138823,7 +138833,7 @@ def frontend.modular.reach.table_of
         ok (core.result.Result.Err e1, { st with store := e }, c)
 
 /-- [con_ron_core::frontend::modular::reach::table_get]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 596:0-601:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 597:0-602:1
     Visibility: public -/
 def frontend.modular.reach.table_get
   (wr : frontend.olean.index.WorkerReads)
@@ -138841,7 +138851,7 @@ def frontend.modular.reach.table_get
   | some _ => ok o
 
 /-- [con_ron_core::frontend::modular::reach::look_of]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 642:0-656:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 643:0-657:1
     Visibility: public -/
 def frontend.modular.reach.look_of
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -138884,7 +138894,7 @@ def frontend.modular.reach.look_of
     | core.result.Result.Err _ => ok (r, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::priv_key]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 458:0-460:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 459:0-461:1
     Visibility: public -/
 def frontend.modular.reach.priv_key
   (m : arena.handle.NIdx) : Result frontend.modular.reach.PartKey := do
@@ -138892,7 +138902,7 @@ def frontend.modular.reach.priv_key
   ok { module := n, level := frontend.olean.view.OLeanLevel.Private }
 
 /-- [con_ron_core::frontend::modular::reach::priv_spot]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 825:0-844:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 826:0-845:1
     Visibility: public -/
 def frontend.modular.reach.priv_spot
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -138940,7 +138950,7 @@ def frontend.modular.reach.priv_spot
     | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::stmt_record]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1757:0-1779:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1758:0-1780:1
     Visibility: public -/
 def frontend.modular.reach.stmt_record
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -139000,7 +139010,7 @@ def frontend.modular.reach.stmt_record
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c)
 
 /-- [con_ron_core::frontend::modular::reach::group_of_kind]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1732:0-1745:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1733:0-1746:1
     Visibility: public -/
 def frontend.modular.reach.group_of_kind
   (x : arena.handle.NIdx)
@@ -139314,7 +139324,7 @@ def frontend.olean.group.group_record
     | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::modular::reach::group_at::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1685:59-1685:199 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1686:59-1686:199 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.group_at.M_2 : Array Std.U32 25#usize :=
   Array.make 25#usize [
@@ -139325,13 +139335,13 @@ def frontend.modular.reach.group_at.M_2 : Array Std.U32 25#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::group_at::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1683:36-1683:65 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1684:36-1684:65 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.group_at.M_1 : Array Std.U32 2#usize :=
   Array.make 2#usize [ 58#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::group_at::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1682:32-1682:87 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1683:32-1683:87 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.group_at.M : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -139339,7 +139349,7 @@ def frontend.modular.reach.group_at.M : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::group_rec_locs]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1574:12-1577:13
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1575:12-1578:13
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.group_rec_locs_loop
@@ -139358,7 +139368,7 @@ def frontend.modular.reach.group_rec_locs_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::group_rec_locs]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1565:0-1581:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1566:0-1582:1
     Visibility: public -/
 def frontend.modular.reach.group_rec_locs
   (rb : ron.hashmap2.HashMap2 arena.handle.NIdx (alloc.vec.Vec Std.U64))
@@ -139384,7 +139394,7 @@ def frontend.modular.reach.group_rec_locs
       frontend.modular.reach.group_rec_locs_loop xs out 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::rec_locs_at]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1650:0-1655:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1651:0-1656:1
     Visibility: public -/
 def frontend.modular.reach.rec_locs_at
   (c : frontend.modular.reach.ReachCache) (k : frontend.modular.reach.PartKey)
@@ -139406,7 +139416,7 @@ def frontend.modular.reach.rec_locs_at
     ok (core.result.Result.Ok v)
 
 /-- [con_ron_core::frontend::modular::reach::look_loc]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1641:0-1646:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1642:0-1647:1
     Visibility: public -/
 def frontend.modular.reach.look_loc
   (l : ron.hashmap2.HashMap2 arena.handle.NIdx
@@ -139422,7 +139432,7 @@ def frontend.modular.reach.look_loc
   | some q => ok (some q.loc)
 
 /-- [con_ron_core::frontend::modular::reach::look_locs_in]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1629:4-1637:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1630:4-1638:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.look_locs_in_loop
@@ -139448,7 +139458,7 @@ def frontend.modular.reach.look_locs_in_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::look_locs_in]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1626:0-1637:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1627:0-1638:1
     Visibility: public -/
 def frontend.modular.reach.look_locs_in
   (l : ron.hashmap2.HashMap2 arena.handle.NIdx
@@ -139460,7 +139470,7 @@ def frontend.modular.reach.look_locs_in
   frontend.modular.reach.look_locs_in_loop l ns out 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::look_locs]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1617:0-1622:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1618:0-1623:1
     Visibility: public -/
 def frontend.modular.reach.look_locs
   (c : frontend.modular.reach.ReachCache) (k : frontend.modular.reach.PartKey)
@@ -139553,7 +139563,7 @@ def frontend.olean.group.merged_of_list
   ok { ls := ls1, map := map1, order := order1 }
 
 /-- [con_ron_core::frontend::modular::reach::group_keeps]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1586:0-1591:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1587:0-1592:1
     Visibility: public -/
 def frontend.modular.reach.group_keeps
   (e : frontend.olean.spec.CEntryF arena.handle.NIdx arena.handle.EIdx)
@@ -139572,7 +139582,7 @@ def frontend.modular.reach.group_keeps
     frontend.olean.module.nidx_list_eq all2 all
 
 /-- [con_ron_core::frontend::modular::reach::group_merged]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1600:4-1603:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1601:4-1604:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.group_merged_loop0
@@ -139599,7 +139609,7 @@ def frontend.modular.reach.group_merged_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::group_merged]: loop 1:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1605:4-1610:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1606:4-1611:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.group_merged_loop1
@@ -139631,7 +139641,7 @@ def frontend.modular.reach.group_merged_loop1
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::group_merged]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1596:0-1612:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1597:0-1613:1
     Visibility: public -/
 def frontend.modular.reach.group_merged
   (pk : frontend.olean.spec.OleanPins)
@@ -139656,7 +139666,7 @@ def frontend.modular.reach.group_merged
   frontend.olean.group.merged_of_list pk cs3
 
 /-- [con_ron_core::frontend::modular::reach::group_ctor_names]: loop 1:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1551:16-1554:17
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1552:16-1555:17
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.group_ctor_names_loop0_loop0
@@ -139678,7 +139688,7 @@ def frontend.modular.reach.group_ctor_names_loop0_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::group_ctor_names]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1547:4-1559:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1548:4-1560:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.group_ctor_names_loop0
@@ -139724,7 +139734,7 @@ def frontend.modular.reach.group_ctor_names_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::group_ctor_names]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1544:0-1561:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1545:0-1562:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.group_ctor_names
@@ -139736,7 +139746,7 @@ def frontend.modular.reach.group_ctor_names
     arena.handle.NIdx) 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::rec_blocks_add]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1467:0-1481:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1468:0-1482:1
     Visibility: public -/
 def frontend.modular.reach.rec_blocks_add
   (m : ron.hashmap2.HashMap2 arena.handle.NIdx (alloc.vec.Vec Std.U64))
@@ -139776,7 +139786,7 @@ def frontend.modular.reach.rec_blocks_add
     else ok m
 
 /-- [con_ron_core::frontend::modular::reach::rec_blocks_at]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1489:4-1499:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1490:4-1500:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.rec_blocks_at_loop
@@ -139813,7 +139823,7 @@ def frontend.modular.reach.rec_blocks_at_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::rec_blocks_at]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1486:0-1499:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1487:0-1500:1
     Visibility: public -/
 def frontend.modular.reach.rec_blocks_at
   (pk : frontend.olean.spec.OleanPins) (pers : arena.store.PersTier)
@@ -139826,7 +139836,7 @@ def frontend.modular.reach.rec_blocks_at
   frontend.modular.reach.rec_blocks_at_loop pk pers st bs r t m 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::rec_blocks_read]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1503:0-1508:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1504:0-1509:1
     Visibility: public -/
 def frontend.modular.reach.rec_blocks_read
   (pk : frontend.olean.spec.OleanPins) (pers : arena.store.PersTier)
@@ -139846,7 +139856,7 @@ def frontend.modular.reach.rec_blocks_read
     frontend.modular.reach.rec_blocks_at pk pers st s r t
 
 /-- [con_ron_core::frontend::modular::reach::put_part]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 695:0-709:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 696:0-710:1
     Visibility: public -/
 def frontend.modular.reach.put_part
   {T : Type _} (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -139883,7 +139893,7 @@ def frontend.modular.reach.put_part
     | frontend.olean.spec.RdErr.Err e => ok (core.result.Result.Err e, c)
 
 /-- [con_ron_core::frontend::modular::reach::take_part]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 673:0-687:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 674:0-688:1
     Visibility: public -/
 def frontend.modular.reach.take_part
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -139925,7 +139935,7 @@ def frontend.modular.reach.take_part
   | some p => ok (core.result.Result.Ok p, st, { c with parts := hm })
 
 /-- [con_ron_core::frontend::modular::reach::rec_blocks_of]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1513:0-1540:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1514:0-1541:1
     Visibility: public -/
 def frontend.modular.reach.rec_blocks_of
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -140210,7 +140220,7 @@ def frontend.olean.present.entry_with
     | core.result.Result.Err e => ok (core.result.Result.Err e, ar, st)
 
 /-- [con_ron_core::frontend::modular::reach::entries_with]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 749:4-757:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 750:4-758:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.entries_with_loop
@@ -140243,7 +140253,7 @@ def frontend.modular.reach.entries_with_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::entries_with]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 746:0-757:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 747:0-758:1
     Visibility: public -/
 def frontend.modular.reach.entries_with
   (pk : frontend.olean.spec.OleanPins) (pers : arena.store.PersTier)
@@ -140261,7 +140271,7 @@ def frontend.modular.reach.entries_with
   frontend.modular.reach.entries_with_loop pk pers st bs r m ls out 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::part_entries]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 782:0-799:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 783:0-800:1
     Visibility: public -/
 def frontend.modular.reach.part_entries
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -140308,7 +140318,7 @@ def frontend.modular.reach.part_entries
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::part_entry]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 761:0-778:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 762:0-779:1
     Visibility: public -/
 def frontend.modular.reach.part_entry
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -140355,7 +140365,7 @@ def frontend.modular.reach.part_entry
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::load_part]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 715:0-742:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 716:0-743:1
     Visibility: public -/
 def frontend.modular.reach.load_part
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -140440,7 +140450,7 @@ def frontend.modular.reach.load_part
     | core.result.Result.Err e => ok (core.result.Result.Err e, st, c)
 
 /-- [con_ron_core::frontend::modular::reach::group_at]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1711:12-1714:13
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1712:12-1715:13
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.group_at_loop
@@ -140459,7 +140469,7 @@ def frontend.modular.reach.group_at_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::group_at]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1661:0-1726:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1662:0-1727:1
     Visibility: public -/
 def frontend.modular.reach.group_at
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -140761,7 +140771,7 @@ def frontend.olean.present.stmt_with
     | core.result.Result.Err e => ok (core.result.Result.Err e, ar, st)
 
 /-- [con_ron_core::frontend::modular::reach::stmt_at]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 803:0-820:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 804:0-821:1
     Visibility: public -/
 def frontend.modular.reach.stmt_at
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -140809,7 +140819,7 @@ def frontend.modular.reach.stmt_at
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::read_record]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1797:0-1850:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1798:0-1851:1
     Visibility: public -/
 def frontend.modular.reach.read_record
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -140947,7 +140957,7 @@ def frontend.modular.reach.read_record
       | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::capture_one::M#4]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1300:62-1300:214 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1301:62-1301:214 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_one.M_4 : Array Std.U32 27#usize :=
   Array.make 27#usize [
@@ -140958,7 +140968,7 @@ def frontend.modular.reach.capture_one.M_4 : Array Std.U32 27#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_one::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1271:55-1271:118 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1272:55-1272:118 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_one.M_3 : Array Std.U32 9#usize :=
   Array.make 9#usize [
@@ -140967,7 +140977,7 @@ def frontend.modular.reach.capture_one.M_3 : Array Std.U32 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_one::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1269:32-1269:89 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1270:32-1270:89 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_one.M_2 : Array Std.U32 8#usize :=
   Array.make 8#usize [
@@ -140975,7 +140985,7 @@ def frontend.modular.reach.capture_one.M_2 : Array Std.U32 8#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_one::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1267:32-1267:85 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1268:32-1268:85 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_one.M_1 : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -140983,7 +140993,7 @@ def frontend.modular.reach.capture_one.M_1 : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_one::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1266:28-1266:148 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1267:28-1267:148 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_one.M : Array Std.U32 21#usize :=
   Array.make 21#usize [
@@ -140993,7 +141003,7 @@ def frontend.modular.reach.capture_one.M : Array Std.U32 21#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_against::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1256:54-1256:182 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1257:54-1257:182 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_against.M : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -141003,7 +141013,7 @@ def frontend.modular.reach.capture_against.M : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::reads_which::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1247:28-1247:85 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1248:28-1248:85 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reads_which.M_2 : Array Std.U32 8#usize :=
   Array.make 8#usize [
@@ -141011,7 +141021,7 @@ def frontend.modular.reach.reads_which.M_2 : Array Std.U32 8#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::reads_which::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1245:28-1245:81 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1246:28-1246:81 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reads_which.M_1 : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -141019,7 +141029,7 @@ def frontend.modular.reach.reads_which.M_1 : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::reads_which::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1244:24-1244:79 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1245:24-1245:79 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.reads_which.M : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -141027,7 +141037,7 @@ def frontend.modular.reach.reads_which.M : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::reads_which]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1243:0-1249:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1244:0-1250:1
     Visibility: public -/
 def frontend.modular.reach.reads_which
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -141051,7 +141061,7 @@ def frontend.modular.reach.reads_which
   kernel.core_types.invalid v5
 
 /-- [con_ron_core::frontend::modular::reach::agree_check::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1058:55-1058:179 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1059:55-1059:179 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.agree_check.M_2 : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -141061,7 +141071,7 @@ def frontend.modular.reach.agree_check.M_2 : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::agree_check::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1056:32-1056:110 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1057:32-1057:110 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.agree_check.M_1 : Array Std.U32 12#usize :=
   Array.make 12#usize [
@@ -141070,7 +141080,7 @@ def frontend.modular.reach.agree_check.M_1 : Array Std.U32 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::agree_check::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1054:59-1054:145 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1055:59-1055:145 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.agree_check.M : Array Std.U32 14#usize :=
   Array.make 14#usize [
@@ -141079,7 +141089,7 @@ def frontend.modular.reach.agree_check.M : Array Std.U32 14#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::status_is]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1035:0-1041:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1036:0-1042:1
     Visibility: public -/
 def frontend.modular.reach.status_is
   (p : frontend.modular.reach.ProofStatus) (yes : Bool) : Result Bool := do
@@ -141089,7 +141099,7 @@ def frontend.modular.reach.status_is
   | frontend.modular.reach.ProofStatus.Infer => ok false
 
 /-- [con_ron_core::frontend::modular::reach::agree_bad::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1030:40-1030:321 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1031:40-1031:321 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.agree_bad.M_3 : Array Std.U32 55#usize :=
   Array.make 55#usize [
@@ -141103,13 +141113,13 @@ def frontend.modular.reach.agree_bad.M_3 : Array Std.U32 55#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::agree_bad::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1028:28-1028:71 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1029:28-1029:71 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.agree_bad.M_2 : Array Std.U32 5#usize :=
   Array.make 5#usize [ 32#u32, 97#u32, 110#u32, 100#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::agree_bad::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1026:28-1026:107 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1027:28-1027:107 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.agree_bad.M_1 : Array Std.U32 12#usize :=
   Array.make 12#usize [
@@ -141118,7 +141128,7 @@ def frontend.modular.reach.agree_bad.M_1 : Array Std.U32 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::agree_bad::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1024:55-1024:151 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1025:55-1025:151 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.agree_bad.M : Array Std.U32 16#usize :=
   Array.make 16#usize [
@@ -141127,7 +141137,7 @@ def frontend.modular.reach.agree_bad.M : Array Std.U32 16#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_what::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1017:28-1017:128 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1018:28-1018:128 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_what.M_1 : Array Std.U32 17#usize :=
   Array.make 17#usize [
@@ -141136,7 +141146,7 @@ def frontend.modular.reach.capture_what.M_1 : Array Std.U32 17#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_what::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1016:24-1016:119 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1017:24-1017:119 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.capture_what.M : Array Std.U32 16#usize :=
   Array.make 16#usize [
@@ -141145,7 +141155,7 @@ def frontend.modular.reach.capture_what.M : Array Std.U32 16#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::capture_what]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1015:0-1019:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1016:0-1020:1
     Visibility: public -/
 def frontend.modular.reach.capture_what
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -141163,7 +141173,7 @@ def frontend.modular.reach.capture_what
   frontend.text.cat t1 v3
 
 /-- [con_ron_core::frontend::modular::reach::agree_bad]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1023:0-1031:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1024:0-1032:1
     Visibility: public -/
 def frontend.modular.reach.agree_bad
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -141193,7 +141203,7 @@ def frontend.modular.reach.agree_bad
   kernel.core_types.invalid v8
 
 /-- [con_ron_core::frontend::modular::reach::partner_reads]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1004:12-1007:13
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1005:12-1008:13
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.partner_reads_loop
@@ -141216,7 +141226,7 @@ def frontend.modular.reach.partner_reads_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::partner_reads]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 999:0-1011:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1000:0-1012:1
     Visibility: public -/
 def frontend.modular.reach.partner_reads
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -141235,7 +141245,7 @@ def frontend.modular.reach.partner_reads
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1, acc)
 
 /-- [con_ron_core::frontend::modular::reach::proof_status]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 971:0-995:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 972:0-996:1
     Visibility: public -/
 def frontend.modular.reach.proof_status
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141300,7 +141310,7 @@ def frontend.modular.reach.proof_status
     ok (core.result.Result.Ok frontend.modular.reach.ProofStatus.No, st, c)
 
 /-- [con_ron_core::frontend::modular::reach::agree_check]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1049:0-1091:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1050:0-1092:1
     Visibility: public -/
 def frontend.modular.reach.agree_check
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141432,7 +141442,7 @@ def frontend.modular.reach.agree_check
       | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::view_at]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 917:0-925:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 918:0-926:1
     Visibility: public -/
 def frontend.modular.reach.view_at
   (c : frontend.modular.reach.ReachCache) (h : arena.handle.NIdx)
@@ -141460,7 +141470,7 @@ def frontend.modular.reach.view_at
       ok (core.result.Result.Ok (some s1))
 
 /-- [con_ron_core::frontend::modular::reach::home_loads]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 882:0-887:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 883:0-888:1
     Visibility: public -/
 def frontend.modular.reach.home_loads
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141484,7 +141494,7 @@ def frontend.modular.reach.home_loads
     ok (r, { st with store := e })
 
 /-- [con_ron_core::frontend::modular::reach::view_step]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 562:4-567:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 563:4-568:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.view_step_loop
@@ -141525,7 +141535,7 @@ def frontend.modular.reach.view_step_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::view_step]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 560:0-568:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 561:0-569:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.view_step
@@ -141537,7 +141547,7 @@ def frontend.modular.reach.view_step
   frontend.modular.reach.view_step_loop v k t 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::view_add_one]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 852:0-864:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 853:0-865:1
     Visibility: public -/
 def frontend.modular.reach.view_add_one
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141567,7 +141577,7 @@ def frontend.modular.reach.view_add_one
   | core.result.Result.Err _ => ok (r, st1, c1, v)
 
 /-- [con_ron_core::frontend::modular::reach::view_add]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 870:4-878:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 871:4-879:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.view_add_loop
@@ -141601,7 +141611,7 @@ def frontend.modular.reach.view_add_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::view_add]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 868:0-878:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 869:0-879:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.view_add
@@ -141620,7 +141630,7 @@ def frontend.modular.reach.view_add
     wr c v ks 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::view_keys]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 551:4-554:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 552:4-555:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.view_keys_loop
@@ -141653,7 +141663,7 @@ def frontend.modular.reach.view_keys_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::view_keys]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 547:0-556:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 548:0-557:1
     Visibility: public -/
 def frontend.modular.reach.view_keys
   (h : arena.handle.NIdx) (ld : frontend.olean.levels.HeaderLoads) :
@@ -141667,7 +141677,7 @@ def frontend.modular.reach.view_keys
   frontend.modular.reach.view_keys_loop ld.order ld.flags out1 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::view_of]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 893:0-913:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 894:0-914:1
     Visibility: public -/
 def frontend.modular.reach.view_of
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141716,7 +141726,7 @@ def frontend.modular.reach.view_of
     | core.result.Result.Err _ => ok (r, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::locate]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 929:0-936:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 930:0-937:1
     Visibility: public -/
 def frontend.modular.reach.locate
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141740,7 +141750,7 @@ def frontend.modular.reach.locate
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::capture_against]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1253:0-1259:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1254:0-1260:1
     Visibility: public -/
 def frontend.modular.reach.capture_against
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141788,7 +141798,7 @@ def frontend.olean.levels.mod_set_has
   else ok false
 
 /-- [con_ron_core::frontend::modular::reach::pub_has]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1227:0-1239:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1228:0-1240:1
     Visibility: public -/
 def frontend.modular.reach.pub_has
   (wr : frontend.olean.index.WorkerReads) (h : arena.handle.NIdx) (i : Std.U64)
@@ -141813,7 +141823,7 @@ def frontend.modular.reach.pub_has
     else ok false
 
 /-- [con_ron_core::frontend::modular::reach::in_exported]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1210:0-1223:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1211:0-1224:1
     Visibility: public -/
 def frontend.modular.reach.in_exported
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141846,7 +141856,7 @@ def frontend.modular.reach.in_exported
     | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1)
 
 /-- [con_ron_core::frontend::modular::reach::capture_one]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1264:0-1312:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1265:0-1313:1
     Visibility: public -/
 def frontend.modular.reach.capture_one
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -141960,7 +141970,7 @@ def frontend.modular.reach.capture_one
             pers st sp wr c h y s1
 
 /-- [con_ron_core::frontend::modular::reach::capture_all]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1436:4-1444:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1437:4-1445:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.capture_all_loop
@@ -141994,7 +142004,7 @@ def frontend.modular.reach.capture_all_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::capture_all]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1434:0-1444:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1435:0-1445:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.capture_all
@@ -142013,7 +142023,7 @@ def frontend.modular.reach.capture_all
     sp wr own env c h ys 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::copies_partners]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1407:4-1415:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1408:4-1416:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.copies_partners_loop
@@ -142042,7 +142052,7 @@ def frontend.modular.reach.copies_partners_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::copies_partners]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1405:0-1415:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1406:0-1416:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.copies_partners
@@ -142056,7 +142066,7 @@ def frontend.modular.reach.copies_partners
   frontend.modular.reach.copies_partners_loop pers st acc cs 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::clash_partners_one]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1396:0-1401:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1397:0-1402:1
     Visibility: public -/
 def frontend.modular.reach.clash_partners_one
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -142076,7 +142086,7 @@ def frontend.modular.reach.clash_partners_one
   | some cs => frontend.modular.reach.copies_partners pers st acc cs
 
 /-- [con_ron_core::frontend::modular::reach::clash_partners]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1422:4-1430:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1423:4-1431:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.clash_partners_loop
@@ -142105,7 +142115,7 @@ def frontend.modular.reach.clash_partners_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::clash_partners]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1420:0-1430:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1421:0-1431:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.clash_partners
@@ -142120,7 +142130,7 @@ def frontend.modular.reach.clash_partners
   frontend.modular.reach.clash_partners_loop pers st env acc ns 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::stored_name_ok::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1369:64-1369:265 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1370:64-1370:265 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stored_name_ok.M_2 : Array Std.U32 38#usize :=
   Array.make 38#usize [
@@ -142132,7 +142142,7 @@ def frontend.modular.reach.stored_name_ok.M_2 : Array Std.U32 38#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stored_name_ok::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1367:48-1367:247 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1368:48-1368:247 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stored_name_ok.M_1 : Array Std.U32 38#usize :=
   Array.make 38#usize [
@@ -142144,7 +142154,7 @@ def frontend.modular.reach.stored_name_ok.M_1 : Array Std.U32 38#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stored_name_ok::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1366:44-1366:99 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1367:44-1367:99 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stored_name_ok.M : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -142152,7 +142162,7 @@ def frontend.modular.reach.stored_name_ok.M : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stored_bad::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1330:28-1330:229 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1331:28-1331:229 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stored_bad.M_2 : Array Std.U32 38#usize :=
   Array.make 38#usize [
@@ -142164,7 +142174,7 @@ def frontend.modular.reach.stored_bad.M_2 : Array Std.U32 38#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stored_bad::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1328:28-1328:87 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1329:28-1329:87 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stored_bad.M_1 : Array Std.U32 8#usize :=
   Array.make 8#usize [
@@ -142172,7 +142182,7 @@ def frontend.modular.reach.stored_bad.M_1 : Array Std.U32 8#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stored_bad::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1327:24-1327:168 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1328:24-1328:168 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.stored_bad.M : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -142183,7 +142193,7 @@ def frontend.modular.reach.stored_bad.M : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::stored_bad]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1326:0-1332:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1327:0-1333:1
     Visibility: public -/
 def frontend.modular.reach.stored_bad
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -142207,7 +142217,7 @@ def frontend.modular.reach.stored_bad
   kernel.core_types.invalid v6
 
 /-- [con_ron_core::frontend::modular::reach::stored_name_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1336:0-1375:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1337:0-1376:1
     Visibility: public -/
 def frontend.modular.reach.stored_name_ok
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -142282,7 +142292,7 @@ def frontend.modular.reach.stored_name_ok
       ok (core.result.Result.Err ce, st, c)
 
 /-- [con_ron_core::frontend::modular::reach::stored_names_ok]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1383:4-1391:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1384:4-1392:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.stored_names_ok_loop
@@ -142314,7 +142324,7 @@ def frontend.modular.reach.stored_names_ok_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::stored_names_ok]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1381:0-1391:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1382:0-1392:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.stored_names_ok
@@ -142331,7 +142341,7 @@ def frontend.modular.reach.stored_names_ok
     pers st sp wr c h ns 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach_read]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2034:0-2069:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2035:0-2070:1
     Visibility: public -/
 def frontend.modular.reach.reach_read
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -142416,7 +142426,7 @@ def frontend.modular.reach.reach_read
     | core.result.Result.Err e => ok (core.result.Result.Err e, st1, l, c1)
 
 /-- [con_ron_core::frontend::modular::reach::pair_seconds]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1901:4-1904:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1902:4-1905:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.pair_seconds_loop
@@ -142438,7 +142448,7 @@ def frontend.modular.reach.pair_seconds_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::pair_seconds]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1898:0-1906:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1899:0-1907:1
     Visibility: public -/
 def frontend.modular.reach.pair_seconds
   (ps : alloc.vec.Vec (arena.handle.NIdx × arena.handle.NIdx)) :
@@ -142449,7 +142459,7 @@ def frontend.modular.reach.pair_seconds
   frontend.modular.reach.pair_seconds_loop ps out 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::capture_pairs]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1451:4-1459:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1452:4-1460:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.capture_pairs_loop
@@ -142484,7 +142494,7 @@ def frontend.modular.reach.capture_pairs_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::capture_pairs]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1449:0-1459:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1450:0-1460:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.capture_pairs
@@ -142503,7 +142513,7 @@ def frontend.modular.reach.capture_pairs
     st sp wr own env c ps 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach_partners]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2021:0-2029:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2022:0-2030:1
     Visibility: public -/
 def frontend.modular.reach.reach_partners
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -142533,7 +142543,7 @@ def frontend.modular.reach.reach_partners
   | core.result.Result.Err _ => ok (r, st1, l, c1)
 
 /-- [con_ron_core::frontend::modular::reach::reach_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2082:4-2102:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2083:4-2103:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.reach_go_loop
@@ -142618,7 +142628,7 @@ def frontend.modular.reach.reach_go_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::reach_go]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2080:0-2102:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2081:0-2103:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.reach_go
@@ -142637,7 +142647,7 @@ def frontend.modular.reach.reach_go
     wr own env l c fuel
 
 /-- [con_ron_core::frontend::modular::reach::clash_copy_list]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1983:4-1986:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1984:4-1987:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.clash_copy_list_loop
@@ -142664,7 +142674,7 @@ def frontend.modular.reach.clash_copy_list_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::clash_copy_list]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1980:0-1988:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1981:0-1989:1
     Visibility: public -/
 def frontend.modular.reach.clash_copy_list
   (pk : frontend.olean.spec.OleanPins) (wr : frontend.olean.index.WorkerReads)
@@ -142678,7 +142688,7 @@ def frontend.modular.reach.clash_copy_list
   frontend.modular.reach.clash_copy_list_loop pk wr cl.copies out 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::clash_copies_of]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1971:4-1974:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1972:4-1975:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.clash_copies_of_loop
@@ -142706,7 +142716,7 @@ def frontend.modular.reach.clash_copies_of_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::clash_copies_of]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1968:0-1976:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1969:0-1977:1
     Visibility: public -/
 def frontend.modular.reach.clash_copies_of
   (pk : frontend.olean.spec.OleanPins) (wr : frontend.olean.index.WorkerReads)
@@ -142720,7 +142730,7 @@ def frontend.modular.reach.clash_copies_of
   frontend.modular.reach.clash_copies_of_loop pk wr m 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach_log_init]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1930:0-1934:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1931:0-1935:1
     Visibility: public -/
 def frontend.modular.reach.reach_log_init
   (rs : alloc.vec.Vec arena.handle.NIdx) :
@@ -142742,7 +142752,7 @@ def frontend.modular.reach.reach_log_init
     }
 
 /-- [con_ron_core::frontend::modular::reach::clash_agree_one::M#3]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1180:30-1180:172 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1181:30-1181:172 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.clash_agree_one.M_3 : Array Std.U32 25#usize :=
   Array.make 25#usize [
@@ -142753,7 +142763,7 @@ def frontend.modular.reach.clash_agree_one.M_3 : Array Std.U32 25#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::clash_agree_one::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1173:55-1173:316 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1174:55-1174:316 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.clash_agree_one.M_2 : Array Std.U32 51#usize :=
   Array.make 51#usize [
@@ -142767,7 +142777,7 @@ def frontend.modular.reach.clash_agree_one.M_2 : Array Std.U32 51#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::clash_agree_one::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1171:32-1171:86 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1172:32-1172:86 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.clash_agree_one.M_1 : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -142775,7 +142785,7 @@ def frontend.modular.reach.clash_agree_one.M_1 : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::clash_agree_one::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1170:28-1170:141 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1171:28-1171:141 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.clash_agree_one.M : Array Std.U32 19#usize :=
   Array.make 19#usize [
@@ -142785,25 +142795,25 @@ def frontend.modular.reach.clash_agree_one.M : Array Std.U32 19#usize :=
     ]
 
 /-- [con_ron_core::frontend::modular::reach::spots_text::M#2]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1158:20-1158:45 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1159:20-1159:45 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.spots_text.M_2 : Array Std.U32 1#usize :=
   Array.make 1#usize [ 93#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::spots_text::M#1]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1153:32-1153:61 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1154:32-1154:61 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.spots_text.M_1 : Array Std.U32 2#usize :=
   Array.make 2#usize [ 44#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::spots_text::M]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1149:18-1149:43 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1150:18-1150:43 -/
 @[global_simps, irreducible]
 def frontend.modular.reach.spots_text.M : Array Std.U32 1#usize :=
   Array.make 1#usize [ 91#u32 ]
 
 /-- [con_ron_core::frontend::modular::reach::spots_text]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1151:4-1157:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1152:4-1158:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.spots_text_loop
@@ -142836,7 +142846,7 @@ def frontend.modular.reach.spots_text_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::spots_text]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1148:0-1159:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1149:0-1160:1
     Visibility: public -/
 def frontend.modular.reach.spots_text
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -142853,7 +142863,7 @@ def frontend.modular.reach.spots_text
   frontend.text.cat t1 v
 
 /-- [con_ron_core::frontend::modular::reach::clash_statuses]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1129:4-1144:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1130:4-1145:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.clash_statuses_loop
@@ -142896,7 +142906,7 @@ def frontend.modular.reach.clash_statuses_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::clash_statuses]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1125:0-1144:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1126:0-1145:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.clash_statuses
@@ -142915,7 +142925,7 @@ def frontend.modular.reach.clash_statuses
     st sp wr c spots false false 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::clash_spot]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1112:0-1120:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1113:0-1121:1
     Visibility: public -/
 def frontend.modular.reach.clash_spot
   (pk : frontend.olean.spec.OleanPins) (wr : frontend.olean.index.WorkerReads)
@@ -142937,7 +142947,7 @@ def frontend.modular.reach.clash_spot
     ok (some ({ part := { module := n, level := ol }, pos := np }, sr1, cf1))
 
 /-- [con_ron_core::frontend::modular::reach::clash_spots]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1099:4-1105:5
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1100:4-1106:5
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.clash_spots_loop
@@ -142969,7 +142979,7 @@ def frontend.modular.reach.clash_spots_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::clash_spots]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1096:0-1107:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1097:0-1108:1
     Visibility: public -/
 def frontend.modular.reach.clash_spots
   (pk : frontend.olean.spec.OleanPins) (wr : frontend.olean.index.WorkerReads)
@@ -142986,7 +142996,7 @@ def frontend.modular.reach.clash_spots
   frontend.modular.reach.clash_spots_loop pk wr cl.copies out 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::clash_agree_one]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1163:0-1185:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1164:0-1186:1
     Visibility: public -/
 def frontend.modular.reach.clash_agree_one
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -143055,7 +143065,7 @@ def frontend.modular.reach.clash_agree_one
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1, c1, acc)
 
 /-- [con_ron_core::frontend::modular::reach::clash_agree]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1194:4-1202:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1195:4-1203:1
     Visibility: public -/
 @[rust_loop]
 def frontend.modular.reach.clash_agree_loop
@@ -143089,7 +143099,7 @@ def frontend.modular.reach.clash_agree_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::modular::reach::clash_agree]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1191:0-1202:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1192:0-1203:1
     Visibility: public -/
 @[reducible]
 def frontend.modular.reach.clash_agree
@@ -143107,7 +143117,7 @@ def frontend.modular.reach.clash_agree
     sp wr c cls (alloc.vec.Vec.new arena.handle.NIdx) 0#usize
 
 /-- [con_ron_core::frontend::modular::reach::reach_cache_empty]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 529:0-542:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 530:0-543:1
     Visibility: public -/
 def frontend.modular.reach.reach_cache_empty
   : Result frontend.modular.reach.ReachCache := do
@@ -143151,7 +143161,7 @@ def frontend.modular.reach.reach_cache_empty
     }
 
 /-- [con_ron_core::frontend::modular::reach::reach]:
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2498:0-2527:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2509:0-2538:1
     Visibility: public -/
 def frontend.modular.reach.reach
   {F : Type _} (checker_ioCheckerFsInst : frontend.checker_io.CheckerFs F)
@@ -145681,7 +145691,7 @@ def driver.worker.module_phase
     let workers ← driver.check_main.workers_for jobs n
     frontendchecker_ioCheckerIoInst.check_starts io n workers
     let (tier, e) ← arena.checker.freeze_tier st1.store ix
-    let fws ← arena.checker.worker_state st1.pins
+    let fws ← frontend.modular.reach.flags_state st1.pins
     let (r1, _) ←
       frontend.modular.reach.infer_flags tier fws w.reach.ctx w.reach.pending
     match r1 with
@@ -147392,7 +147402,7 @@ def frontend.export_c.parse_chunks
     ok (core.result.Result.Err (e1, 0#u64), { ar with store := e })
 
 /-- Trait implementation: [con_ron_core::frontend::modular::reach::{impl con_ron_core::ron::hashmap::Dup for con_ron_core::frontend::modular::reach::PartKey}]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 449:0-454:1 -/
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 450:0-455:1 -/
 @[reducible]
 def frontend.modular.reach.PartKey.Insts.Con_ron_coreRonHashmapDup :
   ron.hashmap.Dup frontend.modular.reach.PartKey := {
