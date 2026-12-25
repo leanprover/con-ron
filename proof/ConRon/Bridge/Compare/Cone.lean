@@ -2,22 +2,21 @@
 # `ConRon.Bridge.Compare.Cone` — the twin's justification is con-leche's
 
 `Arena/Justify.lean`'s `justifyWhy` accepting a statement against the solution gives con-leche's
-`justifyWhy` accepting its denotation.  The twin's cone walk (`coneGo`, con-leche's work list with its
-fuel and `seen`) is not compared with con-leche's walk step by step: its
-accept leaves a `seen` whose names form a **shared cone** (`ConeClosed`, every name the same
-constant in both indices, closed under what each reads, `coneGo_run`), and a shared cone covering
-what the type reads is con-leche's accept (`Compare/Model.lean`'s `justifyWhy_of_cone`).  So the
-two walks' fuels need not agree.
+specification justifying its denotation (`Solution.justifies`).  The specification asks that every
+name reachable from what the type reads is shared, in no order; an accepting cone walk (`coneGo`) of
+the twin leaves a `seen` whose names form a shared cone (`Solution.Cone`, `coneGo_run`) that covers
+what the type reads, which is the same (`Solution.justifies_iff`).
 
 The solution is read through its frozen index's view at its length (`SolView`, every counter
-visible: `ISolution.find?`, `ISolution.findTable?`), which denotes the solution stream's
-environment by `view_ok`.
+visible: `ISolution.find?`, `ISolution.findTable?`).  `SolRel` relates it to con-leche's at the state
+the check phase starts from, `SolAt` at a job's.
 -/
 module
 
 public import ConRon.Bridge.Compare.Justify
 public import ConRon.Bridge.Compare.Needs
-public import ConRon.Bridge.Compare.Model
+public import ConRon.Bridge.Compare.Mates
+public import ConLeche.Verify.Justify
 public import ConRon.Bridge.Checker.StreamIndex
 import ConRon.Bridge.Specs
 import ConLeche.Verify.EnvBound
@@ -74,22 +73,62 @@ theorem IFEnvOK.optTbl {env : Env} {fe : IFEnv} {s : AState} (hok : StateOK s)
       rw [denoteN_injS hok.wf h1 hd, hf] at h2
       exact nomatch h2
 
+/-! ## The solution, related -/
+
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution — **the solution a check phase has, or none, at
+the state its jobs start from**: con-leche's environment is that of the records `J`'s index, which is
+persistent, was built from, with distinct names, and `J`'s mates are the input's. -/
+@[expose] def SolRel (st : EStore) : Option ISolution → Option ConLeche.Solution → Prop
+  | none, none => True
+  | some J, some S => (∃ (allow : Bool) (dsS : List Declaration),
+      S.env = ConLeche.streamEnv dsS (allowAxioms := allow) ∧
+      IndexDenotes st J.idx (ConLeche.Cached.buildIndex allow dsS.toArray) ∧
+      PersIFBase J.idx.base ∧ ((ConLeche.Cached.recsConsts allow dsS).map (·.name)).Nodup) ∧
+      MatesRel st J.mates S.mates
+  | _, _ => False
+
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution — **the solution at a job's state**: its view
+denotes con-leche's environment, and its mates cover the input's. -/
+@[expose] def SolAt (s : AState) : Option ISolution → Option ConLeche.Solution → Prop
+  | none, none => True
+  | some J, some S => IFEnvOK S.env (SolView J) s ∧ MatesDen s.store J.mates S.mates
+  | _, _ => False
+
+/-- con-leche: none — `SolRel` across a persistent extension. -/
+theorem SolRel.pmono {st st' : EStore} {J : Option ISolution} {S : Option ConLeche.Solution}
+    (h : SolRel st J S) (hx : PExt st st') : SolRel st' J S := by
+  cases J <;> cases S <;> try exact h
+  obtain ⟨⟨a, dsS, h1, h2, h3, h4⟩, h5⟩ := h
+  exact ⟨⟨a, dsS, h1, h2.pmono h3 hx, h3, h4⟩, h5.pmono hx⟩
+
+/-- con-leche: none — **the solution at a job's state**, which persistently extends the one the
+check phase starts from. -/
+theorem SolRel.at {st : EStore} {s : AState} {J : Option ISolution} {S : Option ConLeche.Solution}
+    (h : SolRel st J S) (hst : StateOK s) (hx : PExt st s.store) : SolAt s J S := by
+  cases J <;> cases S <;> try exact h
+  rename_i J S
+  obtain ⟨⟨a, dsS, h1, hIS, hpIS, hnd⟩, h5⟩ := h
+  refine ⟨?_, (h5.pmono hx).toDen hst.wf⟩
+  have hspec : ConLeche.Cached.IndexSpec a (dsS ++ []) (ConLeche.Cached.buildIndex a dsS.toArray) := by
+    simpa using ConLeche.Cached.buildIndex_spec dsS.toArray
+  obtain ⟨hienv, -⟩ := view_ok hst (hIS.pmono hpIS hx) hspec hnd
+  have hsz : J.idx.firsts.size = dsS.length := by
+    rw [hIS.firsts]; simpa using (ConLeche.Cached.buildIndex_spec dsS.toArray).size
+  rw [h1]
+  simpa [SolView, hsz] using hienv
+
 /-! ## One name of the cone -/
 
-/-- con-leche: ConLeche/Cached/Justify.lean:163-183 coneGo — **one name compared and accepted**:
-the handle names a constant of the input's index that the solution's refines with the same
-table (con-leche's `ConeGood` at its name), and what the twin follows from it covers what
-con-leche's `entryNeeds` follows. -/
-theorem coneEntry_run {env envS : Env} {fe : IFEnv} {J : ISolution}
-    {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} {n : NIdx} {ns : List NIdx}
-    {s s' : AState} (hck : CheckOK lim env fe s) (hsol : IFEnvOK envS (SolView J) s)
-    (hm : MatesDen s.store J.mates matesU)
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.shares, Solution.follows — **one name compared
+and accepted**: the handle names a constant the input and the solution share, and what the twin
+follows from it covers what the specification follows. -/
+theorem coneEntry_run {env : Env} {fe : IFEnv} {J : ISolution} {S : ConLeche.Solution}
+    {n : NIdx} {ns : List NIdx}
+    {s s' : AState} (hck : CheckOK lim env fe s) (hsol : IFEnvOK S.env (SolView J) s)
+    (hm : MatesDen s.store J.mates S.mates)
     (hrun : coneEntry J fe n s = .ok (some ns, s')) :
-    RStep s s' ∧ ∃ nm, denoteN s.store.ns n = some nm ∧
-      ConLeche.Cached.ConeGood ⟨mkFEnv envS, matesU⟩ (mkFEnv env).find? (mkFEnv env).findTable?
-        nm ∧
-      ∀ c, env.find? nm = some c →
-        NamesCover s'.store ns (ConLeche.Cached.entryNeeds matesU env.findTable? c).toList := by
+    RStep s s' ∧ ∃ nm, denoteN s.store.ns n = some nm ∧ S.shares env nm = true ∧
+      NamesCover s'.store ns (S.follows env nm) := by
   have hok := hck.state
   have hr := hck.readOK
   simp only [coneEntry] at hrun
@@ -117,46 +156,40 @@ theorem coneEntry_run {env envS : Env} {fe : IFEnv} {J : ISolution}
       have hck₁ := hs1.checkOK hck
       obtain ⟨hs2, hcov⟩ := entryNeeds_run hck₁ (denoteCI_ext hc hs1.ext)
         (hm.mono hs1.ok.wf hs1.ext) h2
-      refine ⟨hs1.trans hs2, nm, hn, ⟨c, c', ?_, ?_, ?_, ?_⟩, fun c₀ hc₀ => ?_⟩
-      · rw [mkFEnv_find?]; exact he
-      · show (mkFEnv envS).find? nm = some c'; rw [mkFEnv_find?]; exact he'
+      refine ⟨hs1.trans hs2, nm, hn, Solution.shares_iff.mpr ⟨c, c', he, he', ?_, ?_⟩, ?_⟩
       · rw [← hb]; simpa using hy
-      · rw [mkFEnv_findTable?, mkFEnv_findTable?, ISolution.findTable?_view] at *
+      · rw [ISolution.findTable?_view] at ht
         have hn₁ := denoteN_ext hn hs1.ext
         exact tableBeqP_true (hck₁.ienv.optTbl hs1.ok hn₁)
           ((hsol.mono hs1.ext).optTbl hs1.ok hn₁) (by simpa using ht)
-      · rw [he] at hc₀
-        obtain rfl := Option.some.inj hc₀
-        exact hcov
+      · unfold Solution.follows
+        rw [he]; exact hcov
     · exact nomatch (AM.pure_ok k).1
   · exact nomatch (AM.pure_ok k).1
 
 /-! ## The cone walk -/
 
-/-- con-leche: ConLeche/Verify/Cached/Cone.lean:30 ConeClosed — **a handle the walk accepted**: it
-names a name the two indices share (`ConeGood`), and everything con-leche's `entryNeeds` follows
-from its constant is named by a handle of `S`. -/
-@[expose] def ConeSeen (env : Env) (JS : ConLeche.Solution) (st : EStore)
-    (S : Std.HashMap NIdx Bool) (x : NIdx) : Prop :=
-  ∃ nm, denoteN st.ns x = some nm ∧
-    ConLeche.Cached.ConeGood JS (mkFEnv env).find? (mkFEnv env).findTable? nm ∧
-    ∀ c, env.find? nm = some c → ∀ m ∈ (ConLeche.Cached.entryNeeds JS.mates env.findTable? c).toList,
-      ∃ h, S.contains h = true ∧ denoteN st.ns h = some m
+/-- con-leche: ConLeche/Verify/Justify.lean Solution.Cone — **a handle the walk accepted**: it names a
+name the two environments share, and everything the specification follows from it is named by a
+handle of `seen`. -/
+@[expose] def ConeSeen (env : Env) (S : ConLeche.Solution) (st : EStore)
+    (seen : Std.HashMap NIdx Bool) (x : NIdx) : Prop :=
+  ∃ nm, denoteN st.ns x = some nm ∧ S.shares env nm = true ∧
+    ∀ m ∈ S.follows env nm, ∃ h, seen.contains h = true ∧ denoteN st.ns h = some m
 
-/-- con-leche: ConLeche/Verify/Cached/Cone.lean:36 coneGo_none_gen — **the walk's accept, read**:
+/-- con-leche: ConLeche/Verify/Cached/Cone.lean coneGo_sound — **the walk's accept, read**:
 an accepting walk leaves a `seen` holding the one it started from and every name of `work`, each
 of its new handles accepted (`ConeSeen`).  Induction on the fuel, and at each fuel on the work
 list: a name accepted spends one fuel and puts what it reads in front of the rest. -/
-theorem coneGo_run {env envS : Env} {fe : IFEnv} {J : ISolution}
-    {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} :
+theorem coneGo_run {env : Env} {fe : IFEnv} {J : ISolution} {S : ConLeche.Solution} :
     ∀ (fuel : Nat) (seen : Std.HashMap NIdx Bool) (work : List NIdx) (s s' : AState)
       (f : Nat) (seen' : Std.HashMap NIdx Bool),
-      CheckOK lim env fe s → IFEnvOK envS (SolView J) s → MatesDen s.store J.mates matesU →
+      CheckOK lim env fe s → IFEnvOK S.env (SolView J) s → MatesDen s.store J.mates S.mates →
       coneGo J fe fuel seen work s = .ok ((none, f, seen'), s') →
       RStep s s' ∧ (∀ x, seen.contains x = true → seen'.contains x = true) ∧
         (∀ x ∈ work, seen'.contains x = true) ∧
         ∀ x, seen'.contains x = true →
-          seen.contains x = true ∨ ConeSeen env ⟨mkFEnv envS, matesU⟩ s'.store seen' x := by
+          seen.contains x = true ∨ ConeSeen env S s'.store seen' x := by
   intro fuel
   induction fuel with
   | zero =>
@@ -223,25 +256,23 @@ theorem coneGo_run {env envS : Env} {fe : IFEnv} {J : ISolution}
             · -- `x` is `n`, accepted here
               obtain rfl : n = x := eq_of_beq hx
               right
-              refine ⟨nm, denoteN_ext hn (hs1.ext.trans hs2.ext), hgood, fun c hc m hm => ?_⟩
-              obtain ⟨y, hy, hyn⟩ := hcov c hc m hm
+              refine ⟨nm, denoteN_ext hn (hs1.ext.trans hs2.ext), hgood, fun m hm => ?_⟩
+              obtain ⟨y, hy, hyn⟩ := hcov m hm
               exact ⟨y, hwork2 y (List.mem_append_left _ hy), denoteN_ext hyn hs2.ext⟩
             · exact .inl hx
           · exact .inr hx
 
 /-! ## The justification -/
 
-/-- con-leche: ConLeche/Cached/Justify.lean:185-196 justifyWhy — **THEOREM 1 for the
-justification**: the twin justifying the statement `cv` against the solution gives con-leche's
-`justifyWhy` accepting its denotation, at the input's environment and the solution's
-(`⟨mkFEnv envS, matesU⟩`, con-leche's `solutionOf`). -/
-theorem justifyWhy_run {env envS : Env} {fe : IFEnv} {J : ISolution}
-    {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} {cv : IConstantVal}
-    {c : ConstantVal} {s s' : AState} (hck : CheckOK lim env fe s)
-    (hsol : IFEnvOK envS (SolView J) s) (hm : MatesDen s.store J.mates matesU)
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.justifies — **THEOREM 1 for the
+justification**: where the twin justifies the statement `cv` against the solution, the specification
+justifies its denotation, at the input's environment. -/
+theorem justifyWhy_run {env : Env} {fe : IFEnv} {J : ISolution} {S : ConLeche.Solution}
+    {cv : IConstantVal} {c : ConstantVal} {s s' : AState} (hck : CheckOK lim env fe s)
+    (hsol : IFEnvOK S.env (SolView J) s) (hm : MatesDen s.store J.mates S.mates)
     (hc : Frontend.denoteCV s.store cv = some c)
     (hrun : Arena.justifyWhy J fe cv s = .ok (none, s')) :
-    RStep s s' ∧ ConLeche.Cached.justifyWhy ⟨mkFEnv envS, matesU⟩ (mkFEnv env) c = none := by
+    RStep s s' ∧ S.justifies env c = true := by
   have hok := hck.state
   have hr := hck.readOK
   obtain ⟨hnm, -, hty⟩ := denoteCV_inv hc
@@ -285,20 +316,15 @@ theorem justifyWhy_run {env envS : Env} {fe : IFEnv} {J : ISolution}
   refine ⟨(hs1.trans hs2).trans hs3, ?_⟩
   let T : ConLeche.Name → Prop := fun nm => ∃ h, seen'.contains h = true ∧
     denoteN s'.store.ns h = some nm
-  refine Compare.justifyWhy_of_cone (fun n ci h => Compare.mkFEnv_find_mem h)
-    ⟨cSU, by show (mkFEnv envS).find? c.name = _; rw [mkFEnv_find?]; exact heS, hb', T, ?_, ?_⟩
+  refine Solution.justifies_iff.mpr ⟨cSU, heS, hb', T, ?_, ?_⟩
   · intro nm ⟨h, hh, hhn⟩
     rcases hnew h hh with hh' | ⟨nm', hn', hg, hc'⟩
     · simp at hh'
     rw [hhn] at hn'
     obtain rfl := Option.some.inj hn'
-    refine ⟨hg, fun ci hci m hm => ?_⟩
-    rw [mkFEnv_find?] at hci
-    have hfT : (mkFEnv env).findTable? = env.findTable? := funext (mkFEnv_findTable? env)
-    rw [hfT] at hm
-    exact hc' ci hci m (by simpa using hm)
+    exact ⟨hg, hc'⟩
   · intro m hm
-    obtain ⟨y, hy, hyn⟩ := hcovT m (by simpa using hm)
+    obtain ⟨y, hy, hyn⟩ := hcovT m hm
     exact ⟨y, hwork y hy, denoteN_ext hyn hs3.ext⟩
 
 end ConRon.Bridge

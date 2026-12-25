@@ -293,7 +293,7 @@ theorem checkDeclKind_bridge_thm
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hv : denoteE s.store value = some x)
     (hrun : Arena.checkDeclKind .verified pins fe (.thmDecl cv value) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.thmDecl c x) fe' s s' := by
+    DeclKindOut lim pinsP env (.thmDecl c x) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
@@ -318,7 +318,7 @@ theorem checkDeclKind_bridge_opaque
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hv : denoteE s.store value = some x)
     (hrun : Arena.checkDeclKind .verified pins fe (.opaqueDecl cv value) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.opaqueDecl c x) fe' s s' := by
+    DeclKindOut lim pinsP env (.opaqueDecl c x) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
@@ -379,7 +379,7 @@ theorem checkDeclKind_bridge_defn
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hv : denoteE s.store value = some x)
     (hrun : Arena.checkDeclKind .verified pins fe (.defnDecl cv value hint) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+    DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
@@ -423,7 +423,7 @@ theorem checkDeclKind_bridge_defn
       (do
           let y ← Arena.checkOfListGate .verified pins fe₆ (.defnInfo cv value hint) cv.name
           pure (y.push (.defnInfo cv value hint))) s₆ = .ok (fe', s') →
-      DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+      DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
     intro fe₆ s₆ hok₆ hx₆ hp₆ hG hB hD r₆
     obtain ⟨hnm₆, hok₆', hpins₆⟩ := at_ hok₆ hx₆
     obtain ⟨fe₇, s₇, g₇, r₇⟩ := AM.bind_ok r₆
@@ -459,7 +459,7 @@ theorem checkDeclKind_bridge_defn
             let y ← pure fe₅
             let y ← Arena.checkOfListGate .verified pins y (.defnInfo cv value hint) cv.name
             pure (y.push (.defnInfo cv value hint))) s₅ = .ok (fe', s') →
-      DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+      DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
     intro fe₅ s₅ hok₅ hx₅ hp₅ hG hB r₅
     obtain ⟨hnm₅, hok₅', hpins₅⟩ := at_ hok₅ hx₅
     obtain ⟨ds, s₅', g₅, k₅⟩ := AM.bind_ok r₅
@@ -511,7 +511,7 @@ theorem checkDeclKind_bridge_defn
               let y ← pure y
               let y ← Arena.checkOfListGate .verified pins y (.defnInfo cv value hint) cv.name
               pure (y.push (.defnInfo cv value hint))) s₄ = .ok (fe', s') →
-      DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+      DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
     intro fe₄ s₄ hok₄ hx₄ hp₄ hG r₄
     obtain ⟨hnm₄, hok₄', -⟩ := at_ hok₄ hx₄
     obtain ⟨bs, s₄', g₄, k₄⟩ := AM.bind_ok r₄
@@ -552,7 +552,7 @@ theorem checkDeclKind_bridge_ind
     (hind : IndSpec) (hok : FoldOK lim env fe s)
     (hb : Frontend.denoteCIList s.store block = some b)
     (hrun : Arena.checkDeclKind .verified pins fe (.indDecl block nP) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.indDecl b nP) fe' s s' := by
+    DeclKindOut lim pinsP env (.indDecl b nP) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨hst, hx, hp, env', hrun', hie⟩ := hind.run (pinsP := pinsP) hok hb hrun
   exact ⟨hst, hx, hp, env', hrun', fun _ => hie⟩
@@ -566,7 +566,7 @@ theorem checkDeclKind_bridge_axiom
     (hok : FoldOK lim env fe s) (_hpins : PinsDenote s.store pins pinsP)
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hrun : Arena.checkDeclKind .verified pins fe (.axiomDecl cv) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.axiomDecl c) fe' s s' := by
+    DeclKindOut lim pinsP env (.axiomDecl c) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨hnm, hlps, hty⟩ := denoteCV_inv hcv
   -- the `Quot.sound` record's own comparison, first

@@ -280,6 +280,6 @@ any environment. -/
 theorem KnotInv.Holds.empty {lim : Nat} {env : Env} {st : EStore} :
     (KnotInv.backed lim false).Holds env st ModeMemos.empty ModeMemos.empty :=
   ⟨(Cached.CState.init { maxNatSize := lim }).flushed, ⟨.empty, .empty⟩,
-    Cached.flushC_csok (Cached.DeclStateOK.fresh _)⟩
+    Cached.flushC_csok (Cached.DeclStateOK.fresh { maxNatSize := lim })⟩
 
 end ConRon.Bridge

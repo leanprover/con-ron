@@ -195,7 +195,7 @@ con-leche's pure `checkDecl` accepts the denoted declaration.
 What the environment becomes is not here: con-leche's `checkDecl` pushes what
 the declaration says (con-leche's `checkDecl_pushes`, `Verify/Cached/PureRun.lean`), and the next record's view
 is read off the stream's index, not off this run's environment. -/
-structure DeclOut (pinsP : List NatOpPinSet) (env : Env)
+structure DeclOut (lim : Nat) (pinsP : List NatOpPinSet) (env : Env)
     (d : Declaration) (s : AState) (s' : AState) : Prop where
   state : StateOK s'
   ext : Ext s.store s'.store
@@ -211,7 +211,7 @@ literal's gates around it and the reserved names' check after it.  At the
 declaration that stores `String` the arm also says that the index it hands back
 answers the environment con-leche's step built (`IFEnvOK`): the gate after it
 (`strGateAfter`) reads `String`'s table there. -/
-structure DeclKindOut (pinsP : List NatOpPinSet) (env : Env)
+structure DeclKindOut (lim : Nat) (pinsP : List NatOpPinSet) (env : Env)
     (d : Declaration) (fe' : IFEnv) (s : AState) (s' : AState) : Prop where
   state : StateOK s'
   ext : Ext s.store s'.store

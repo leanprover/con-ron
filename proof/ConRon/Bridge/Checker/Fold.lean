@@ -7,7 +7,7 @@ DESIGN.md §8.2's per-declaration statement:
         (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
         (hd : Frontend.denoteDecl s.store pd = some d)
         (hrun : Arena.checkDecl .verified pins fe pd s = .ok (fe', s')) :
-        DeclOut pinsP env d s s'
+        DeclOut lim pinsP env d s s'
 
 `DeclOut`'s last clause is con-leche's `checkDecl` accepting the denoted record at
 `env`, the environment the index `fe` answers for (`IFEnvOK`).  It is the string
@@ -55,7 +55,7 @@ theorem Arena.checkDeclKind_bridge
     (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
     (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.checkDeclKind .verified pins fe pd s = .ok (fe', s')) :
-    DeclKindOut pinsP env d fe' s s' := by
+    DeclKindOut lim pinsP env d fe' s s' := by
   cases pd with
   | axiomDecl v =>
     simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
@@ -125,7 +125,7 @@ theorem Arena.checkDecl_bridge
     (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
     (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.checkDecl .verified pins fe pd s = .ok (fe', s')) :
-    DeclOut pinsP env d s s' := by
+    DeclOut lim pinsP env d s s' := by
   simp only [Arena.checkDecl] at hrun
   -- the UTF-8 certificates, before the declaration storing `String`
   obtain ⟨u0, s0, h0, k0⟩ := AM.bind_ok hrun

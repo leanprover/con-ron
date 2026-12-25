@@ -226,16 +226,40 @@ attribute [sim_grind →] DenMaj.isCtor_eq
     Sim env fe DenE s cs (Arena.natLitToConstructor n) (pure (ConLeche.natLitToConstructor n)) := by
   cases n <;> unfold Arena.natLitToConstructor ConLeche.natLitToConstructor <;> sim
 
+/-- con-leche: none — a literal's view. -/
+@[sim] theorem viewLit_rd (hs : CRel env fe s cs) {h : EIdx} {l : ConLeche.Literal}
+    (hd : DenE s.store h (.lit l)) : Rd s (viewLit h) (fun r => r = some l) := by
+  intro r s' hr; cases hr
+  refine ⟨rfl, ?_⟩
+  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (view_isSome_of_denote hd)
+  have h1 := ViewRel.of_view hs hd hv
+  cases h1 with
+  | lit =>
+    have key : ∀ t : ETables, t.get h = some (.lit l) → t.getLit h = some l := by
+      intro t h
+      simp only [ETables.get] at h
+      repeat' split at h
+      all_goals grind [ETables.getLit, Option.map_eq_some_iff]
+    simp only [EStore.view, EStore.viewLit, EStore.persGetLit] at hv ⊢
+    repeat' split at hv
+    all_goals simp_all
+
 /-- con-leche: ConLeche/Cached/CoreC.lean:60-68 refuseBigMajorM -/
 @[sim] theorem refuseBigMajor_sim (hs : CRel env fe s cs) {h : EIdx} {e : Expr}
     (hd : DenE s.store h e) :
     Sim env fe EqV s cs (Arena.refuseBigMajor fe h) (Cached.refuseBigMajorM (mkFEnv env) e) := by
-  unfold Arena.refuseBigMajor Arena.refuseBigNat Cached.refuseBigMajorM; sim
+  unfold Arena.refuseBigMajor Arena.refuseBigNat Cached.refuseBigMajorM
+  cases e with
+  | lit l => cases l <;> sim
+  | _ => sim
 
 @[sim] theorem litToCtorIfNat_sim (hs : CRel env fe s cs) {h : EIdx} {e : Expr}
     (hd : DenE s.store h e) :
     Sim env fe DenE s cs (Arena.litToCtorIfNat fe h) (Cached.litToCtorIfNatI (mkFEnv env) e) := by
-  unfold Arena.litToCtorIfNat Arena.refuseBigNat Cached.litToCtorIfNatI Cached.refuseBigMajorM; sim
+  unfold Arena.litToCtorIfNat Arena.refuseBigNat Cached.litToCtorIfNatI Cached.refuseBigMajorM
+  cases e with
+  | lit l => cases l <;> sim
+  | _ => sim
 
 /-! ## The rescues -/
 

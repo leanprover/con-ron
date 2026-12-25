@@ -206,7 +206,7 @@ attribute [sim] viewLam_rd viewApp_rd
   .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
 
 @[sim] theorem natSizeRefused_rd {n : Nat} :
-    Rd s (natSizeRefused n) (fun r => r = decide (natSizeBytes n > s.pins.maxNatSize)) := by
+    Rd s (natSizeRefused n) (fun r => r = decide (Arena.natSizeBytes n > s.pins.maxNatSize)) := by
   intro r s' h; cases h; exact ⟨rfl, rfl⟩
 
 /-! ## Calls whose theorem is over the whole state invariant -/

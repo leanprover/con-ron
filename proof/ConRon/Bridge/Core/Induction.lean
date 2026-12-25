@@ -232,17 +232,15 @@ satisfies con-leche's invariant. -/
 private theorem crel_of_checkOK {s : AState} (h : CheckOK (.backed lim eager) env fe s) :
     ∃ cs, CRel env fe s cs ∧ Cached.CSOK (.verified lim) eager env cs := by
   obtain ⟨cs, h1, h2⟩ := h.caches.knot
-  -- the maximum `Nat` size and the loops' flag are no part of the invariant
-  refine ⟨{ cs with
-      maxNatSize := s.pins.maxNatSize
-      loops := { cs.loops with enabled := s.pins.loopPartialEval } },
+  -- the loops' flag is no part of the invariant
+  refine ⟨{ cs with loops := { cs.loops with enabled := s.pins.loopPartialEval } },
     ⟨⟨h.state, ⟨h.caches.lvlEq, h.caches.lvlsEq,
       h.caches.constTy, h.caches.constVal, h.caches.ruleBody, h.caches.readL, h.caches.readN,
       h.caches.readLs, ⟨{ h1.plain with loops := h1.plain.loops.enabled _ }, h1.eager⟩⟩,
-      h.pins, h.ienv, trivial⟩, ?_, rfl, rfl⟩, ?_⟩
+      h.pins, h.ienv, trivial⟩, ?_, h.limit.trans h2.limit.symm, rfl⟩, ?_⟩
   · exact ⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩
   · exact ⟨⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩,
-      { h2.plain with loops := h2.plain.loops.enabled _ }, h2.eager, h.limit⟩
+      ⟨{ h2.plain with loops := h2.plain.loops.enabled _ }, h2.eager⟩, h2.limit⟩
 
 private theorem checkOK_of_crel {s : AState} {cs : Cached.CState} (h : CRel env fe s cs)
     (h2 : Cached.CSOK (.verified lim) eager env cs) : CheckOK (.backed lim eager) env fe s :=

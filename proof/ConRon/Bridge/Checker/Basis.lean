@@ -474,6 +474,7 @@ theorem RStep.checkOK {knot : KnotInv} {env : Env} {fe : IFEnv} {s s' : AState}
   caches := hc.caches.monoF h.ext h.frame
   pins := hc.pins.mono h.ext h.pins
   ienv := hc.ienv.mono h.ext
+  limit := h.pins ▸ hc.limit
 
 /-! ## The readers and interns `atLps` runs, in run form -/
 
@@ -1533,7 +1534,7 @@ theorem checkDeclKind_bridge_quot {pins : List INatOpPinSet} {pinsP : List NatOp
     {cv : ConstantVal} {s s' : AState}
     (hok : FoldOK lim env fe s) (hv : Frontend.denoteCV s.store v = some cv)
     (hrun : Arena.checkDeclKind .verified pins fe (.quotDecl k v) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.quotDecl k cv) fe' s s' := by
+    DeclKindOut lim pinsP env (.quotDecl k cv) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨h1, h2, h3, env', h4⟩ := checkQuotRecord_bridge hok hv hrun
   exact { state := h1, ext := h2, pins := h3,

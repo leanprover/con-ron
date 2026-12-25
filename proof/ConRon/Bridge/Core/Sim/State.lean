@@ -103,7 +103,7 @@ theorem CRel.fill (h : CRel env fe s cs) (hf : Cached.PureFill env cs cs') : CRe
   have t := h.twin
   ⟨⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs,
       ⟨by rw [hf.modeMemos]; exact h.plain, by rw [hf.eagerMemos]; exact h.eager⟩⟩,
-    h.pins, h.ienv⟩, hf.tables, by rw [hf.maxNatSize]; exact h.maxNat,
+    h.pins, h.ienv, trivial⟩, hf.tables, by rw [hf.maxNatSize]; exact h.maxNat,
     by rw [hf.loops]; exact h.flag⟩
 
 end ConRon.Bridge.Core

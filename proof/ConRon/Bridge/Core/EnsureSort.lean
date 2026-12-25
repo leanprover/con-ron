@@ -38,7 +38,7 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {mode : CheckMode} {eager : Bool} {env : Env}
+variable {cfg : CoreConfig} {eager : Bool} {env : Env}
 
 variable {lim : Nat}
 
@@ -65,8 +65,8 @@ reduction loop lands on a sort.  con-leche's `ensureSort_def`
 /-- con-leche: ConLeche/Kernel/Core.lean:1101-1107 ensureSort — the entry's
 only exit: `whnf` answered a sort, so `ensureSortCore` answers its level. -/
 theorem ensureSortCore_of_whnf {d : Nat} {e : Expr} {l : Level}
-    (h : ConLeche.whnf mode eager env d e = .ok (.sort l)) :
-    ConLeche.ensureSortCore mode eager env d e = .ok l := by
+    (h : ConLeche.whnf cfg eager env d e = .ok (.sort l)) :
+    ConLeche.ensureSortCore cfg eager env d e = .ok l := by
   rw [← ConLeche.ensureSort_def]
   simp only [ConLeche.ensureSort, ConLeche.whnf_def] at h ⊢
   simp only [h, bind, Except.bind, pure, Except.pure]
@@ -76,14 +76,14 @@ exit as an answer: the `whnf` slot answered a handle whose view is a sort, so
 the level handle is the `ensureSortCore` answer.  Keyed by the goal and the
 slot's answer at the same store. -/
 theorem SimL.of_whnfSort {st : EStore} {r : EIdx} {u : LIdx} {d : Nat} {e : Expr}
-    (hs : SimE (ConLeche.whnf mode eager env) d e st r) (hwf : StoreWF st)
+    (hs : SimE (ConLeche.whnf cfg eager env) d e st r) (hwf : StoreWF st)
     (hv : st.view r = some (.sort u)) :
-    SimL (ConLeche.ensureSortCore mode eager env) d e st u := by
+    SimL (ConLeche.ensureSortCore cfg eager env) d e st u := by
   obtain ⟨v, hd, _, hF⟩ := hs
   obtain ⟨l, rfl, hl⟩ := denote_sort_inv hwf hv hd
   exact ⟨l, hl, ensureSortCore_of_whnf hF⟩
 grind_pattern [bridge_grind] SimL.of_whnfSort =>
-  SimL (ConLeche.ensureSortCore mode eager env) d e st u, SimE (ConLeche.whnf mode eager env) d e st r
+  SimL (ConLeche.ensureSortCore cfg eager env) d e st u, SimE (ConLeche.whnf cfg eager env) d e st r
 
 /-! ## 3. The entry's theorem -/
 

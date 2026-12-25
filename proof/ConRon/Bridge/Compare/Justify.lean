@@ -1,7 +1,7 @@
 /-
 # `ConRon.Bridge.Compare.Justify` — the justification's tests denote con-leche's
 
-The twin's `Arena/Justify.lean` against con-leche's `ConLeche/Cached/Justify.lean`, one theorem
+The twin's `Arena/Justify.lean` against con-leche's specification `ConLeche/Kernel/Justify.lean`, one theorem
 per test: which records offer a statement (`builtinAxiomName_run`, `justifiable_run`) and the
 comparisons of a challenge constant with the solution's (`levelsRenaming_eq`,
 `sameStatement_run`, `tableBeqP_eq`, `copyOf_run`, `refines_run`).  Every comparison is a
@@ -22,6 +22,7 @@ import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Core.Walks.Nat
 import ConLeche.Verify.Cached.DeclNames
+import ConLeche.Verify.Cached.Cone
 
 public section
 
@@ -172,11 +173,12 @@ theorem sameStatement_run {cv cv' : IConstantVal} {c c' : ConstantVal} {r : Bool
     (hc : Frontend.denoteCV s.store cv = some c) (hc' : Frontend.denoteCV s.store cv' = some c')
     (hrun : Arena.sameStatement cv cv' s = .ok (r, s')) :
     RStep s s' ∧ r = ConLeche.sameStatement c c' := by
+  rw [← ConLeche.Cached.sameStatementC_eq]
   have hl := (denoteCV_inv hc).2.1
   have hl' := (denoteCV_inv hc').2.1
   have hlb := denoteNList_beq hok.wf hl hl'
   simp only [Arena.sameStatement] at hrun
-  simp only [ConLeche.sameStatement]
+  simp only [ConLeche.Cached.sameStatementC]
   rcases AM.ite_ok hrun with ⟨hy, k⟩ | ⟨hn, k⟩
   · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
     have hy' : (c.levelParams == c'.levelParams) = true := by rw [← hlb]; simpa using hy
@@ -218,11 +220,12 @@ theorem copyOf_run {ci' ci : IConstantInfo} {c' c : ConstantInfo} {r : Bool} {s 
     (hc' : Frontend.denoteCI s.store ci' = some c') (hc : Frontend.denoteCI s.store ci = some c)
     (hrun : Arena.copyOf ci' ci s = .ok (r, s')) :
     RStep s s' ∧ r = ConLeche.copyOf c' c := by
+  rw [← ConLeche.Cached.copyOfC_eq]
   have hv := denoteCV_inv (denoteCI_toConstantVal hc)
   have hv' := denoteCV_inv (denoteCI_toConstantVal hc')
   have hlb := denoteNList_beq hok.wf hv.2.1 hv'.2.1
   simp only [Arena.copyOf] at hrun
-  simp only [ConLeche.copyOf]
+  simp only [ConLeche.Cached.copyOfC]
   rcases AM.ite_ok hrun with ⟨hy, k⟩ | ⟨hn, k⟩
   · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
     have hy' : (c.toConstantVal.levelParams == c'.toConstantVal.levelParams) = true := by
@@ -330,11 +333,11 @@ denoting table at its denotation. -/
 @[expose] def OptTbl (st : EStore) (a : Option IProjTable) (x : Option ProjTable) : Prop :=
   (a = none ∧ x = none) ∨ ∃ t pt, a = some t ∧ x = some pt ∧ Frontend.denoteProjTable st t = some pt
 
-/-- con-leche: ConLeche/Cached/Justify.lean:99-103 tableBeqP — **equal handles give con-leche's
-`true`**: the same table, read back the same, is equal to itself. -/
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.shares — **equal handles stand for the same
+table**. -/
 theorem tableBeqP_true {st : EStore} {a b : Option IProjTable} {x y : Option ProjTable}
     (ha : OptTbl st a x) (hb : OptTbl st b y) (h : Arena.tableBeqP a b = true) :
-    ConLeche.Cached.tableBeqP x y = true := by
+    x = y := by
   rcases ha with ⟨rfl, rfl⟩ | ⟨t, pt, rfl, rfl, ht⟩ <;>
     rcases hb with ⟨rfl, rfl⟩ | ⟨u, pu, rfl, rfl, hu⟩
   · rfl
@@ -342,8 +345,6 @@ theorem tableBeqP_true {st : EStore} {a b : Option IProjTable} {x y : Option Pro
   · exact nomatch h
   · simp only [Arena.tableBeqP, beq_iff_eq] at h
     subst h
-    rw [ht] at hu
-    obtain rfl := Option.some.inj hu
-    simp [ConLeche.Cached.tableBeqP, ConLeche.ProjTable.beqP]
+    rw [← ht, ← hu]
 
 end ConRon.Bridge
