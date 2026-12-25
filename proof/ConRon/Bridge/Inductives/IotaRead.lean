@@ -743,7 +743,7 @@ theorem iotaPartsAt_run {s s' : AState} {cvj : IConstantVal} {cvjP : ConstantVal
   have c12 := c1.trans c2
   obtain ⟨ty, s₃, h5, h6⟩ := AM.bind_ok h4
   obtain ⟨q1, q2, q3, hty3⟩ := AM.of_run (P := fun t => t = s₂) rfl h5
-    (Core.instLPFast_specC (knot := false) (env := env) (fe := fe) s₂ cvj.levelParams lvls
+    (Core.instLPFast_specC (knot := lim) (env := env) (fe := fe) s₂ cvj.levelParams lvls
       cvj.type _ _ _ c2.ok (denoteNList_ext c12.ext.lss.ls.ns _ _ hlp)
       (denoteLs_ext hlvls c2.ext) (denote_ext hty c12.ext))
   have c3 : CoreStep lim env fe s₂ s₃ := ⟨q1, q2, q3⟩
@@ -1673,7 +1673,7 @@ theorem blockReadsAt_bridge {env : Env} {fe : IFEnv} {s s' : AState}
     hpop
   have hrel₃ : EnvRel env _ s'.store := BT.EnvRel.feq hfeq (hrel₂.mono x3) hfl
   simp only [hn]
-  refine ⟨⟨c3.state, c3.caches, c3.pins, hrel₃.ifenv⟩, hrel₃, p1.ext.trans (p2.ext.trans x3),
+  refine ⟨⟨c3.state, c3.caches, c3.pins, hrel₃.ifenv, c3.limit⟩, hrel₃, p1.ext.trans (p2.ext.trans x3),
     by rw [pn3, p2.pins, p1.pins], ?_⟩
   · intro hb Q
     have key := hok3 hb

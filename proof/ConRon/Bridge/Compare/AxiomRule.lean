@@ -2,11 +2,10 @@
 # `ConRon.Bridge.Compare.AxiomRule` — what the axioms' check shows
 
 Theorem 1 for the twin's `Arena/AxiomRule.lean`.  Where axioms are allowed, the twin asks after a check
-phase that no constant the checker computes with depends on a non-standard axiom.  The twin's walk reads
-the same constants as con-leche's in another order, so the two are not compared step by step: an accepted
-walk leaves a set of names that is closed under what their records mention and holds no axiom's
-(`WalkInv`), and con-leche's `not_axiomOf_of_closed` turns such a set into the conclusion its own
-`axiomRule_sound` has (`axiomRule_run`, `NoAxiomBehind`).
+phase that no constant the checker computes with depends on a non-standard axiom.  The specification is a
+closure and then a test (`axiomBehind`), in no order: an accepted walk of the twin leaves a set of names
+closed under what their records mention, none a non-standard axiom's (`WalkInv`), so it holds what is
+reachable, and `axiomBehind` finds nothing (`axiomRule_run`).
 
 A theorem's value is read by a function, `val`; `ValueSpec` says what it answers: `storedValue` the value
 as it stands, `oleanValue` the value at a reference (`oleanValue_spec`).
@@ -30,7 +29,6 @@ import ConRon.Bridge.Frontend.Olean.Value
 import ConRon.Bridge.Inductives.StreamRecs
 import ConRon.Bridge.Inductives.Rel
 import ConRon.Bridge.Specs
-import ConLeche.Verify.Driver.RouteWorker
 import ConLeche.Verify.Driver.Oleans
 import ConRon.Bridge.Frontend.Olean.Records
 import ConRon.Bridge.Frontend.Olean.OtherValues
@@ -297,15 +295,7 @@ theorem certReads_run {n : NIdx} {nm : ConLeche.Name} {ps : List INatOpPinSet}
   have o1 := o0.trans (names_runT o0.1 hfp)
   obtain ⟨hst, o2⟩ := certNeeds_run ps hok hp hn hps o1.1 g2
   refine ⟨hst, ((o1.mono hst.ext).trans o2).2.2.of_mem fun m hm => ?_⟩
-  simp only [ConLeche.certReads, List.cons_append, List.mem_cons, List.mem_append,
-    Array.mem_toList_iff] at hm
-  simp only [List.cons_append, List.nil_append, List.mem_cons, List.mem_append]
-  rcases hm with hm | hm | hm
-  · exact .inl hm
-  · exact .inr (.inl hm)
-  · rcases foldExprsU_sub _ _ m hm with hm | hm
-    · simp at hm
-    · exact .inr (.inr hm)
+  simpa [ConLeche.certReads] using hm
 
 /-! ## What a record mentions -/
 
@@ -334,7 +324,7 @@ theorem recordRules_runT {s : AState} (hok : StateOK s) (hp : PinsOK s) :
     ∀ (rs : List IRecRule) (Rs : List RecRule) (x : Arena.NeedsSt) {y : Arena.NeedsSt}
       {s' : AState}, NeedsInvT s.store x.seen x.acc → Arena.Frontend.denoteRules s.store rs = some Rs →
       x.recordRules rs s = .ok (y, s') →
-      s' = s ∧ TOut s.store x y (Rs.flatMap fun r => r.rhs.needs ++ [r.ctor])
+      s' = s ∧ TOut s.store x y (Rs.flatMap fun r => r.ctor :: r.rhs.needs)
   | [], Rs, x, y, s', hx, hRs, h => by
     simp only [Arena.Frontend.denoteRules, Option.some.injEq] at hRs
     subst hRs
@@ -347,7 +337,8 @@ theorem recordRules_runT {s : AState} (hok : StateOK s) (hp : PinsOK s) :
     replace h := AM.bind_ok h
     obtain ⟨x1, s1, g1, h⟩ := h
     obtain ⟨rfl, o1⟩ := expr_runT hok hp hx hrhs g1
-    have o2 := o1.trans (name_runT o1.1 hc)
+    have o2 := (o1.trans (name_runT o1.1 hc)).of_mem (L' := R.ctor :: R.rhs.needs) fun m hm => by
+      simpa [or_comm] using hm
     obtain ⟨rfl, o3⟩ := recordRules_runT hok hp rs Rs' _ o2.1 hRs' h
     exact ⟨rfl, by simpa only [List.flatMap_cons] using o2.trans o3⟩
 
@@ -355,25 +346,21 @@ theorem recordRules_runT {s : AState} (hok : StateOK s) (hp : PinsOK s) :
 theorem record_runT {s s' : AState} (hok : StateOK s) (hp : PinsOK s) {x y : Arena.NeedsSt}
     {ci : IConstantInfo} {c : ConstantInfo} (hx : NeedsInvT s.store x.seen x.acc)
     (hc : Arena.Frontend.denoteCI s.store ci = some c) (h : x.record ci s = .ok (y, s')) :
-    s' = s ∧ TOut s.store x y c.mentions := by
+    s' = s ∧ TOut s.store x y c.reads := by
   obtain ⟨-, -, hty⟩ := denoteCV_inv (denoteCI_toConstantVal hc)
   simp only [Arena.NeedsSt.record] at h
   replace h := AM.bind_ok h
   obtain ⟨x1, s1, g1, h⟩ := h
   obtain ⟨rfl, o1⟩ := expr_runT hok hp hx hty g1
-  rw [ConLeche.Driver.needs_eq_readNames] at o1
   have plain : (pure x1 : AM Arena.NeedsSt) s1 = .ok (y, s') →
-      s' = s1 ∧ TOut s1.store x y (c.type.readNames ++ []) := fun h => by
+      s' = s1 ∧ TOut s1.store x y (c.toConstantVal.type.needs ++ []) := fun h => by
     obtain ⟨rfl, rfl⟩ := AM.pure_ok h
     exact ⟨rfl, by simpa using o1⟩
   cases ci with
   | recInfo v mI rP k rs =>
     obtain ⟨cv, Rs, rfl, -, hRs⟩ := denoteCI_rec_inv hc
     obtain ⟨rfl, o2⟩ := recordRules_runT hok hp rs Rs x1 o1.1 hRs h
-    refine ⟨rfl, (o1.trans o2).1, (o1.trans o2).2.1, (o1.trans o2).2.2.of_mem fun m hm => ?_⟩
-    simp only [ConstantInfo.mentions, List.mem_append, List.mem_flatMap, List.mem_cons,
-      List.not_mem_nil, or_false, ConLeche.Driver.needs_eq_readNames] at hm ⊢
-    exact hm.imp id fun ⟨r, hr, h⟩ => ⟨r, hr, h.symm⟩
+    exact ⟨rfl, o1.trans o2⟩
   | axiomInfo v => obtain ⟨cv, rfl, -⟩ := denoteCI_axiom_inv hc; exact plain h
   | defnInfo v e hh => obtain ⟨cv, z, rfl, -, -⟩ := denoteCI_defn_inv hc; exact plain h
   | thmInfo v => obtain ⟨cv, rfl, -⟩ := denoteCI_thm_inv hc; exact plain h
@@ -384,7 +371,7 @@ theorem record_runT {s s' : AState} (hok : StateOK s) (hp : PinsOK s) {x y : Are
 theorem records_runT {s : AState} (hok : StateOK s) (hp : PinsOK s) :
     ∀ (cs : List IConstantInfo) (Cs : List ConstantInfo) (x : Arena.NeedsSt) {y : Arena.NeedsSt}
       {s' : AState}, NeedsInvT s.store x.seen x.acc → Arena.Frontend.denoteCIList s.store cs = some Cs →
-      x.records cs s = .ok (y, s') → s' = s ∧ TOut s.store x y (Cs.flatMap ConstantInfo.mentions)
+      x.records cs s = .ok (y, s') → s' = s ∧ TOut s.store x y (Cs.flatMap ConstantInfo.reads)
   | [], Cs, x, y, s', hx, hCs, h => by
     simp only [Arena.Frontend.denoteCIList, Option.some.injEq] at hCs
     subst hCs
@@ -421,20 +408,20 @@ theorem declReads_run (hval : ValueSpec val st0 Inv f) {c c' : σ} {d : IDeclara
     (hok : StateOK s) (hp : PinsOK s) (hd : Arena.Frontend.denoteDecl s.store d = some dP)
     (h : declReads val c d s = .ok ((c', r), s')) :
     ParseStep s s' ∧ Inv c' ∧
-      NamesCover s'.store r (ConLeche.Cached.fillDecl f dP).mentions := by
+      NamesCover s'.store r (ConLeche.Cached.fillDecl f dP).reads := by
   have ty : ∀ {t : EIdx} {T : Expr} {r : List NIdx} {s s' : AState}, StateOK s → PinsOK s →
       denoteE s.store t = some T → declReadsType t s = .ok (r, s') →
-      s' = s ∧ NamesCover s.store r T.readNames := by
+      s' = s ∧ NamesCover s.store r T.needs := by
     intro t T r s s' hok hp ht h
     unfold declReadsType at h
     replace h := AM.bind_ok h
     obtain ⟨x, s1, g1, h⟩ := h
     obtain ⟨rfl, o⟩ := expr_runT hok hp (NeedsInvT.empty _) ht g1
     obtain ⟨rfl, rfl⟩ := AM.pure_ok h
-    exact ⟨rfl, ConLeche.Driver.needs_eq_readNames T ▸ o.2.2⟩
+    exact ⟨rfl, o.2.2⟩
   have tv : ∀ {t v : EIdx} {T V : Expr} {r : List NIdx} {s s' : AState}, StateOK s → PinsOK s →
       denoteE s.store t = some T → denoteE s.store v = some V → declReadsVal t v s = .ok (r, s') →
-      s' = s ∧ NamesCover s.store r (T.readNames ++ V.readNames) := by
+      s' = s ∧ NamesCover s.store r (T.needs ++ V.needs) := by
     intro t v T V r s s' hok hp ht hv h
     unfold declReadsVal at h
     replace h := AM.bind_ok h
@@ -444,7 +431,7 @@ theorem declReads_run (hval : ValueSpec val st0 Inv f) {c c' : σ} {d : IDeclara
     obtain ⟨y, s2, g2, h⟩ := h
     obtain ⟨rfl, o2⟩ := expr_runT hok hp o.1 hv g2
     obtain ⟨rfl, rfl⟩ := AM.pure_ok h
-    exact ⟨rfl, by simpa only [ConLeche.Driver.needs_eq_readNames] using (o.trans o2).2.2⟩
+    exact ⟨rfl, (o.trans o2).2.2⟩
   cases d with
   | axiomDecl cv | quotDecl k cv =>
     simp only [Arena.Frontend.denoteDecl, Option.map_eq_some_iff] at hd
@@ -522,9 +509,11 @@ theorem nonStdAxiom_run {d : IDeclaration} {dP : Declaration} {r : Bool} {s s' :
 
 /-! ## The index -/
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:87-92 declIndex — one record's names. -/
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:49-54 declIndex — one record's names: a name keeps the
+entry it has. -/
 theorem insertNames_mem (i : Nat) : ∀ (ns : List NIdx) (idx : Std.HashMap NIdx Nat) (n : NIdx),
-    (∀ j, (Arena.Frontend.insertNames idx i ns)[n]? = some j → idx[n]? = some j ∨ j = i ∧ n ∈ ns) ∧
+    (∀ j, (Arena.Frontend.insertNames idx i ns)[n]? = some j →
+      idx[n]? = some j ∨ idx[n]? = none ∧ j = i ∧ n ∈ ns) ∧
       ((idx[n]?.isSome = true ∨ n ∈ ns) →
         (Arena.Frontend.insertNames idx i ns)[n]?.isSome = true)
   | [], idx, n => ⟨fun j h => .inl h, fun h => h.resolve_right (by simp)⟩
@@ -534,14 +523,19 @@ theorem insertNames_mem (i : Nat) : ∀ (ns : List NIdx) (idx : Std.HashMap NIdx
     constructor
     · intro j h
       replace h := h1 j h
-      rcases h with h | ⟨rfl, h⟩
-      · split at h
-        · exact .inl h
-        · rw [Std.HashMap.getElem?_insert] at h
-          split at h
-          · next he => exact .inr ⟨(Option.some.inj h).symm, by simp [eq_of_beq he]⟩
-          · exact .inl h
-      · exact .inr ⟨rfl, List.mem_cons_of_mem _ h⟩
+      by_cases hc : idx.contains m = true
+      · rw [ite_eq_left hc] at h
+        exact h.imp id fun h => ⟨h.1, h.2.1, List.mem_cons_of_mem _ h.2.2⟩
+      · rw [ite_eq_right hc, Std.HashMap.getElem?_insert] at h
+        split at h
+        · next he =>
+          obtain rfl := eq_of_beq he
+          have hn : idx[m]? = none := by
+            rw [Std.HashMap.contains_eq_isSome_getElem?] at hc; simpa using hc
+          rcases h with h | h
+          · exact .inr ⟨hn, (Option.some.inj h).symm, by simp⟩
+          · exact nomatch h.1
+        · exact h.imp id fun h => ⟨h.1, h.2.1, List.mem_cons_of_mem _ h.2.2⟩
     · intro h
       apply h2
       rcases h with h | h
@@ -556,14 +550,16 @@ theorem insertNames_mem (i : Nat) : ∀ (ns : List NIdx) (idx : Std.HashMap NIdx
           · simp
         · exact .inr h
 
-/-- con-leche: ConLeche/Verify/AxiomRule.lean declIndex_sound, declIndex_complete — **the name index**:
-an entry is the position of a record that declares the name, and every declared name has one. -/
+/-- con-leche: ConLeche/Verify/Cached/AxiomRuleC.lean declIndex_spec — **the name index**: an entry is
+the position of the first record that declares the name, and every declared name has one. -/
 theorem nameIndex_mem (ds : Array IDeclaration) : ∀ (m k : Nat) (idx : Std.HashMap NIdx Nat),
     ds.size - k = m →
-    (∀ (n : NIdx) (j : Nat), idx[n]? = some j → ∃ d : IDeclaration, ds[j]? = some d ∧ n ∈ d.names) →
+    (∀ (n : NIdx) (j : Nat), idx[n]? = some j → ∃ d : IDeclaration, ds[j]? = some d ∧ n ∈ d.names ∧
+      ∀ i < j, ∀ d' : IDeclaration, ds[i]? = some d' → n ∉ d'.names) →
     (∀ (j : Nat) (d : IDeclaration), j < k → ds[j]? = some d → ∀ n ∈ d.names, idx[n]?.isSome = true) →
     (∀ (n : NIdx) (j : Nat), (Arena.Frontend.nameIndex ds idx k)[n]? = some j →
-      ∃ d : IDeclaration, ds[j]? = some d ∧ n ∈ d.names) ∧
+      ∃ d : IDeclaration, ds[j]? = some d ∧ n ∈ d.names ∧
+        ∀ i < j, ∀ d' : IDeclaration, ds[i]? = some d' → n ∉ d'.names) ∧
       ∀ d ∈ ds, ∀ n ∈ d.names, (Arena.Frontend.nameIndex ds idx k)[n]?.isSome = true
   | 0, k, idx, hm, h1, h2 => by
     rw [Arena.Frontend.nameIndex, dite_eq_right (by omega)]
@@ -574,15 +570,55 @@ theorem nameIndex_mem (ds : Array IDeclaration) : ∀ (m k : Nat) (idx : Std.Has
     have hk : k < ds.size := by omega
     rw [Arena.Frontend.nameIndex, dite_eq_left hk]
     refine nameIndex_mem ds m (k + 1) _ (by omega) (fun n j h => ?_) fun j d hj hd n hn => ?_
-    · rcases (insertNames_mem k _ idx n).1 j h with h | ⟨rfl, h⟩
+    · rcases (insertNames_mem k _ idx n).1 j h with h | ⟨h0, rfl, h⟩
       · exact h1 n j h
-      · exact ⟨_, Array.getElem?_eq_getElem hk, h⟩
+      · refine ⟨_, Array.getElem?_eq_getElem hk, h, fun i hi d' hd' hn => ?_⟩
+        have := h2 i d' hi hd' n hn
+        rw [h0] at this; exact nomatch this
     · refine (insertNames_mem k _ idx n).2 ?_
       by_cases he : j = k
       · subst he
         rw [Array.getElem?_eq_getElem hk] at hd
         exact .inr (Option.some.inj hd ▸ hn)
       · exact .inl (h2 j d (by omega) hd n hn)
+
+/-- con-leche: ConLeche/Kernel/AxiomRule.lean declOf — **the name index finds the declaration of a
+name**: the first that declares it, whatever the values that are filled in. -/
+theorem nameIndex_declOf {st : EStore} (hwf : StoreWF st) (f : Expr → Expr) {ds : Array IDeclaration}
+    {dsP : Array Declaration} (hds : denoteDeclArray st ds = some dsP) {h : NIdx}
+    {n : ConLeche.Name} (hh : denoteN st.ns h = some n) :
+    declOf (dsP.toList.map (ConLeche.Cached.fillDecl f)) n =
+      ((Arena.Frontend.nameIndex ds ∅ 0)[h]?.bind (dsP[·]?)).map (ConLeche.Cached.fillDecl f) := by
+  obtain ⟨hsound, hcomplete⟩ := nameIndex_mem ds _ 0 ∅ rfl (by simp) (by simp)
+  have hsz := denoteDeclArray_size hds
+  -- a record declares `n` exactly if the twin's declares the handle
+  have hnames : ∀ (i : Nat) (hi : i < ds.size) (hi' : i < dsP.size),
+      h ∈ ds[i].names ↔ (ConLeche.Cached.fillDecl f dsP[i]).names.contains n = true := by
+    intro i hi hi'
+    have h1 := declNames_denote (declAt_denote hds hi)
+    rw [getElem!_pos dsP i hi'] at h1
+    rw [ConLeche.Driver.names_fillDecl, ← denoteNList_contains hwf _ _ h1 _ _ hh]
+    exact List.elem_iff.symm
+  unfold declOf
+  cases hk : (Arena.Frontend.nameIndex ds ∅ 0)[h]? with
+  | none =>
+    refine List.find?_eq_none.mpr fun d hd hn => ?_
+    obtain ⟨d0, hd0, rfl⟩ := List.mem_map.mp hd
+    obtain ⟨i, hi, rfl⟩ := Array.getElem_of_mem (Array.mem_toList_iff.mp hd0)
+    have hi' : i < ds.size := hsz ▸ hi
+    have := hcomplete _ (Array.getElem_mem hi') h ((hnames i hi' hi).mpr hn)
+    rw [hk] at this; exact nomatch this
+  | some k =>
+    obtain ⟨d, hd, hm, hfirst⟩ := hsound h k hk
+    obtain ⟨hk', rfl⟩ := Array.getElem?_eq_some_iff.mp hd
+    have hkP : k < dsP.size := hsz ▸ hk'
+    rw [Option.bind_some, Array.getElem?_eq_getElem hkP, Option.map_some]
+    refine List.find?_eq_some_iff_getElem.mpr ⟨(hnames k hk' hkP).mp hm, k, by simpa using hkP,
+      by simp, fun j hj => ?_⟩
+    have hj' : j < ds.size := by omega
+    have hjP : j < dsP.size := by omega
+    have := fun hc => hfirst j hj _ (Array.getElem?_eq_getElem hj') ((hnames j hj' hjP).mpr hc)
+    simpa using this
 
 /-! ## The walk -/
 
@@ -593,7 +629,7 @@ is read, to be read, or declared by nothing. -/
     (dsP : Array Declaration) (seen : Std.HashMap NIdx Bool) (pend : List NIdx) : Prop :=
   ∀ n, seen.contains n = true → ∃ k dP, idx[n]? = some k ∧ dsP[k]? = some dP ∧
     ConLeche.nonStdAxiom (ConLeche.Cached.fillDecl f dP) = false ∧
-    ∀ m ∈ (ConLeche.Cached.fillDecl f dP).mentions, ∃ h, denoteN st.ns h = some m ∧
+    ∀ m ∈ (ConLeche.Cached.fillDecl f dP).reads, ∃ h, denoteN st.ns h = some m ∧
       (seen.contains h = true ∨ h ∈ pend ∨ idx[h]? = none)
 
 theorem WalkInv.mono {st st' : EStore} {idx : Std.HashMap NIdx Nat} {dsP : Array Declaration}
@@ -755,18 +791,9 @@ theorem axiomRuleGo_run (hval : ValueSpec val st0 Inv f) {idx : Std.HashMap NIdx
       exact ⟨h, denoteN_ext h2 (hst2.ext.trans hst3.ext), (hr h h1).imp (hg2 h) id⟩
     · exact hr2 m hm
 
-/-- con-leche: ConLeche/Verify/AxiomRule.lean axiomRule_sound — **what the axioms' check shows of the
-records `ds`**: nothing a certified constant's check reads depends on a non-standard axiom, among
-declarations `D` of `ds` whose names `ds` declares once, but for non-standard axioms. -/
-@[expose] def NoAxiomBehind (pins : List NatOpPinSet) (ds : List Declaration) : Prop :=
-  ∀ D : Declaration → Prop, (∀ d, D d → d ∈ ds) →
-    (∀ d, D d → ∀ d' ∈ ds, ∀ n, n ∈ d.names → n ∈ d'.names →
-      ConLeche.nonStdAxiom d' = true ∨ d = d') →
-    ∀ d, D d → ∀ n ∈ d.names, n ∈ ConLeche.certNames pins → ∀ a, ¬ AxiomOf D d a
-
-/-- con-leche: ConLeche/Verify/AxiomRule.lean axiomRule_sound — **THEOREM 1 for the axioms' check**: the
-state moves as a read moves it, and where axioms are allowed, the records with their values filled in
-by `f` have no axiom behind what the checker computes with. -/
+/-- con-leche: ConLeche/Kernel/AxiomRule.lean axiomBehind — **THEOREM 1 for the axioms' check**: the
+state moves as a read moves it, and where axioms are allowed, the specification finds no axiom behind
+what the checker computes with, in the records with their values filled in by `f`. -/
 theorem axiomRule_run (hval : ValueSpec val st0 Inv f) {ds : Array IDeclaration}
     {dsP : List Declaration} {ps : List INatOpPinSet} {psP : List NatOpPinSet} {c : σ}
     {allow : Bool} {s s' : AState} (hc : Inv c) (hx : Ext st0 s.store) (hok : StateOK s)
@@ -774,7 +801,7 @@ theorem axiomRule_run (hval : ValueSpec val st0 Inv f) {ds : Array IDeclaration}
     (hds : denoteDecls s.store ds.toList = some dsP)
     (h : Arena.axiomRule val c allow ps ds s = .ok ((), s')) :
     ParseStep s s' ∧ (allow = true →
-      NoAxiomBehind psP (dsP.map (ConLeche.Cached.fillDecl f))) := by
+      axiomBehind psP (dsP.map (ConLeche.Cached.fillDecl f)) = none) := by
   cases allow with
   | false =>
     obtain ⟨-, rfl⟩ := AM.pure_ok h
@@ -790,52 +817,29 @@ theorem axiomRule_run (hval : ValueSpec val st0 Inv f) {ds : Array IDeclaration}
     (hp.mono hst.ext hst.pins) hops (PinsDenote.mono hst.ext _ _ hps)
     (denoteDeclArray_ext hst.ext hds) (fun n hn => by simp at hn) h
   have hds' := denoteDeclArray_ext (hst.ext.trans hst2.ext) hds
-  obtain ⟨hsound, hcomplete⟩ := nameIndex_mem ds _ 0 ∅ rfl (by simp) (by simp)
-  have hwf := hst2.ok.wf
-  -- a record's names, by handle
-  have declared : ∀ {d : Declaration} {n : ConLeche.Name} {h : NIdx},
-      d ∈ dsP.toList.map (ConLeche.Cached.fillDecl f) → n ∈ d.names →
-      denoteN s'.store.ns h = some n → (Arena.Frontend.nameIndex ds ∅ 0)[h]?.isSome = true := by
-    intro d n h hd hn hh
-    obtain ⟨d0, hd0, rfl⟩ := List.mem_map.mp hd
-    rw [ConLeche.Driver.names_fillDecl] at hn
-    obtain ⟨i, hi, rfl⟩ := Array.getElem_of_mem (Array.mem_toList_iff.mp hd0)
-    have hi' : i < ds.size := by rw [denoteDeclArray_size hds']; exact hi
-    have h1 := declNames_denote (declAt_denote hds' hi')
-    rw [getElem!_pos dsP i hi] at h1
-    obtain ⟨h', hm, h2⟩ := denoteNList_mem h1 n hn
-    obtain rfl := denoteN_injS hwf h2 hh
-    exact hcomplete _ (Array.getElem_mem hi') _ hm
-  refine ⟨hst.trans hst2, fun _ D hD once d hd n hn hcert => ?_⟩
-  obtain ⟨h, h1, h2⟩ := hr n hcert
-  refine ConLeche.Verify.not_axiomOf_of_closed
-    (S := fun m => ∃ h, seen.contains h = true ∧ denoteN s'.store.ns h = some m)
-    (fun e m he hme ⟨h, hs, hh⟩ => ?_) hd hn
-    ⟨h, h2.resolve_right fun h0 => ?_, h1⟩
-  · obtain ⟨k, dP, k1, k2, k3, k4⟩ := hw h hs
-    obtain ⟨d0, k5, k6⟩ := hsound h k k1
-    obtain ⟨hk, rfl⟩ := Array.getElem?_eq_some_iff.mp k5
-    have hkP : k < dsP.size := denoteDeclArray_size hds' ▸ hk
-    have h3 := declNames_denote (declAt_denote hds' hk)
-    rw [getElem!_pos dsP k hkP] at h3
-    obtain rfl : dsP[k] = dP := by simpa [Array.getElem?_eq_getElem hkP] using k2
-    obtain ⟨y, hy, h4⟩ := denoteNList_mem_handle h3 h k6
-    obtain rfl := Option.some.inj (h4.symm.trans hh)
-    have hin : ConLeche.Cached.fillDecl f dsP[k] ∈
-        dsP.toList.map (ConLeche.Cached.fillDecl f) :=
-      List.mem_map_of_mem (Array.mem_toList_iff.mpr (Array.getElem_mem hkP))
-    rcases once e he _ hin y hme (by rw [ConLeche.Driver.names_fillDecl]; exact hy) with h | rfl
-    · rw [k3] at h; exact nomatch h
-    · refine ⟨k3, fun m hm ⟨e', he', hme'⟩ => ?_⟩
-      obtain ⟨h', h5, h6⟩ := k4 m hm
-      refine ⟨h', ?_, h5⟩
+  have hdecl := fun {h : NIdx} {n} (hh : denoteN s'.store.ns h = some n) =>
+    nameIndex_declOf hst2.ok.wf f hds' hh
+  refine ⟨hst.trans hst2, fun _ => ConLeche.Verify.axiomBehind_eq_none.mpr fun n hn d hd => ?_⟩
+  -- what is reachable was read, or nothing declares it
+  have hT := hn.closed (T := fun m => (∃ h, seen.contains h = true ∧ denoteN s'.store.ns h = some m) ∨
+      declOf (dsP.toList.map (ConLeche.Cached.fillDecl f)) m = none)
+    (fun m hm => ?_) fun m hm k hk => ?_
+  · obtain ⟨h, hs, hh⟩ := hT.resolve_right (by rw [hd]; exact nofun)
+    obtain ⟨k, dP, k1, k2, k3, -⟩ := hw h hs
+    rw [hdecl hh, k1, Option.bind_some, k2, Option.map_some] at hd
+    exact Option.some.inj hd ▸ k3
+  · obtain ⟨h, h1, h2⟩ := hr m hm
+    exact h2.imp (fun h2 => ⟨h, h2, h1⟩) fun h2 => by rw [hdecl h1, h2]; rfl
+  · unfold declReadsOf at hk
+    rcases hm with ⟨h, hs, hh⟩ | hm
+    · obtain ⟨j, dP, k1, k2, -, k4⟩ := hw h hs
+      rw [hdecl hh, k1, Option.bind_some, k2, Option.map_some] at hk
+      obtain ⟨h', h5, h6⟩ := k4 k hk
       rcases h6 with h6 | h6 | h6
-      · exact h6
+      · exact .inl ⟨h', h6, h5⟩
       · simp at h6
-      · have := declared (hD e' he') hme' h5
-        rw [h6] at this; exact nomatch this
-  · have := declared (hD d hd) hn h1
-    rw [h0] at this; exact nomatch this
+      · exact .inr (by rw [hdecl h5, h6]; rfl)
+    · rw [hm] at hk; exact nomatch hk
 
 end Walk
 

@@ -82,36 +82,36 @@ One lemma per clause of con-leche's `checkDeclKind`, in the shape the arm's last
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the `.thmDecl`
 arm). -/
-theorem checkDecl_thm_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_thm_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c = .ok ())
-    (h2 : ConLeche.checkThmVal (ConLeche.pureOps μ) env c x = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.thmDecl c x)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c = .ok ())
+    (h2 : ConLeche.checkThmVal (ConLeche.pureOps cfg) env c x = .ok env') :
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.thmDecl c x)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, h1, h2, bind, Except.bind]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.opaqueDecl` arm) with the compiler-trust gate NOT taken. -/
-theorem checkDecl_opaque_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_opaque_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env2 : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false true = .ok ())
-    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false true = .ok ())
+    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x = .ok env2)
     (h3 : ConLeche.reduceOpNames.contains c.name = false) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, Bool.false_eq_true, ite_false, bind,
     Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.opaqueDecl` arm) with the compiler-trust gate TAKEN. -/
-theorem checkDecl_opaque_pin_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_opaque_pin_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env2 : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false true = .ok ())
-    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false true = .ok ())
+    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x = .ok env2)
     (h3 : ConLeche.reduceOpNames.contains c.name = true)
-    (h4 : ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 c.name x
+    (h4 : ConLeche.checkReducePin (ConLeche.pureOps cfg) env env2 c.name x
       = .ok ()) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_true, bind, Except.bind,
     pure, Except.pure]
@@ -151,36 +151,36 @@ theorem checkDecl_defn_pure {allow : Bool} {pinsP : List NatOpPinSet} {env env2 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — the
 `Quot.sound` record: the quotient package's own record, compared with its pin and
 installed at its names. -/
-theorem checkDecl_axiom_quotSound_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_quotSound_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal}
     (hnm : c.name = ConLeche.quotSoundName)
     (h : ConLeche.checkQuotRecord (m := CheckM) env .sound c = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, hnm, ite_true]; exact h
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — a standard
 axiom, installed. -/
-theorem checkDecl_axiom_std_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_std_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, ite_true, bind, Except.bind,
     pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind —
 `Lean.trustCompiler`, installed. -/
-theorem checkDecl_axiom_trust_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_trust_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : c.name = ConLeche.trustCompilerName)
     (h4 : ConLeche.trustCompilerOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   have hnm' : ¬ (ConLeche.trustCompilerName = ConLeche.quotSoundName) := h3 ▸ hnm
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_eq_right hnm', Bool.false_eq_true,
@@ -188,16 +188,16 @@ theorem checkDecl_axiom_trust_pure {μ : CheckMode} {allow : Bool}
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — an
 `ofReduce*` axiom, installed. -/
-theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_ofReduce_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : ¬ (c.name = ConLeche.trustCompilerName))
     (h4 : c.name = ConLeche.ofReduceNatName ∨
       c.name = ConLeche.ofReduceBoolName)
     (h5 : ConLeche.ofReduceAxOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, h5, Bool.false_eq_true,
     ite_false, ite_true, ite_eq_right h3, ite_eq_left h4, bind, Except.bind, pure,
@@ -205,17 +205,17 @@ theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode} {allow : Bool}
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-36 checkOtherAxiom — any other axiom: the
 non-standard axioms' arm (`sorryAx`'s record among them) decides. -/
-theorem checkDecl_axiom_other_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_other_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : ¬ (c.name = ConLeche.trustCompilerName))
     (h4 : ¬ (c.name = ConLeche.ofReduceNatName ∨
       c.name = ConLeche.ofReduceBoolName))
     (h5 : ¬ (c.name = ConLeche.propextName ∨ c.name = ConLeche.choiceName))
     (h6 : ConLeche.checkOtherAxiom (m := CheckM) allow env c = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2,
     Bool.false_eq_true, ite_false, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5,

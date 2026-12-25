@@ -125,31 +125,32 @@ pushed, before the next flush).  Every read-only twin of the tier (the index
 lookups, the name and pin reads) needs only this; a knot call needs the
 caches too, and gets them from the flush that precedes it
 (`ReadOK.flush`). -/
-structure ReadOK (env : Env) (fe : IFEnv) (s : AState) : Prop where
+structure ReadOK (lim : Nat) (env : Env) (fe : IFEnv) (s : AState) : Prop where
   state : StateOK s
   pins : PinsOK s
   ienv : IFEnvOK env fe s
+  limit : s.pins.maxNatSize = lim
 
 theorem _root_.ConRon.Bridge.CheckOK.toR {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK lim env fe s) : ReadOK env fe s :=
-  ⟨h.state, h.pins, h.ienv⟩
+    (h : CheckOK lim env fe s) : ReadOK lim env fe s :=
+  ⟨h.state, h.pins, h.ienv, h.limit⟩
 
-theorem ReadOK.mono {env : Env} {fe : IFEnv} {s s' : AState} (h : ReadOK env fe s)
+theorem ReadOK.mono {env : Env} {fe : IFEnv} {s s' : AState} (h : ReadOK lim env fe s)
     (hok : StateOK s') (hx : Ext s.store s'.store) (hp : s'.pins = s.pins) :
-    ReadOK env fe s' :=
-  ⟨hok, h.pins.mono hx hp, h.ienv.mono hx⟩
+    ReadOK lim env fe s' :=
+  ⟨hok, h.pins.mono hx hp, h.ienv.mono hx, hp ▸ h.limit⟩
 
 /-- con-leche: ConLeche/Cached/CheckerC.lean flushC — **the flush restores
 `CheckOK` at any index the state reads correctly**: the caches go, and the
 empty cache set is sound at every environment (`CacheOK.of_empty`). -/
 theorem ReadOK.flush {env : Env} {fe : IFEnv} {s s' : AState}
-    (h : ReadOK env fe s) (hrun : Arena.flushCaches s = .ok ((), s')) :
+    (h : ReadOK lim env fe s) (hrun : Arena.flushCaches s = .ok ((), s')) :
     CheckOK lim env fe s' ∧ InstStep s s' ∧ s'.store = s.store := by
   have e : Arena.flushCaches s = .ok ((), { s with caches := Caches.empty }) := rfl
   rw [e] at hrun
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Except.ok.inj hrun)
   exact ⟨⟨⟨h.state.wf⟩, CacheOK.of_empty rfl, ⟨h.pins.1, h.pins.2, h.pins.3, h.pins.4,
-      h.pins.5, h.pins.6, h.pins.7⟩, ⟨h.ienv.1, h.ienv.2, h.ienv.3, h.ienv.4, h.ienv.5, h.ienv.6⟩⟩,
+      h.pins.5, h.pins.6, h.pins.7⟩, ⟨h.ienv.1, h.ienv.2, h.ienv.3, h.ienv.4, h.ienv.5, h.ienv.6⟩, h.limit⟩,
     ⟨⟨h.state.wf⟩, Ext.refl _, rfl⟩, rfl⟩
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `ienv` clause) — the
@@ -710,7 +711,7 @@ theorem fvarB_pstep {fuel : Nat} {s₀ s' : AState} {e : EIdx} {eP : Expr}
 the index, never the caches. -/
 theorem constsResolveFFast_runR {env : Env} {fe : IFEnv}
     {e : EIdx} {x : Expr} {r : Bool} {s s' : AState}
-    (hck : ReadOK env fe s) (hd : denoteE s.store e = some x)
+    (hck : ReadOK lim env fe s) (hd : denoteE s.store e = some x)
     (hrun : Arena.constsResolveFFast fe e s = .ok (r, s')) :
     s'.store = s.store ∧ s'.caches = s.caches ∧ s'.pins = s.pins ∧
       r = Expr.constsResolve env x := by
@@ -726,7 +727,7 @@ theorem constsResolveFFast_runR {env : Env} {fe : IFEnv}
 /-- con-leche: none — `constsResolveFFast` at the pure-grade frame: it moves
 neither the store, the caches nor the pins. -/
 theorem constsResolveFFast_pstep {env : Env} {fe : IFEnv}
-    {s₀ s' : AState} {e : EIdx} {eP : Expr} {r : Bool} (hok : ReadOK env fe s₀)
+    {s₀ s' : AState} {e : EIdx} {eP : Expr} {r : Bool} (hok : ReadOK lim env fe s₀)
     (he : denoteE s₀.store e = some eP)
     (hrun : Arena.constsResolveFFast fe e s₀ = .ok (r, s')) :
     PStep s₀ s' ∧ r = eP.constsResolve env := by
@@ -738,11 +739,11 @@ theorem constsResolveFFast_pstep {env : Env} {fe : IFEnv}
 theorem allM_E_ckQ {env : Env} {fe : IFEnv} {f : EIdx → AM Bool}
     {F : Expr → Bool} (Q : EStore → Prop)
     (hQ : ∀ {st st' : EStore}, Ext st st' → Q st → Q st')
-    (hf : ∀ (e : EIdx) (eP : Expr) (s₀ s' : AState) (x : Bool), ReadOK env fe s₀ →
+    (hf : ∀ (e : EIdx) (eP : Expr) (s₀ s' : AState) (x : Bool), ReadOK lim env fe s₀ →
       Q s₀.store → denoteE s₀.store e = some eP → f e s₀ = .ok (x, s') →
       PStep s₀ s' ∧ x = F eP) :
     ∀ (es : List EIdx) (esP : List Expr) (s₀ s' : AState) (x : Bool),
-      ReadOK env fe s₀ → Q s₀.store → Frontend.denoteEList s₀.store es = some esP →
+      ReadOK lim env fe s₀ → Q s₀.store → Frontend.denoteEList s₀.store es = some esP →
       es.allM f s₀ = .ok (x, s') → PStep s₀ s' ∧ x = esP.all F := by
   intro es
   induction es with
@@ -796,7 +797,7 @@ theorem whnf_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
   obtain ⟨h1, h2, h3, v, hv, hwv, hF⟩ := AM.of_run (P := fun u => u = s)
     (Q := fun r u => CheckOK lim env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
       Core.SimE (ConLeche.whnf (.verified lim) false env) d eP u.store r)
-    rfl hrun ((hk.knot env fe henv).whnf s d e eP hok he hw)
+    rfl hrun ((hk.knot lim env fe henv).whnf s d e eP hok he hw)
   exact ⟨⟨h1, h2, h3⟩, v, hv, hwv, FOk.whnf hF⟩
 
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:27 CheckerOps.inferType — the
@@ -811,7 +812,7 @@ theorem infer_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
   obtain ⟨h1, h2, h3, v, hv, hwv, hF⟩ := AM.of_run (P := fun u => u = s)
     (Q := fun r u => CheckOK lim env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
       Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) d eP u.store r)
-    rfl hrun ((hk.knot env fe henv).infer s d e eP hok he hw)
+    rfl hrun ((hk.knot lim env fe henv).infer s d e eP hok he hw)
   exact ⟨⟨h1, h2, h3⟩, v, hv, hwv, FOk.inferType hF⟩
 
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:27 CheckerOps.ensureSort — the
@@ -826,7 +827,7 @@ theorem ensureSort_crun (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
   obtain ⟨h1, h2, h3, u, hu, hF⟩ := AM.of_run (P := fun u => u = s)
     (Q := fun r u => CheckOK lim env fe u ∧ Ext s.store u.store ∧ u.pins = s.pins ∧
       SimL (ConLeche.ensureSortCore (.verified lim) false env) d eP u.store r)
-    rfl hrun (hk.sort env fe henv s d e eP hok he hw)
+    rfl hrun (hk.sort lim env fe henv s d e eP hok he hw)
   exact ⟨⟨h1, h2, h3⟩, u, hu, FOk.ensureSort hF⟩
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean instantiateLevelParams — the

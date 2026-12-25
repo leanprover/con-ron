@@ -34,11 +34,11 @@ namespace ConRon.Bridge.Inductives
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 open ConLeche ConRon.Arena ConRon.Bridge
 
 namespace SR
-
-variable {lim : Nat}
 
 /-! ## The list relations -/
 
@@ -236,7 +236,7 @@ theorem recDomsAt_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvW
     obtain ⟨hs2, hb'⟩ := fvarTypeD_run hok.state hdb k2
     rw [hs2] at z2
     obtain ⟨v, s3, k3, z3⟩ := AM.bind_ok z2
-    obtain ⟨c3, hF3⟩ := defeq_crun (hk.knot env fe henv) hok ha' hb' (hcs j a ha)
+    obtain ⟨c3, hF3⟩ := defeq_crun (hk.knot lim env fe henv) hok ha' hb' (hcs j a ha)
       (hcg j b hb) k3
     obtain ⟨hv, z4⟩ := AM.dunless_ok AM.Never.fail_any z3
     obtain ⟨c4, _, -, hF4⟩ := ih (j + 1) s3 s' r c3.ok
@@ -288,7 +288,7 @@ theorem recTyOpened_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : En
   obtain ⟨c1, _, -, hF1⟩ := recDomsAt_spec fe hk henv rec sfvs gfvs sfvsP gfvsP hcs hcg n 0
     s₀ s1 _ hok ⟨hsf, hgf⟩ k1
   obtain ⟨v, s2, k2, z2⟩ := AM.bind_ok z1
-  obtain ⟨c2, hF2⟩ := defeq_crun (hk.knot env fe henv) c1.ok (denote_ext hsr c1.ext)
+  obtain ⟨c2, hF2⟩ := defeq_crun (hk.knot lim env fe henv) c1.ok (denote_ext hsr c1.ext)
     (denote_ext hgr c1.ext) hrs hrg k2
   obtain ⟨hv, z3⟩ := AM.dunless_ok (AM.Never.fail _) z2
   obtain ⟨rfl, rfl⟩ := AM.pure_ok z3
@@ -397,12 +397,12 @@ theorem ruleAgree_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvW
   obtain ⟨c5, tgP, htgP, hwtg, hF5⟩ := infer_crun hk henv c4.ok (denote_ext hg c14.ext) hwg k5
   have c15 := c14.trans c5
   obtain ⟨v1, s6, k6, z9⟩ := AM.bind_ok z8
-  obtain ⟨c6, hF6⟩ := defeq_crun (hk.knot env fe henv) c5.ok (denote_ext htsP c5.ext) htgP
+  obtain ⟨c6, hF6⟩ := defeq_crun (hk.knot lim env fe henv) c5.ok (denote_ext htsP c5.ext) htgP
     hwts hwtg k6
   obtain ⟨hv1, z10⟩ := AM.dunless_ok AM.Never.fail_any z9
   have c16 := c15.trans c6
   obtain ⟨v2, s7, k7, z11⟩ := AM.bind_ok z10
-  obtain ⟨c7, hF7⟩ := defeq_crun (hk.knot env fe henv) c6.ok (denote_ext hs c16.ext)
+  obtain ⟨c7, hF7⟩ := defeq_crun (hk.knot lim env fe henv) c6.ok (denote_ext hs c16.ext)
     (denote_ext hg c16.ext) hws hwg k7
   obtain ⟨hv2, z12⟩ := AM.dunless_ok (AM.Never.fail _) z11
   obtain ⟨rfl, rfl⟩ := AM.pure_ok z12

@@ -204,9 +204,9 @@ theorem CVTypeWF.cons {env : Env} {cv : ConstantVal} {c : ConstantInfo}
 con-leche: ConLeche/Verify/Extend/Inversions.lean:122 checkConstantVal_litShapeAt
 **The type clauses of a CHECKED constant**, off con-leche's own inversions:
 four guards on the type as stored, and the literal shape. -/
-theorem checkConstantVal_typeWF {μ : CheckMode} {env : Env}
+theorem checkConstantVal_typeWF {cfg : CoreConfig} {env : Env}
     {cv : ConstantVal} {a b c : Bool}
-    (h : ConLeche.checkConstantVal (ConLeche.pureOps μ) env cv a b c = .ok ()) :
+    (h : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env cv a b c = .ok ()) :
     CVTypeWF env cv := by
   obtain ⟨-, -, hlbt, hitf, _, _, htp, htr, -, -⟩ :=
     ConLeche.checkConstantVal_inv h
@@ -252,31 +252,31 @@ accepted check is one `simp` over its guards and its two core verdicts. -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:33-46 checkDefnVal — the pure side
 of an accepted check, . -/
-theorem checkDefnVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkDefnVal_pure {cfg : CoreConfig} {env : Env} {c : ConstantVal}
     {x vt : Expr} {hint : ReducibilityHint}
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
     (gr : x.constsResolve env = true)
-    (hI : ConLeche.inferTypeCore μ false env 0 x = .ok vt)
-    (hD : ConLeche.isDefEqCore μ false env 0 vt c.type = .ok true) :
-    ConLeche.checkDefnVal (ConLeche.pureOps μ) env c x hint
+    (hI : ConLeche.inferTypeCore cfg false env 0 x = .ok vt)
+    (hD : ConLeche.isDefEqCore cfg false env 0 vt c.type = .ok true) :
+    ConLeche.checkDefnVal (ConLeche.pureOps cfg) env c x hint
       = .ok ⟨.defnInfo c x hint :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDefnVal, ConLeche.pureOps, gb, gf, gl, gr, hI, hD,
     Bool.false_eq_true, ite_false, ite_true, bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:58-78 checkThmVal — the pure side
 of an accepted check. -/
-theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkThmVal_pure {cfg : CoreConfig} {env : Env} {c : ConstantVal}
     {x sty vt : Expr} {u : Level}
-    (hs : ConLeche.inferTypeCore μ false env 0 c.type = .ok sty)
-    (hu : ConLeche.ensureSortCore μ false env 0 sty = .ok u)
+    (hs : ConLeche.inferTypeCore cfg false env 0 c.type = .ok sty)
+    (hu : ConLeche.ensureSortCore cfg false env 0 sty = .ok u)
     (he : ConLeche.Level.isEquiv u .zero = true)
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
     (gr : x.constsResolve env = true)
-    (hI : ConLeche.inferTypeCore μ false env 0 x = .ok vt)
-    (hD : ConLeche.isDefEqCore μ false env 0 vt c.type = .ok true) :
-    ConLeche.checkThmVal (ConLeche.pureOps μ) env c x
+    (hI : ConLeche.inferTypeCore cfg false env 0 x = .ok vt)
+    (hD : ConLeche.isDefEqCore cfg false env 0 vt c.type = .ok true) :
+    ConLeche.checkThmVal (ConLeche.pureOps cfg) env c x
       = .ok ⟨.thmInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkThmVal, ConLeche.pureOps, hs, hu, he,
     gb, gf, gl, gr, hI, hD, Bool.false_eq_true, ite_false, ite_true, bind, Except.bind,
@@ -284,14 +284,14 @@ theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:89-102 checkOpaqueVal — the pure
 side of an accepted check. -/
-theorem checkOpaqueVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkOpaqueVal_pure {cfg : CoreConfig} {env : Env} {c : ConstantVal}
     {x vt : Expr}
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
     (gr : x.constsResolve env = true)
-    (hI : ConLeche.inferTypeCore μ false env 0 x = .ok vt)
-    (hD : ConLeche.isDefEqCore μ false env 0 vt c.type = .ok true) :
-    ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x
+    (hI : ConLeche.inferTypeCore cfg false env 0 x = .ok vt)
+    (hD : ConLeche.isDefEqCore cfg false env 0 vt c.type = .ok true) :
+    ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkOpaqueVal, ConLeche.pureOps, gb, gf, gl, gr, hI, hD,
     Bool.false_eq_true, ite_false, ite_true, bind, Except.bind, pure, Except.pure]
@@ -323,7 +323,7 @@ theorem checkDefnVal_bridge {env : Env}
       ConLeche.litShapeOk (.defnInfo c x hint) = true ∧
       ConLeche.checkDefnVal (ConLeche.pureOps (.verified lim)) env c x hint
         = .ok ⟨.defnInfo c x hint :: env.consts, env.tables⟩ := by
-  have hknot := hk.knot env fe hok.envWF
+  have hknot := hk.knot lim env fe hok.envWF
   simp only [Arena.checkDefnVal] at hrun
   -- 1. the value's guards
   obtain ⟨u1, s1, g1, r1⟩ := AM.bind_ok hrun
@@ -390,8 +390,8 @@ theorem checkThmVal_bridge {env : Env}
       ConLeche.litShapeOk (.thmInfo c) = true ∧
       ConLeche.checkThmVal (ConLeche.pureOps (.verified lim)) env c x
         = .ok ⟨.thmInfo c :: env.consts, env.tables⟩ := by
-  have hknot := hk.knot env fe hok.envWF
-  have hsortS := hk.sort env fe hok.envWF
+  have hknot := hk.knot lim env fe hok.envWF
+  have hsortS := hk.sort lim env fe hok.envWF
   have hwsty : ConLeche.Expr.WScoped 0 c.type :=
     ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar
   obtain ⟨-, -, hty0⟩ := denoteCV_inv hcv
@@ -499,7 +499,7 @@ theorem checkOpaqueVal_bridge {env : Env}
       ConLeche.litShapeOk (.axiomInfo c) = true ∧
       ConLeche.checkOpaqueVal (ConLeche.pureOps (.verified lim)) env c x
         = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
-  have hknot := hk.knot env fe hok.envWF
+  have hknot := hk.knot lim env fe hok.envWF
   simp only [Arena.checkOpaqueVal] at hrun
   obtain ⟨u1, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, gb, gf, gl, gr⟩ := valueGuards_bridge hok.check hcv hv g1
@@ -621,11 +621,11 @@ theorem EqPairsDenote.mono {st st' : EStore} (hx : Ext st st') :
 /-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyEqs — the cons
 step, on the pure side: an accepted head and an accepted tail are an accepted
 list. -/
-theorem certifyEqs_cons_pure {μ : CheckMode} {env : Env} {d : Nat}
+theorem certifyEqs_cons_pure {cfg : CoreConfig} {env : Env} {d : Nat}
     {q : Expr × Expr} {qs : List (Expr × Expr)}
-    (h1 : (ConLeche.pureOps μ).isDefEq env d q.1 q.2 = .ok true)
-    (h2 : ConLeche.certifyEqs ((ConLeche.pureOps μ).isDefEq env) d qs = .ok true) :
-    ConLeche.certifyEqs ((ConLeche.pureOps μ).isDefEq env) d (q :: qs) = .ok true := by
+    (h1 : (ConLeche.pureOps cfg).isDefEq env d q.1 q.2 = .ok true)
+    (h2 : ConLeche.certifyEqs ((ConLeche.pureOps cfg).isDefEq env) d qs = .ok true) :
+    ConLeche.certifyEqs ((ConLeche.pureOps cfg).isDefEq env) d (q :: qs) = .ok true := by
   simp only [ConLeche.certifyEqs, h1, h2, ite_true, bind, Except.bind]
 
 /-! ## The structural-`Nat` guard, link by link
@@ -1527,7 +1527,7 @@ theorem certifyEqs_bridge_aux {env : Env} {fe : IFEnv}
       CoreStep lim env fe s s' ∧
         (r = true → ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) d xs
           = .ok true) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro eqs
   induction eqs with
   | nil =>
@@ -1903,23 +1903,23 @@ theorem reducePinGuard_run {env : Env} {fe : IFEnv}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:445-461 checkReducePin — the pure
 side of an accepted gate. -/
-theorem checkReducePin_pure {μ : CheckMode} {env env2 : Env}
+theorem checkReducePin_pure {cfg : CoreConfig} {env env2 : Env}
     {nm : ConLeche.Name} {x : Expr}
     (h0 : ConLeche.reduceStoredOk env2 nm = true)
     (h1 : ConLeche.reduceElemOk env nm = true)
     (h2 : ConLeche.reducePinGuard env nm = true)
-    (h5 : ConLeche.isDefEqCore μ false env 0 x (ConLeche.reduceDeclPin nm) = .ok true)
-    (h6 : ConLeche.isDefEqCore μ false env 1 (.app x (ConLeche.reduceCertVar nm))
+    (h5 : ConLeche.isDefEqCore cfg false env 0 x (ConLeche.reduceDeclPin nm) = .ok true)
+    (h6 : ConLeche.isDefEqCore cfg false env 1 (.app x (ConLeche.reduceCertVar nm))
       (ConLeche.reduceCertVar nm) = .ok true) :
-    ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 nm x = .ok () := by
+    ConLeche.checkReducePin (ConLeche.pureOps cfg) env env2 nm x = .ok () := by
   simp only [ConLeche.checkReducePin, ConLeche.pureOps, h0, h1, h2, h5, h6,
     Bool.and_self, ite_true, bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:89-102 checkOpaqueVal — an
 accepted opaque's raw value has no free variable (the second guard). -/
-theorem checkOpaqueVal_noFvar {μ : CheckMode} {env env' : Env}
+theorem checkOpaqueVal_noFvar {cfg : CoreConfig} {env env' : Env}
     {c : ConstantVal} {x : Expr}
-    (h : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env') :
+    (h : ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x = .ok env') :
     x.hasFvar = false := by
   cases hb : x.hasFvar with
   | false => rfl
@@ -1948,7 +1948,7 @@ theorem checkReducePinPre_bridge {env : Env}
         ConLeche.isDefEqCore (.verified lim) false env 0 x (ConLeche.reduceDeclPin nm) = .ok true ∧
         ConLeche.isDefEqCore (.verified lim) false env 1 (.app x (ConLeche.reduceCertVar nm))
           (ConLeche.reduceCertVar nm) = .ok true := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   simp only [Arena.checkReducePinPre] at hrun
   obtain ⟨b2, s2, g2, r2⟩ := AM.bind_ok hrun
   obtain ⟨hs2, rfl⟩ := reduceElemOk_run hck.state hck.pins hck.ienv hn _ _ g2

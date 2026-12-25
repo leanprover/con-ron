@@ -257,7 +257,7 @@ then `allLevelParamsDefined_run`,
 Inductives tier: the inductive routes call it at an index that already holds
 a scratch constant, where `FoldOK`'s `PersIFEnv` is false, and the proof
 does not read `PersIFEnv`.  The arms use `checkConstantVal_bridge_of_fold`. -/
-theorem checkConstantVal_pure {μ : CheckMode} {env : Env}
+theorem checkConstantVal_pure {cfg : CoreConfig} {env : Env}
     {c : ConstantVal} {a ar aq : Bool} {sty : Expr} {u : Level}
     (h1 : env.find? c.name = none)
     (h3 : (ConLeche.natOpName c.name && !a) = false)
@@ -269,9 +269,9 @@ theorem checkConstantVal_pure {μ : CheckMode} {env : Env}
     (h6 : c.type.hasFvar = false)
     (h8 : c.type.allLevelParamsDefined c.levelParams = true)
     (h9 : c.type.constsResolve env = true)
-    (h10 : ConLeche.inferTypeCore μ false env 0 c.type = .ok sty)
-    (h11 : ConLeche.ensureSortCore μ false env 0 sty = .ok u) :
-    ConLeche.checkConstantVal (ConLeche.pureOps μ) env c a ar aq = .ok () := by
+    (h10 : ConLeche.inferTypeCore cfg false env 0 c.type = .ok sty)
+    (h11 : ConLeche.ensureSortCore cfg false env 0 sty = .ok u) :
+    ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c a ar aq = .ok () := by
   simp only [ConLeche.checkConstantVal, ConLeche.pureOps, h1, h3, h3r, h3q, h3s, h4, h5,
     h6, h8, h9, h10, h11, Option.isSome_none, Bool.false_eq_true, ite_false,
     ite_true, bind, Except.bind, pure, Except.pure]
@@ -286,8 +286,8 @@ theorem checkConstantVal_bridge {env : Env}
       ConLeche.checkConstantVal (ConLeche.pureOps (.verified lim)) env c allowOp allowReduce
         allowSorry = .ok () := by
   obtain ⟨hnm, hlps, hty⟩ := denoteCV_inv hcv
-  have hknot := hk.knot env fe henv
-  have hsortS := hk.sort env fe henv
+  have hknot := hk.knot lim env fe henv
+  have hsortS := hk.sort lim env fe henv
   have hnever : ∀ {α β γ : Type} {x : AM α} {f : α → Arena.CheckError}
       {g : γ → AM β}, AM.Never (x >>= fun a => ((Arena.fail (f a) : AM γ) >>= g)) :=
     fun {_ _ _ _ _ _} => AM.Never.bind fun _ => AM.Never.fail_any

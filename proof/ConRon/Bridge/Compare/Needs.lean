@@ -1157,7 +1157,8 @@ theorem entryNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {ci : IConstantI
       subst hs4
       refine ⟨hst2, ?_⟩
       unfold Solution.entryNeeds
-      simpa [List.append_assoc] using hfin
+      generalize env.findTable? _ = o at hfin ⊢
+      cases o <;> simpa [List.append_assoc] using hfin
     · exact absurd hd (by simp)
   all_goals
     obtain ⟨y, s3, h5, h6⟩ := AM.bind_ok h2
@@ -1172,7 +1173,9 @@ theorem entryNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {ci : IConstantI
     case indInfo cv caps =>
       obtain ⟨_, _, h⟩ := denoteCI_ind_of hc
       exact nomatch h
-    all_goals simpa [List.append_assoc] using hfin
+    all_goals
+      generalize env.findTable? _ = o at hfin ⊢
+      cases o <;> simpa [List.append_assoc] using hfin
 
 /-- con-leche: ConLeche/Kernel/Justify.lean Solution.justifies — **the names a statement's type
 reads, covered** by the twin's walk of the type from scratch. -/

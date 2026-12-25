@@ -154,8 +154,8 @@ theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Ole
     (h : ConRon.Arena.Modular.typeIsPropC fe cv s = .ok (true, s')) :
     CheckOK lim env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ConLeche.Modular.TypeIsProp (.verified lim) env c.type := by
-  have hknot := hk.knot env fe hok.envWF
-  have hsortS := hk.sort env fe hok.envWF
+  have hknot := hk.knot lim env fe hok.envWF
+  have hsortS := hk.sort lim env fe hok.envWF
   have hwsty : ConLeche.Expr.WScoped 0 c.type := ConLeche.Expr.WScoped.of_not_hasFvar hfv
   have hty0 : denoteE s.store cv.type = some c.type := by
     simp only [denoteStmt] at hcv

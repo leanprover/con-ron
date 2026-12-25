@@ -64,7 +64,7 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
       (Arena.checkStructDomsAt .verified fe off fvs doms j)
       (fun _ _ => ConLeche.checkStructDomsAt (ConLeche.pureOps (.verified lim))
         env off fvsP domsP j = (.ok () : CheckM Unit)) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   induction j with
   | zero =>
     intro s₀ s' r hok _ hrun
@@ -149,7 +149,7 @@ theorem checkStructProjTable_run (fe : IFEnv) (env : Env)
   intro s₀ s' r hok hpins hpre hrun
   obtain ⟨ht, hienvS⟩ := hpre
   obtain ⟨TP, lpsP, cP, bodiesP, rfl, hT, hlps, hbodies⟩ := denoteProjTable_inv ht
-  have hread : ReadOK env fe s₀ := ⟨hok, hpins, hienvS s₀ rfl⟩
+  have hread : ReadOK _ env fe s₀ := ⟨hok, hpins, hienvS s₀ rfl, rfl⟩
   have hnever : ∀ {α β : Type} {e : Arena.CheckError} {g : α → AM β},
       AM.Never ((Arena.fail e : AM α) >>= g) := fun {_ _ _ _} => AM.Never.fail_any
   simp only [Arena.checkStructProjTable] at hrun
@@ -198,7 +198,7 @@ theorem checkStructProjTable_run (fe : IFEnv) (env : Env)
       rw [hb1 eP he, hb2, hb3, hb4 eP he3])
     t.bodies.toList bodiesP.toList s₀ s₃ sc hread hlps hbl k3
   obtain ⟨hg1, z4⟩ := AM.dunless_ok hnever z3
-  have hread₃ : ReadOK env fe s₃ := hread.mono p3.ok p3.ext p3.pins
+  have hread₃ : ReadOK _ env fe s₃ := hread.mono p3.ok p3.ext p3.pins
   have hT₃ : denoteN s₃.store.ns t.structName = some TP := denoteN_ext hT p3.ext
   -- the structure is stored, and its table is not taken
   obtain ⟨hg2, z5⟩ := AM.dunless_ok hnever z4

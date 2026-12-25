@@ -539,7 +539,7 @@ theorem workerReads_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = 
   dsimp only
   refine hg2.bind ?_
   dsimp only
-  refine (show (CheckerIO.parMapExcept 1 (ConLeche.Frontend.Olean.OleanReads.ofPath (μ := ModelIO) sp).names
+  refine (show (CheckerIO.parMapExcept 1 (ConLeche.Frontend.Olean.OleanReads.ofPath (cfg := ModelIO) sp).names
       ((ldC.order.zip ldC.flags).toList.map fun x => (x.1, x.2.level)) : ModelIO _).Gives F (.ok partsC)
     from hg3).bind ?_
   dsimp only

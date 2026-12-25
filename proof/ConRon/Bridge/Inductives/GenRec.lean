@@ -2422,7 +2422,7 @@ theorem classRecTyCheck_spec {env : Env} (fe : IFEnv)
   obtain ⟨_, s5, k5, z5⟩ := AM.bind_ok hrun
   obtain ⟨c5, _, ⟨hwG, hfrG⟩, hF5⟩ := classConstOk_spec fe hk henv _ _ s₀ s5 _ hok hcvG k5
   obtain ⟨b, s6, k6, z6⟩ := AM.bind_ok z5
-  obtain ⟨c6, hF6⟩ := defeq_crun (hk.knot env fe henv) c5.ok
+  obtain ⟨c6, hF6⟩ := defeq_crun (hk.knot lim env fe henv) c5.ok
     (Core.denoteCV_inv (dExt_denoteCV c5.ext _ _ hRiD)).2.2
     (Core.denoteCV_inv (dExt_denoteCV c5.ext _ _ hcvG)).2.2 hRi hwG k6
   obtain ⟨hb, z7⟩ := AM.dunless_ok (AM.Never.fail _) z6
@@ -2637,7 +2637,7 @@ correct index: resolving there and naming none of the pushed recursors. -/
 theorem allM_domains_resolve {env : Env} {fe : IFEnv} (pushed : List NIdx)
     (pushedP : List ConLeche.Name) :
     ∀ (bs : List EIdx) (bsP : List Expr) (s₀ s' : AState)
-      (b : Bool), ReadOK env fe s₀ → Frontend.denoteNList s₀.store.ns pushed = some pushedP →
+      (b : Bool), ReadOK lim env fe s₀ → Frontend.denoteNList s₀.store.ns pushed = some pushedP →
       Frontend.denoteEList s₀.store bs = some bsP →
       List.allM (m := AM) (fun b => do
           if ← Arena.constsResolveFFast fe b then pure !(← Arena.mentionsAnyConst pushed b)
@@ -3425,8 +3425,8 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
       (fun c => (Ms2P.getD c default).nIdx) hun
     -- the flush into the rule-less recursors' environment
     obtain ⟨u11, s11, k11, z13⟩ := AM.bind_ok z12
-    obtain ⟨hok11, hi11, hst11⟩ := (⟨c10.ok.state, c10.ok.pins, hfeR.1⟩ :
-      ReadOK _ (Arena.classFeR p cvGs rd.recCls fe₂).1 s10).flush k11
+    obtain ⟨hok11, hi11, hst11⟩ := (⟨c10.ok.state, c10.ok.pins, hfeR.1, c10.ok.limit⟩ :
+      ReadOK lim _ (Arena.classFeR p cvGs rd.recCls fe₂).1 s10).flush k11
     -- the rules
     obtain ⟨out, s12, k12, z14⟩ := AM.bind_ok z13
     obtain ⟨c12', outP, hout, hF12⟩ := classRecsRulesOk_spec _ (cvGs.map (·.name))
@@ -3440,7 +3440,7 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     have hpins12 : s12.pins = s₀.pins := by
       rw [c12'.pins, hi11.pins, c110.pins]
     obtain ⟨hok13, hi13, hst13⟩ := (⟨c12'.ok.state, by
-      exact hok.pins.mono hext12 hpins12, hok.ienv.mono hext12⟩ : ReadOK env₂ fe₂ s12).flush
+      exact hok.pins.mono hext12 hpins12, hok.ienv.mono hext12, c12'.ok.limit⟩ : ReadOK lim env₂ fe₂ s12).flush
       k13
     obtain ⟨hr15, hs15⟩ := AM.pure_ok z15
     subst hr15

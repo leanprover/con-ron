@@ -709,7 +709,7 @@ theorem targetParamsDefEq_spec {env : Env} (fe : IFEnv)
       (fun _ r v => r = v)
       (ConLeche.targetParamsDefEq (pureOps (.verified lim)) env d
         (ConLeche.targetAbs namesP lvlsP holesP) pfvsP asP bsP) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro as
   induction as with
   | nil =>

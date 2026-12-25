@@ -145,8 +145,8 @@ theorem checkStructFieldSortsI_spec {env : Env} (fe : IFEnv)
       (fun _ _ =>
         ConLeche.checkStructFieldSortsI (ConLeche.pureOps (.verified lim)) env isProp
           large sP nP fvsP idxArgsP j = .ok ()) := by
-  have hknot := hk.knot env fe henv
-  have hsort := hk.sort env fe henv
+  have hknot := hk.knot lim env fe henv
+  have hsort := hk.sort lim env fe henv
   induction j with
   | zero =>
     intro s₀ s' r hok _ hrun
@@ -313,7 +313,7 @@ theorem fvarTypeDs_run : ∀ (xs : List EIdx) (xsP : List Expr) {s₀ s' : AStat
 `xs.all fun x => x.fvarTypeD.constsResolve env₀` at the pre-block index. -/
 theorem fieldDomsResolve_spec {env₀ : Env} {fe₀ : IFEnv} :
     ∀ (xs : List EIdx) (xsP : List Expr) {s₀ s' : AState} {b : Bool},
-    ReadOK env₀ fe₀ s₀ → Frontend.denoteEList s₀.store xs = some xsP →
+    ReadOK lim env₀ fe₀ s₀ → Frontend.denoteEList s₀.store xs = some xsP →
     Arena.fieldDomsResolve fe₀ xs s₀ = .ok (b, s') →
     PStep s₀ s' ∧ b = xsP.all fun x => x.fvarTypeD.constsResolve env₀
   | [], xsP, s₀, s', b, hok, hx, hrun => by
@@ -354,7 +354,7 @@ theorem fieldDomsResolve_spec {env₀ : Env} {fe₀ : IFEnv} :
 `es.all fun e => e.constsResolve env₀` at the pre-block index. -/
 theorem idxArgsResolve_spec {env₀ : Env} {fe₀ : IFEnv} :
     ∀ (es : List EIdx) (esP : List Expr) {s₀ s' : AState} {b : Bool},
-    ReadOK env₀ fe₀ s₀ → Frontend.denoteEList s₀.store es = some esP →
+    ReadOK lim env₀ fe₀ s₀ → Frontend.denoteEList s₀.store es = some esP →
     Arena.idxArgsResolve fe₀ es s₀ = .ok (b, s') →
     PStep s₀ s' ∧ b = esP.all fun e => e.constsResolve env₀
   | [], esP, s₀, s', b, hok, hx, hrun => by
@@ -536,8 +536,8 @@ theorem checkSumCtor_spec {env : Env} (fe₀ fe : IFEnv)
     show xargs.length = xrestP.getAppArgs.length from
       (ExprOps.denoteEList_length _ _ hxargs).symm] at hg1
   -- the fields' domains resolve before the block
-  have hread₀ : ReadOK env₀ fe₀ s₁₅ :=
-    ⟨c15.ok.state, c15.ok.pins, hok₀.mono c15.ext s₁₅ rfl⟩
+  have hread₀ : ReadOK lim env₀ fe₀ s₁₅ :=
+    ⟨c15.ok.state, c15.ok.pins, hok₀.mono c15.ext s₁₅ rfl, c15.ok.limit⟩
   obtain ⟨b20, s₂₀, k20, z20⟩ := AM.bind_ok z19
   obtain ⟨p20, hb20⟩ := fieldDomsResolve_spec xq.1 xfvsP hread₀
     (denoteEList_ext x12_15 _ _ hxfvs) k20

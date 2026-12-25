@@ -47,11 +47,11 @@ namespace ConRon.Bridge.Inductives
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 open ConLeche ConRon.Arena ConRon.Bridge
 
 namespace BI
-
-variable {lim : Nat}
 
 /-! ## Small helpers -/
 
@@ -218,7 +218,7 @@ theorem checkBlockDomsAt_specF {env : Env} (fe : IFEnv)
         Frontend.denoteEList st doms = some domsP)
       (Arena.checkBlockDomsAt .verified fe off fvs doms j) (fun _ _ _ => True)
       (ConLeche.checkBlockDomsAt (pureOps (.verified lim)) env off fvsP domsP j) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro j
   induction j with
   | zero =>
@@ -546,9 +546,9 @@ theorem checkBlockCtors_specF {env : Env} (fe₀ fe : IFEnv)
 The constructors' stage passed only at closed constructor types — the fact the
 positivity stage needs (`checkBlockPositivityS_sim`'s `hct`), off the pure run
 `FOk` hands over. -/
-theorem checkBlockCtors_types {μ : CheckMode} {env₀ env : Env} {q : ConLeche.BlockShape}
+theorem checkBlockCtors_types {cfg : CoreConfig} {env₀ env : Env} {q : ConLeche.BlockShape}
     {l : List ConLeche.MemberShape}
-    (h : FOk (ConLeche.checkBlockCtors (pureOps μ) env₀ env q l) ()) :
+    (h : FOk (ConLeche.checkBlockCtors (pureOps cfg) env₀ env q l) ()) :
     ∀ ctorList ∈ l.map (·.ctors), ∀ c ∈ ctorList, Expr.WScoped 0 c.1.type := by
   exact ConLeche.Cached.checkBlockCtors_types h
 

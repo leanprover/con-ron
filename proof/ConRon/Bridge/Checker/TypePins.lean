@@ -48,7 +48,7 @@ open scoped Lean.Order
 
 open ConRon.Bridge.Core
 
-variable {μ : CheckMode} {env : Env} {fe : IFEnv}
+variable {cfg : CoreConfig} {env : Env} {fe : IFEnv}
 
 variable {lim : Nat}
 
@@ -86,44 +86,44 @@ theorem typePinsGuardP_eq (env : Env) (tps : List (ConLeche.Name × Expr)) :
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:332-340 checkTypePins — the
 comparison loop as one term (`SimBOp`'s argument). -/
-@[expose] def typePinsOp (μ : CheckMode) (env : Env) (tps : List (ConLeche.Name × Expr)) :
+@[expose] def typePinsOp (cfg : CoreConfig) (env : Env) (tps : List (ConLeche.Name × Expr)) :
     CheckM Bool :=
-  ConLeche.checkTypePins (ConLeche.pureOps μ) env tps
+  ConLeche.checkTypePins (ConLeche.pureOps cfg) env tps
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:332-340 checkTypePins — the empty
 list. -/
-theorem typePins_nil_sim : SimBOp (typePinsOp μ env []) true := rfl
-grind_pattern [bridge_grind] typePins_nil_sim => typePinsOp μ env []
+theorem typePins_nil_sim : SimBOp (typePinsOp cfg env []) true := rfl
+grind_pattern [bridge_grind] typePins_nil_sim => typePinsOp cfg env []
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:332-340 checkTypePins — the head
 pin agrees: the answer is the tail's. -/
 theorem typePins_cons_true_sim {n : ConLeche.Name} {ty : Expr}
     {rest : List (ConLeche.Name × Expr)} {r : Bool}
-    (h : SimV (ConLeche.isDefEqCore μ false env) 0 (ConLeche.typePinStored env n) ty true)
-    (ht : SimBOp (typePinsOp μ env rest) r) :
-    SimBOp (typePinsOp μ env ((n, ty) :: rest)) r := by
+    (h : SimV (ConLeche.isDefEqCore cfg false env) 0 (ConLeche.typePinStored env n) ty true)
+    (ht : SimBOp (typePinsOp cfg env rest) r) :
+    SimBOp (typePinsOp cfg env ((n, ty) :: rest)) r := by
   unfold SimV at h
   unfold SimBOp typePinsOp at ht ⊢
   simp only [ConLeche.checkTypePins, ConLeche.pureOps, h, bind, Except.bind, ite_true]
   exact ht
 grind_pattern [bridge_grind] typePins_cons_true_sim =>
-  SimV (ConLeche.isDefEqCore μ false env) 0 (ConLeche.typePinStored env n) ty true,
-  SimBOp (typePinsOp μ env rest) r, typePinsOp μ env ((n, ty) :: rest)
+  SimV (ConLeche.isDefEqCore cfg false env) 0 (ConLeche.typePinStored env n) ty true,
+  SimBOp (typePinsOp cfg env rest) r, typePinsOp cfg env ((n, ty) :: rest)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:332-340 checkTypePins — the head
 pin disagrees: so does the list. -/
 theorem typePins_cons_false_sim {n : ConLeche.Name} {ty : Expr}
     {rest : List (ConLeche.Name × Expr)}
-    (h : SimV (ConLeche.isDefEqCore μ false env) 0 (ConLeche.typePinStored env n) ty false) :
-    SimBOp (typePinsOp μ env ((n, ty) :: rest)) false := by
+    (h : SimV (ConLeche.isDefEqCore cfg false env) 0 (ConLeche.typePinStored env n) ty false) :
+    SimBOp (typePinsOp cfg env ((n, ty) :: rest)) false := by
   unfold SimV at h
   unfold SimBOp typePinsOp
   simp only [ConLeche.checkTypePins, ConLeche.pureOps, h, bind,
     Except.bind, Bool.false_eq_true, ite_false]
   rfl
 grind_pattern [bridge_grind] typePins_cons_false_sim =>
-  SimV (ConLeche.isDefEqCore μ false env) 0 (ConLeche.typePinStored env n) ty false,
-  typePinsOp μ env ((n, ty) :: rest)
+  SimV (ConLeche.isDefEqCore cfg false env) 0 (ConLeche.typePinStored env n) ty false,
+  typePinsOp cfg env ((n, ty) :: rest)
 
 /-! ## The callees at the tier's invariant -/
 
@@ -167,7 +167,7 @@ theorem typePinStored_spec (s₀ : AState) (n : NIdx) (nm : ConLeche.Name)
         denoteE s'.store r = some (ConLeche.typePinStored env nm); ⊤⦄ := by
   sym only [bridge_grind, typePinStored_eq, denoteCV_type] =>
     vcgen [Arena.typePinStored, Arena.zeroLevel, pinZeroLevel_spec s₀ hok.pins,
-      internE_specC (knot := false) (env := env) (fe := fe)] <;> finish
+      internE_specC (knot := lim) (env := env) (fe := fe)] <;> finish
 
 /-! ## The guard -/
 
@@ -181,9 +181,9 @@ theorem typePinGuard_spec (s₀ : AState) (n : NIdx) (ty : EIdx) (nm : ConLeche.
         r = TypePinGuardP env nm T; ⊤⦄ := by
   sym only [bridge_grind, TypePinGuardP] =>
     vcgen [Arena.typePinGuard, typePinStored_spec s₀ n nm hok hn,
-      hasFvarFast_specC (env := env) (fe := fe),
-      looseBVarsBoundedFast_specC (knot := false) (env := env) (fe := fe),
-      constsResolveFFast_specC (env := env) (fe := fe)] <;> finish
+      hasFvarFast_specC (lim := lim) (env := env) (fe := fe),
+      looseBVarsBoundedFast_specC (knot := lim) (env := env) (fe := fe),
+      constsResolveFFast_specC (lim := lim) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:311-321 divModPinGuard — the
 type-pin clause: the list of guards answers `typePinsGuardP` at the list's
@@ -226,8 +226,8 @@ theorem checkTypePins_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) :
         p.2.hasFvar = false) →
       ⦃fun s => s = s₀⦄ Arena.checkTypePins .verified fe tps
       ⦃fun r s' => CheckOK lim env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-          SimBOp (typePinsOp .verified env tpsP) r; ⊤⦄ := by
-  have hknot := hk.knot env fe henv
+          SimBOp (typePinsOp (.verified lim) env tpsP) r; ⊤⦄ := by
+  have hknot := hk.knot lim env fe henv
   intro tps
   induction tps with
   | nil =>

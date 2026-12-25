@@ -54,11 +54,11 @@ namespace ConRon.Bridge.Inductives
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 open ConLeche ConRon.Arena ConRon.Bridge
 
 namespace BT
-
-variable {lim : Nat}
 
 /-! ## The name-nodup guard -/
 
@@ -514,7 +514,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
   -- the flush entering them
   obtain ⟨u, s₂, h3, h4⟩ := AM.bind_ok h2
   obtain ⟨c2, i2, hs2⟩ := ReadOK.flush
-    (⟨c1.ok.state, c1.ok.pins, hrel₂.ifenv⟩ : ReadOK _ fe₂ s₁) h3
+    (⟨c1.ok.state, c1.ok.pins, hrel₂.ifenv, c1.ok.limit⟩ : ReadOK lim _ fe₂ s₁) h3
   have x2 : Ext s.store s₂.store := by rw [hs2]; exact x1
   -- the recursor stage
   obtain ⟨⟨fe₂b, out⟩, s₃, h5, h6⟩ := AM.bind_ok h4
@@ -549,7 +549,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
   -- the flush entering it
   obtain ⟨u5, s₅, h9, h10⟩ := AM.bind_ok hK2
   obtain ⟨c5, i5, hs5⟩ := ReadOK.flush
-    (⟨c3.ok.state, c3.ok.pins, hienvG⟩ : ReadOK _ _ s₃) h9
+    (⟨c3.ok.state, c3.ok.pins, hienvG, c3.ok.limit⟩ : ReadOK lim _ _ s₃) h9
   have x05 : Ext s.store s₅.store := by rw [hs5]; exact x03
   -- the stream's recursors against it
   obtain ⟨u6, s₆, h11, h12⟩ := AM.bind_ok h10
@@ -593,7 +593,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
     EnvRel.feq hpop₃ (hrel₂b.mono (by rw [← hs5]; exact c6.ext)) hfl₃
   obtain ⟨u7, s₇, h13, h14⟩ := AM.bind_ok h12
   obtain ⟨c7, i7, hs7⟩ := ReadOK.flush
-    (⟨c6.ok.state, c6.ok.pins, hrel₃.ifenv⟩ : ReadOK env₂ fe₃ s₆) h13
+    (⟨c6.ok.state, c6.ok.pins, hrel₃.ifenv, c6.ok.limit⟩ : ReadOK lim env₂ fe₃ s₆) h13
   have x07 : Ext s.store s₇.store := by rw [hs7]; exact x06
   -- the projection tables
   obtain ⟨u8, s₈, h15, h16⟩ := AM.bind_ok h14
@@ -652,7 +652,7 @@ theorem checkBlockPass_of (hk : CoreSpec Arena.checkFuel)
   -- the flush entering the formers' index
   obtain ⟨u, s₂, h3, h4⟩ := AM.bind_ok h2
   obtain ⟨c2, i2, hs2⟩ := ReadOK.flush
-    (⟨c1.ok.state, c1.ok.pins, hrel1.ifenv⟩ : ReadOK env₁ fe₁ s₁) h3
+    (⟨c1.ok.state, c1.ok.pins, hrel1.ifenv, c1.ok.limit⟩ : ReadOK lim env₁ fe₁ s₁) h3
   have x2 : Ext s₁.store s₂.store := by rw [hs2]; exact Ext.refl _
   obtain ⟨hms1, -⟩ := dShape_inv hsh1
   -- the constructors
@@ -809,7 +809,7 @@ theorem reduceMember_spec {env : Env} (fe : IFEnv) (hk : CoreSpec Arena.checkFue
       exact Expr.WScoped.of_not_hasFvar (ConLeche.reducedFormer_hasFvar
         (fun _ _ _ hw he => whnf_WScoped henv hw he) hF4 (ConLeche.checkConstantVal_typeWF hF3).1)
     obtain ⟨d5, s₅, k5, z5⟩ := AM.bind_ok z4
-    obtain ⟨c5, hF5⟩ := defeq_crun (hk.knot env fe henv) c4.ok
+    obtain ⟨c5, hF5⟩ := defeq_crun (hk.knot lim env fe henv) c4.ok
       (denoteCV_type (denoteCV_ext hcvT (c3.ext.trans c4.ext))) (denoteCV_type hcvR) hws hwR k5
     obtain ⟨hd5, z6⟩ := AM.dunless_ok AM.Never.fail_any z5
     obtain ⟨rfl, rfl⟩ := AM.pure_ok z6

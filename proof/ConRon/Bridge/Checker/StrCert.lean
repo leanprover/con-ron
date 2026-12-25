@@ -228,14 +228,14 @@ theorem strPinGuard_runsC {env : Env} {fe : IFEnv} {stmts : List (Nat × List EI
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:484-496 checkStrCerts — one certificate's
 clause. -/
-theorem checkStrCerts_cons_pure {μ : CheckMode} {env : Env} {vars : Nat}
+theorem checkStrCerts_cons_pure {cfg : CoreConfig} {env : Env} {vars : Nat}
     {hyps : List Expr} {concl proof tp : Expr} {srest : List (Nat × List Expr × Expr)}
     {prest : List Expr} (hg : ConLeche.strCertGuard env hyps concl proof = true)
-    (h2 : ConLeche.inferTypeCore μ false env 4 (ConLeche.strCertApplied proof vars hyps)
+    (h2 : ConLeche.inferTypeCore cfg false env 4 (ConLeche.strCertApplied proof vars hyps)
       = .ok tp)
-    (h3 : ConLeche.isDefEqCore μ false env 4 tp concl = .ok true) {r : Bool}
-    (h4 : ConLeche.checkStrCerts (ConLeche.pureOps μ) env srest prest = .ok r) :
-    ConLeche.checkStrCerts (ConLeche.pureOps μ) env ((vars, hyps, concl) :: srest)
+    (h3 : ConLeche.isDefEqCore cfg false env 4 tp concl = .ok true) {r : Bool}
+    (h4 : ConLeche.checkStrCerts (ConLeche.pureOps cfg) env srest prest = .ok r) :
+    ConLeche.checkStrCerts (ConLeche.pureOps cfg) env ((vars, hyps, concl) :: srest)
       (proof :: prest) = .ok r := by
   simp only [ConLeche.checkStrCerts, hg, ite_true, ConLeche.pureOps, h2, h3, bind,
     Except.bind]
@@ -243,13 +243,13 @@ theorem checkStrCerts_cons_pure {μ : CheckMode} {env : Env} {vars : Nat}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:484-496 checkStrCerts — one certificate's
 comparison fails: so does the loop. -/
-theorem checkStrCerts_cons_false_pure {μ : CheckMode} {env : Env} {vars : Nat}
+theorem checkStrCerts_cons_false_pure {cfg : CoreConfig} {env : Env} {vars : Nat}
     {hyps : List Expr} {concl proof tp : Expr} {srest : List (Nat × List Expr × Expr)}
     {prest : List Expr} (hg : ConLeche.strCertGuard env hyps concl proof = true)
-    (h2 : ConLeche.inferTypeCore μ false env 4 (ConLeche.strCertApplied proof vars hyps)
+    (h2 : ConLeche.inferTypeCore cfg false env 4 (ConLeche.strCertApplied proof vars hyps)
       = .ok tp)
-    (h3 : ConLeche.isDefEqCore μ false env 4 tp concl = .ok false) :
-    ConLeche.checkStrCerts (ConLeche.pureOps μ) env ((vars, hyps, concl) :: srest)
+    (h3 : ConLeche.isDefEqCore cfg false env 4 tp concl = .ok false) :
+    ConLeche.checkStrCerts (ConLeche.pureOps cfg) env ((vars, hyps, concl) :: srest)
       (proof :: prest) = .ok false := by
   simp only [ConLeche.checkStrCerts, hg, ite_true, ConLeche.pureOps, h2, h3, bind,
     Except.bind, Bool.false_eq_true, ite_false]
@@ -270,7 +270,7 @@ theorem checkStrCerts_bridge_aux {env : Env} {fe : IFEnv}
       Arena.checkStrCerts .verified fe stmts proofs s = .ok (r, s') →
       CoreStep lim env fe s s' ∧
         ConLeche.checkStrCerts (ConLeche.pureOps (.verified lim)) env xs ps = .ok r := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro stmts
   induction stmts with
   | nil =>
@@ -354,20 +354,20 @@ theorem checkStrCerts_bridge_aux {env : Env} {fe : IFEnv}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:518-526 checkStrCertsAt — a variant's
 type pins fail: so does its attempt. -/
-theorem checkStrCertsAt_types_false {μ : CheckMode} {env : Env} {psP : NatOpPinSet}
-    (h1 : ConLeche.checkTypePins (ConLeche.pureOps μ) env psP.stringTypePins = .ok false) :
-    ConLeche.checkStrCertsAt (ConLeche.pureOps μ) env psP = .ok false := by
+theorem checkStrCertsAt_types_false {cfg : CoreConfig} {env : Env} {psP : NatOpPinSet}
+    (h1 : ConLeche.checkTypePins (ConLeche.pureOps cfg) env psP.stringTypePins = .ok false) :
+    ConLeche.checkStrCertsAt (ConLeche.pureOps cfg) env psP = .ok false := by
   unfold ConLeche.checkStrCertsAt
   rw [h1]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:518-526 checkStrCertsAt — a variant's type
 pins hold and its pin does not: the attempt fails. -/
-theorem checkStrCertsAt_pin_false {μ : CheckMode} {env : Env} {psP : NatOpPinSet}
-    (h1 : ConLeche.checkTypePins (ConLeche.pureOps μ) env psP.stringTypePins = .ok true)
-    (h2 : ConLeche.isDefEqCore μ false env 0 (ConLeche.utf8EncodeStored env) psP.stringPin
+theorem checkStrCertsAt_pin_false {cfg : CoreConfig} {env : Env} {psP : NatOpPinSet}
+    (h1 : ConLeche.checkTypePins (ConLeche.pureOps cfg) env psP.stringTypePins = .ok true)
+    (h2 : ConLeche.isDefEqCore cfg false env 0 (ConLeche.utf8EncodeStored env) psP.stringPin
       = .ok false) :
-    ConLeche.checkStrCertsAt (ConLeche.pureOps μ) env psP = .ok false := by
+    ConLeche.checkStrCertsAt (ConLeche.pureOps cfg) env psP = .ok false := by
   unfold ConLeche.checkStrCertsAt
   rw [h1]
   simp only [bind, Except.bind, ite_true, ConLeche.pureOps, h2, Bool.false_eq_true,
@@ -376,13 +376,13 @@ theorem checkStrCertsAt_pin_false {μ : CheckMode} {env : Env} {psP : NatOpPinSe
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:518-526 checkStrCertsAt — the attempt's
 clause past its type pins and its pin: the certificates' answer. -/
-theorem checkStrCertsAt_pure {μ : CheckMode} {env : Env} {psP : NatOpPinSet} {r : Bool}
-    (h1 : ConLeche.checkTypePins (ConLeche.pureOps μ) env psP.stringTypePins = .ok true)
-    (h2 : ConLeche.isDefEqCore μ false env 0 (ConLeche.utf8EncodeStored env) psP.stringPin
+theorem checkStrCertsAt_pure {cfg : CoreConfig} {env : Env} {psP : NatOpPinSet} {r : Bool}
+    (h1 : ConLeche.checkTypePins (ConLeche.pureOps cfg) env psP.stringTypePins = .ok true)
+    (h2 : ConLeche.isDefEqCore cfg false env 0 (ConLeche.utf8EncodeStored env) psP.stringPin
       = .ok true)
-    (h3 : ConLeche.checkStrCerts (ConLeche.pureOps μ) env ConLeche.strCertStmts
+    (h3 : ConLeche.checkStrCerts (ConLeche.pureOps cfg) env ConLeche.strCertStmts
       psP.stringProofs = .ok r) :
-    ConLeche.checkStrCertsAt (ConLeche.pureOps μ) env psP = .ok r := by
+    ConLeche.checkStrCertsAt (ConLeche.pureOps cfg) env psP = .ok r := by
   unfold ConLeche.checkStrCertsAt
   rw [h1]
   simp only [bind, Except.bind, ite_true, ConLeche.pureOps, h2]
@@ -420,7 +420,7 @@ theorem checkStrCertsAt_bridge {env : Env} {fe : IFEnv}
     (hr : Arena.checkStrCertsAt .verified fe stmts ps s = .ok (b, s')) :
     CoreStep lim env fe s s' ∧
       ConLeche.checkStrCertsAt (ConLeche.pureOps (.verified lim)) env psP = .ok b := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   obtain ⟨htc, hpc⟩ := strPinGuard_closed hpg
   simp only [Arena.checkStrCertsAt] at hr
   obtain ⟨okT, s1, g1, r1⟩ := AM.bind_ok hr
@@ -437,7 +437,7 @@ theorem checkStrCertsAt_bridge {env : Env} {fe : IFEnv}
   simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
   obtain ⟨ue, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hue⟩ := AM.of_run (P := fun t => t = s1) rfl g2
-    (utf8EncodeStored_spec (knot := false) (env := env) (fe := fe) s1 hck1)
+    (utf8EncodeStored_spec (knot := lim) (env := env) (fe := fe) s1 hck1)
   have c2 : CoreStep lim env fe s1 s2 := ⟨hck2, hx2, hp2⟩
   have c02 := c1.trans c2
   obtain ⟨ok, s3, g3, r3⟩ := AM.bind_ok r2
@@ -549,7 +549,7 @@ theorem checkStrCertPin_bridge
   simp only [Arena.checkStrCertPin] at hrun
   obtain ⟨g, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
-    (strCertEnvGuard_spec (knot := false) (env := env) (fe := fe) s hck)
+    (strCertEnvGuard_spec (knot := lim) (env := env) (fe := fe) s hck)
   have c1 : CoreStep lim env fe s s1 := ⟨hck1, hx1, hp1⟩
   cases hg : ConLeche.strCertEnvGuard env with
   | false =>
@@ -561,7 +561,7 @@ theorem checkStrCertPin_bridge
   simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
   obtain ⟨stmts, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hst⟩ := AM.of_run (P := fun t => t = s1) rfl g2
-    (strCertStmts_spec (knot := false) (env := env) (fe := fe) s1 hck1)
+    (strCertStmts_spec (knot := lim) (env := env) (fe := fe) s1 hck1)
   have c2 : CoreStep lim env fe s1 s2 := ⟨hck2, hx2, hp2⟩
   have c02 := c1.trans c2
   obtain ⟨c3, hF⟩ := checkStrCertLoop_bridge hk henv pins pinsP [] s2 s' hck2
@@ -697,8 +697,8 @@ theorem strGateOk_run {env₂ : Env} {fe₂ : IFEnv} {b : Bool} {s s' : AState}
     (hr : Arena.strGateOk fe₂ s = .ok (b, s')) :
     s' = s ∧ b = ConLeche.strGateOk env₂ := by
   -- the same store at empty caches is a checking state at `env₂`
-  have hck : CheckOK lim env₂ fe₂ { s with caches := Caches.empty } :=
-    ⟨⟨hst.wf⟩, CacheOK.of_empty rfl, hp.mono (Ext.refl _) rfl, hie.mono (Ext.refl _)⟩
+  have hck : CheckOK s.pins.maxNatSize env₂ fe₂ { s with caches := Caches.empty } :=
+    ⟨⟨hst.wf⟩, CacheOK.of_empty rfl, hp.mono (Ext.refl _) rfl, hie.mono (Ext.refl _), rfl⟩
   simp only [Arena.strGateOk, Arena.strTableOk] at hr
   obtain ⟨t, s1, g1, r1⟩ := AM.bind_ok hr
   obtain ⟨sn, s2, g2, r2⟩ := AM.bind_ok g1

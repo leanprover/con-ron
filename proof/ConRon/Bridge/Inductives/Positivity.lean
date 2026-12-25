@@ -808,7 +808,7 @@ theorem checkSpineAt_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (d
         (Arena.checkSpineAt .verified fe d t ds)
         (fun _ _ _ => True)
         (ConLeche.checkSpineAt (pureOps (.verified lim)) env d tP dsP) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro ds
   induction ds with
   | nil =>
@@ -1664,7 +1664,7 @@ def RPos (dep : Nat) (st : EStore) (r : Arena.NestFieldKind × EIdx × Arena.Nes
 /-- con-leche: ConLeche/Verify/Cached/NestPosC.lean RecSimC — **`nestPos` at
 `fuel` is correct**: at a well-scoped input, an accepting twin run denotes a
 run of con-leche's `nestPos` at `pureOps (.verified lim)`. -/
-def NestPosSpec (env : Env) (fe : IFEnv) (ctx : Arena.NestCtx)
+def NestPosSpec (lim : Nat) (env : Env) (fe : IFEnv) (ctx : Arena.NestCtx)
     (ctxP : ConLeche.NestCtx) (fuel : Nat) : Prop :=
   ∀ (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (dep kb : Nat) (e : EIdx)
     (eP : Expr) (ns : Arena.NestState) (nsP : ConLeche.NestState), Expr.WScoped dep eP →
@@ -1679,7 +1679,7 @@ A constructor's field telescope through the walk at fuel `F` (con-leche's
 walked domain well scoped at its own depth, the result at the depth past the
 fields. -/
 theorem nestFields_spec {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} {F : Nat}
-    (hF : NestPosSpec env fe ctx ctxP F) (prog : List Arena.NestHole)
+    (hF : NestPosSpec lim env fe ctx ctxP F) (prog : List Arena.NestHole)
     (progP : List ConLeche.NestHole) (base : Nat) (err : ConLeche.CheckError) :
     ∀ (nF j : Nat) (cur : EIdx) (curP : Expr) (ns : Arena.NestState)
       (nsP : ConLeche.NestState) (ks : List Arena.NestFieldKind)
@@ -1809,7 +1809,7 @@ theorem nestCtors_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
       CheckM (ConLeche.NestFieldKind × Expr × ConLeche.NestState))
     (hrec : ∀ crestP, rec crestP =
       ConLeche.nestPos (pureOps (.verified lim)) env ctxP (if root then whnfWalkFuel crestP else fuel))
-    (hps : ∀ crestP, NestPosSpec env fe ctx ctxP (if root then whnfWalkFuel crestP else fuel))
+    (hps : ∀ crestP, NestPosSpec lim env fe ctx ctxP (if root then whnfWalkFuel crestP else fuel))
     (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (hi : Nat) (us : LsIdx)
     (usP : List Level) (ds : List EIdx) (dsP : List Expr) (names : List NIdx)
     (namesP : List ConLeche.Name) (holes : List EIdx) (holesP : List Expr)
@@ -2135,7 +2135,7 @@ at the frame's depth, the group's constructors walked at the enclosing walk's
 fuel, with the frame's holes above `hi`. -/
 theorem nestFrame_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (hc : NestCtxOk ctxP) {fuel : Nat}
-    (ih : NestPosSpec env fe ctx ctxP fuel)
+    (ih : NestPosSpec lim env fe ctx ctxP fuel)
     (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (hi : Nat) (us : LsIdx)
     (usP : List Level) (ds : List EIdx) (dsP : List Expr) (nPc : Nat)
     (grp : List (NIdx × EIdx)) (grpP : List (ConLeche.Name × Expr)) (ns : Arena.NestState)
@@ -2240,7 +2240,7 @@ the frame walked with the group in progress, the group cached when its
 parameters mention no frame hole. -/
 theorem nestContNew_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (hc : NestCtxOk ctxP) {fuel : Nat}
-    (ih : NestPosSpec env fe ctx ctxP fuel)
+    (ih : NestPosSpec lim env fe ctx ctxP fuel)
     (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (kb : Nat) (n : NIdx)
     (nP : ConLeche.Name) (us : LsIdx) (usP : List Level) (ds : List EIdx) (dsP : List Expr)
     (nPc : Nat) (cty : EIdx) (ctyP : Expr) (ns : Arena.NestState) (nsP : ConLeche.NestState)
@@ -2333,7 +2333,7 @@ The instantiation met (con-leche's `nestContKeyS_sim`): in progress, a cache
 hit, or a new frame — the same verdict. -/
 theorem nestContKey_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (hc : NestCtxOk ctxP) {fuel : Nat}
-    (ih : NestPosSpec env fe ctx ctxP fuel)
+    (ih : NestPosSpec lim env fe ctx ctxP fuel)
     (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (kb : Nat) (n : NIdx)
     (nP : ConLeche.Name) (us : LsIdx) (usP : List Level) (ds : List EIdx) (dsP : List Expr)
     (nPc : Nat) (cty : EIdx) (ctyP : Expr) (ns : Arena.NestState) (nsP : ConLeche.NestState)
@@ -2430,7 +2430,7 @@ theorem paramsLocal_spec (hp : Nat) (ds : List EIdx) (dsP : List Expr) :
 its former, then the instantiation (`nestContKey_spec`). -/
 theorem nestCont_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (hc : NestCtxOk ctxP) {fuel : Nat}
-    (ih : NestPosSpec env fe ctx ctxP fuel)
+    (ih : NestPosSpec lim env fe ctx ctxP fuel)
     (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (kb : Nat) (n : NIdx)
     (nP : ConLeche.Name) (us : LsIdx) (usP : List Level) (args : List EIdx)
     (argsP : List Expr) (ns : Arena.NestState) (nsP : ConLeche.NestState) {dep : Nat}
@@ -2559,7 +2559,7 @@ successor case): the reduct's cases — hole-free, a `Π`, a hole application, a
 container application (`nestCont_spec`) — each the same verdict. -/
 theorem nestPos_succ (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (hc : NestCtxOk ctxP) {fuel : Nat}
-    (ih : NestPosSpec env fe ctx ctxP fuel) : NestPosSpec env fe ctx ctxP (fuel + 1) := by
+    (ih : NestPosSpec lim env fe ctx ctxP fuel) : NestPosSpec lim env fe ctx ctxP (fuel + 1) := by
   intro prog progP dep kb e eP ns nsP hw s₀ s' r hok hp hrun
   obtain ⟨hctx, hprog, he, hns⟩ := hp
   obtain ⟨hcnames, hcnP, hfind, -, -, -⟩ := dCtx_fields hctx
@@ -2772,7 +2772,7 @@ accepting twin run at a well-scoped input denotes a run of con-leche's
 the walk's depth) and the state. -/
 theorem nestPos_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (hc : NestCtxOk ctxP) :
-    ∀ fuel, NestPosSpec env fe ctx ctxP fuel := by
+    ∀ fuel, NestPosSpec lim env fe ctx ctxP fuel := by
   intro fuel
   induction fuel with
   | zero =>

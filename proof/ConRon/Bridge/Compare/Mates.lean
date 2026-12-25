@@ -11,6 +11,7 @@ module
 
 public import ConRon.Bridge.Compare.Needs
 public import ConRon.Bridge.Checker.Inv
+import ConLeche.Verify.Justify
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Checker.Basis
 import ConRon.Bridge.Checker.Readback
@@ -152,7 +153,7 @@ theorem matesInsert_rel {st : EStore} (hwf : StoreWF st) {ns : List NIdx}
           obtain rfl := eq_of_beq hh
           obtain rfl := Option.some.inj hn
           refine ⟨x.name, hbn, ?_⟩
-          rw [ite_eq_left rfl]
+          rw [show (if x.name = x.name then nsU else []) = nsU from ite_eq_left rfl]
           refine NamesCover.append (fun m' hm' => ?_) ((NamesCover.of_denoteNList hns).sub
             (fun k hk => List.mem_append_right _ hk))
           obtain ⟨n', hs, hd⟩ := hm.keys x.name m' hm'
@@ -168,7 +169,7 @@ theorem matesInsert_rel {st : EStore} (hwf : StoreWF st) {ns : List NIdx}
           obtain ⟨nm, hd, hc⟩ := hm.cover n ms hn
           refine ⟨nm, hd, ?_⟩
           have hne : x.name ≠ nm := fun he => by
-            rw [denoteN_injS hwf (he ▸ hbn) hd] at hh; simp at hh
+            subst he; rw [denoteN_injS hwf hbn hd] at hh; simp at hh
           rw [ite_eq_right hne, List.append_nil]
           exact hc
       · rcases List.mem_append.mp hk with hk | hk
@@ -177,7 +178,7 @@ theorem matesInsert_rel {st : EStore} (hwf : StoreWF st) {ns : List NIdx}
           rw [Std.HashMap.getElem?_insert]
           split <;> simp_all
         · split at hk
-          · next he => exact ⟨b.name, by rw [Std.HashMap.getElem?_insert]; simp, he ▸ hbn⟩
+          · next he => subst he; exact ⟨b.name, by rw [Std.HashMap.getElem?_insert]; simp, hbn⟩
           · exact nomatch hk
     simp only [matesInsert]
     rw [happ]
@@ -236,7 +237,13 @@ theorem recordMatesGo_rel {st : EStore} (hwf : StoreWF st) (E : Env) :
             obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hh
             exact hpb b hb) block bU m _ hbU hpb hm
         refine hstep.of_mem fun n k hk => ?_
-        simpa [ConLeche.Solution.mates, List.flatMap_append] using hk
+        obtain ⟨b, nP', hb, hn, hk'⟩ := Solution.mem_mates.mp hk
+        rcases List.mem_append.mp hb with hb | hb
+        · exact List.mem_append_left _ (Solution.mem_mates.mpr ⟨b, nP', hb, hn, hk'⟩)
+        · obtain ⟨rfl, rfl⟩ := Declaration.indDecl.inj (List.mem_singleton.mp hb)
+          refine List.mem_append_right _ ?_
+          rw [show (List.map (·.name) b).contains n = true from List.elem_iff.mpr hn]
+          exact hk'
       | axiomDecl v | defnDecl v e hh | thmDecl v e | opaqueDecl v e | quotDecl k v =>
         simp only [recordMatesGo]
         refine ih xs _ _ hxs hps ?_
@@ -246,7 +253,11 @@ theorem recordMatesGo_rel {st : EStore} (hwf : StoreWF st) (E : Env) :
           first
             | (split at hx <;> simp_all)
             | simp_all
-        | _ => simpa [ConLeche.Solution.mates, List.flatMap_append] using hm
+        | _ =>
+          refine hm.of_mem fun n k hk => ?_
+          obtain ⟨b, nP, hb, hn, hk⟩ := Solution.mem_mates.mp hk
+          simp only [List.mem_append, List.mem_singleton, reduceCtorEq, or_false] at hb
+          exact Solution.mem_mates.mpr ⟨b, nP, hb, hn, hk⟩
     · exact nomatch hd
 
 /-- con-leche: ConLeche/Kernel/Justify.lean solutionOf — **the challenge's mates in the solution the

@@ -204,7 +204,7 @@ theorem internNames_run {s : AState} (hok : StateOK s) (hoff : s.store.scratchOn
 /-- con-leche: none — `DriverOK` across a read of the files. -/
 theorem DriverOK.of_parse {s s' : AState} (h : DriverOK s) (hp : ParseStep s s') : DriverOK s' :=
   DriverOK.of_check ⟨hp.ok, h.caches.monoF hp.ext hp.cframe, h.pins.mono hp.ext hp.pins,
-    h.ienv.mono hp.ext⟩ hp.pins
+    h.ienv.mono hp.ext, hp.pins ▸ rfl⟩ hp.pins
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:152-170 checkOleansG — **the stages' frame on
 `--olean`, up to the check phase**: `stages_frame` with the parse replaced by the roots and the

@@ -156,7 +156,7 @@ theorem CheckOK.congr_find {env : Env} {fe fe' : IFEnv}
     {s : AState} (h : CheckOK lim env fe s) (hf : ∀ n, fe'.find? n = fe.find? n)
     (ht : fe'.tbls = fe.tbls) (hb : fe'.base = fe.base) (hfl : FlagsOK fe') :
     CheckOK lim env fe' s :=
-  ⟨h.state, h.caches, h.pins, h.ienv.congr_find hf ht hb hfl⟩
+  ⟨h.state, h.caches, h.pins, h.ienv.congr_find hf ht hb hfl, h.limit⟩
 
 /-- con-leche: none — and so does a core step's frame. -/
 theorem CoreStep.congr_find {env : Env} {fe fe' : IFEnv}

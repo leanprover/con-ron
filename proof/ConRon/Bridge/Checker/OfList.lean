@@ -124,14 +124,14 @@ theorem litCertGuard_run {env : Env} {fe : IFEnv} {tys : List EIdx} {Tys : List 
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:664-675 checkTeleCerts — one
 certificate's clause. -/
-theorem checkTeleCerts_cons_pure {μ : CheckMode} {env : Env} {tys : List Expr}
+theorem checkTeleCerts_cons_pure {cfg : CoreConfig} {env : Env} {tys : List Expr}
     {concl proof tp : Expr} {srest : List (List Expr × Expr)} {prest : List Expr}
     (hg : ConLeche.teleCertGuard env tys concl proof = true)
-    (h2 : ConLeche.inferTypeCore μ false env tys.length (ConLeche.teleApplied proof 0 tys)
+    (h2 : ConLeche.inferTypeCore cfg false env tys.length (ConLeche.teleApplied proof 0 tys)
       = .ok tp)
-    (h3 : ConLeche.isDefEqCore μ false env tys.length tp concl = .ok true) {r : Bool}
-    (h4 : ConLeche.checkTeleCerts (ConLeche.pureOps μ) env srest prest = .ok r) :
-    ConLeche.checkTeleCerts (ConLeche.pureOps μ) env ((tys, concl) :: srest)
+    (h3 : ConLeche.isDefEqCore cfg false env tys.length tp concl = .ok true) {r : Bool}
+    (h4 : ConLeche.checkTeleCerts (ConLeche.pureOps cfg) env srest prest = .ok r) :
+    ConLeche.checkTeleCerts (ConLeche.pureOps cfg) env ((tys, concl) :: srest)
       (proof :: prest) = .ok r := by
   simp only [ConLeche.checkTeleCerts, hg, ite_true, ConLeche.pureOps, h2, h3,
     bind, Except.bind]
@@ -139,13 +139,13 @@ theorem checkTeleCerts_cons_pure {μ : CheckMode} {env : Env} {tys : List Expr}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:664-675 checkTeleCerts — one
 certificate's comparison fails: so does the loop. -/
-theorem checkTeleCerts_cons_false_pure {μ : CheckMode} {env : Env} {tys : List Expr}
+theorem checkTeleCerts_cons_false_pure {cfg : CoreConfig} {env : Env} {tys : List Expr}
     {concl proof tp : Expr} {srest : List (List Expr × Expr)} {prest : List Expr}
     (hg : ConLeche.teleCertGuard env tys concl proof = true)
-    (h2 : ConLeche.inferTypeCore μ false env tys.length (ConLeche.teleApplied proof 0 tys)
+    (h2 : ConLeche.inferTypeCore cfg false env tys.length (ConLeche.teleApplied proof 0 tys)
       = .ok tp)
-    (h3 : ConLeche.isDefEqCore μ false env tys.length tp concl = .ok false) :
-    ConLeche.checkTeleCerts (ConLeche.pureOps μ) env ((tys, concl) :: srest)
+    (h3 : ConLeche.isDefEqCore cfg false env tys.length tp concl = .ok false) :
+    ConLeche.checkTeleCerts (ConLeche.pureOps cfg) env ((tys, concl) :: srest)
       (proof :: prest) = .ok false := by
   simp only [ConLeche.checkTeleCerts, hg, ite_true, ConLeche.pureOps, h2, h3,
     bind, Except.bind, Bool.false_eq_true, ite_false]
@@ -167,7 +167,7 @@ theorem checkTeleCerts_bridge {env : Env} {fe : IFEnv}
       Arena.checkTeleCerts .verified fe stmts proofs s = .ok (r, s') →
       CoreStep lim env fe s s' ∧
         ConLeche.checkTeleCerts (ConLeche.pureOps (.verified lim)) env xs ps = .ok r := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro stmts
   induction stmts with
   | nil =>
@@ -511,7 +511,7 @@ theorem checkOfListCertsAt_bridge {env : Env} {fe : IFEnv}
     (hr : Arena.checkOfListCertsAt .verified fe isOfList stmts ps sps s = .ok (b, s')) :
     CoreStep lim env fe s s' ∧
       ConLeche.checkOfListCertsAt (ConLeche.pureOps (.verified lim)) env nm v psP = .ok b := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   obtain ⟨hcl, hpcl⟩ := ofListPinGuard_closed hpg
   have hws := ConLeche.ofListCertStmtsAt_wscopedB (c := nm) hvf
   simp only [Arena.checkOfListCertsAt] at hr
@@ -833,7 +833,7 @@ theorem checkOfListGateAt_bridge
     (hrun : Arena.checkOfListGateAt .verified pins fe cn isOfList ok2 value2 s = .ok ((), s')) :
     CoreStep lim env fe s s' ∧
       ConLeche.checkOfListGate (ConLeche.pureOps (.verified lim)) pinsP env env2 nm = .ok () := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   simp only [Arena.checkOfListGateAt] at hrun
   obtain ⟨eok, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨c1, rfl⟩ := henvok hck g1

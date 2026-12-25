@@ -1,38 +1,38 @@
 /-
-# `ConRon.Bridge.Checker.Pooled` — every job passing is con-leche's fold accepting
+# `ConRon.Bridge.Checker.Pooled` — every job passing is a run of con-leche's specification
 
-The twin's check phase (`Arena/Pooled.lean`'s `PooledAccepts`): the stream's index built, then
+The twin's check phase (`Arena/Pooled.lean`'s `PooledAcceptsJ`): the stream's index built, then
 job lists, one per worker, covering every position, each strictly increasing, each accepted by
 `checkJobList` from the driver's state's worker.  A job is a record's check at the index's view
-of its position (`recordJob`), from an empty scratch tier and fresh memos.
+of its position (`recordJob`), from an empty scratch tier and fresh memos, with a solution or none.
 
-`pooled_fold`: if the index denotes con-leche's index of the denoted stream, every job passing
-is an accept of con-leche's pure fold `checkDeclsPure`.  This is con-leche's
-`checkDecls_of_jobs` (`ConLeche/Verify/Cached/StreamIndex.lean`) with the store threaded:
+`pooled_run`: every job passing is an accepting run (`CheckRun`) of the denoted records, from the
+environment of the records before the first one checked (`start`, 0 but for a modular worker, whose
+context is not checked again).  This is con-leche's `checkDecls_of_jobs`
+(`ConLeche/Verify/Cached/StreamIndex.lean`) with the store threaded:
 
-* **Induction in fold order.**  At position `k` the prefix's fold has accepted with the
-  environment the records denote (`streamEnv`, con-leche's `checkDecl` pushes what the record says:
-  `KernelPushes`), so the names so far are distinct (`KernelPushes`' freshness) and the view of
-  `k` is that environment (`view_ok`).  The accepted prefix's environment is well formed by
-  con-leche's model-free `foldlM_checkDecl_envWF` (`ConLeche/Semantics/DeclWF.lean`, the fold
-  under `checkDecls_envWF`).  Then job `k`'s accept is the fold's step (`RecordSpec`).
+* **Induction in fold order.**  At position `k` there is a run to `k` (`RunTo`), ending at the
+  environment the records denote (`streamEnv`: a step pushes what the record says, at fresh names,
+  `checkRecord_pushes`), which is well formed, with distinct names, so the view of `k` is that
+  environment (`view_ok`).  Then job `k`'s accept is the specification's step (`RecordSpec`).
 * **A worker's state.**  A job runs from the state its worker reached through the jobs it ran
-  before.  Their specifications need the fold up to THEIR positions, and a worker's jobs increase,
+  before.  Their specifications need the run up to THEIR positions, and a worker's jobs increase,
   so those positions are below `k` and the induction already has them (`worker_reachesP`).  Each job
   leaves the store a persistent extension of the driver's, the caches flushed and the pins as they
   were (`WorkerOK`), whatever its environment was: a job's own pushes go with its scratch tier.
 
-The per-record facts are hypotheses here, discharged in `Bridge/Checker/Pool.lean`:
-`RecordSpec` (the per-declaration bridge `Arena.checkDecl_bridge` and the `And` pin's frame) and
-`KernelPushes` (con-leche's `checkDecl_pushes`/`checkDecl_fresh`, `Verify/Cached/PureRun.lean`).  Nothing here unfolds a check.
+`RecordSpec`, the per-record bridge, is a hypothesis here, discharged in `Bridge/Checker/Pool.lean`.
 -/
 module
 
 public import ConRon.Bridge.Checker.StreamIndex
 public import ConRon.Bridge.Checker.Decl
+public import ConRon.Bridge.Compare.Cone
+public import ConLeche.Kernel.CheckDecls
 public import ConRon.Arena.Pooled
 import ConLeche.Semantics.DeclWF
-import ConLeche.Verify.CheckDeclInv
+import ConLeche.Verify.Cached.PureRun
+import ConLeche.Semantics.Bridge.DeclRun
 import ConRon.Bridge.Specs
 import ConLeche.Verify.Cached.BridgeCS4
 
@@ -45,9 +45,8 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena
 
 
-variable {allow : Bool}
-
-variable {lim : Nat}
+variable {allow : Bool} {lim : Nat} {cfg : CheckConfig} {pinsP : List NatOpPinSet}
+  {J : Option ISolution} {S : Option ConLeche.Solution}
 
 /-! ## The pin variants across a drop -/
 
@@ -131,32 +130,40 @@ theorem PinsDenote.pmono {st st' : EStore} (hx : PExt st st') :
         charOfNatTypePins := TypePinsDenote.pmono hx _ _
           (fun c hc => hpa.typePins c (by simp [hc])) h1.charOfNatTypePins }
 
-/-! ## The per-record facts this module takes -/
+/-! ## One record -/
 
-/-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob — **a record's check at a view,
-bridged**: from the invariant at the view, the record's check (the `And` pin, then `checkDecl`)
-accepting leaves the store invariant, an append and the pins, and con-leche's pure `checkDecl`
-accepts the denoted record at the environment the view stands for.  `Bridge/Checker/Pool.lean`
-proves it from `Arena.checkDecl_bridge`. -/
-@[expose] def RecordSpec (allow : Bool) (pins : List INatOpPinSet) (pinsP : List NatOpPinSet) : Prop :=
+/-- con-leche: ConLeche/Kernel/CheckDecls.lean:23-37 checkRecord — **a record's check at a view, with a
+solution or none, bridged**: from the invariant at the view, in a run that installs the axioms its
+configuration says (`CheckConfig.installs`), the record's check accepting leaves the store invariant,
+an append and the pins, and is the specification's step at the environment the view stands for.
+`Bridge/Checker/Pool.lean` proves it. -/
+@[expose] def RecordSpec (cfg : CheckConfig) (pins : List INatOpPinSet) (pinsP : List NatOpPinSet)
+    (J : Option ISolution) (S : Option ConLeche.Solution) : Prop :=
   ∀ {env : Env} {I : IStreamIndex} {k : Nat} {pd : IDeclaration} {d : Declaration}
     {s s' : AState},
-    FoldOK lim env (I.view k) s → s.pins.allowAxioms = allow → PinsDenote s.store pins pinsP →
-    Frontend.denoteDecl s.store pd = some d →
-    recordCheck .verified pins none I k pd s = .ok ((), s') →
+    FoldOK cfg.maxNatSize env (I.view k) s → s.pins.allowAxioms = cfg.installs S →
+    PinsDenote s.store pins pinsP → Frontend.denoteDecl s.store pd = some d → SolAt s J S →
+    recordCheck .verified pins J I k pd s = .ok ((), s') →
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
-      ∃ env',
-        ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP env d = .ok env'
+      ∃ env', checkRecord cfg pinsP S env d = .ok env'
 
-/-- con-leche: ConLeche/Verify/Cached/DeclPushes.lean:710 checkDeclStepC_pushes
-con-leche: ConLeche/Verify/Cached/PushChain.lean:48 PushChain — **an accepted step pushes what
-the record says, at fresh names**, for con-leche's pure `checkDecl`.  con-leche's `checkDecl_pushes`/`checkDecl_fresh`
-proves it. -/
-@[expose] def KernelPushes (allow : Bool) (pinsP : List NatOpPinSet) : Prop :=
-  ∀ {env env' : Env} {d : Declaration},
-    ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP env d = .ok env' →
-    env' = env.pushDelta (declConstants d allow) (declTables d) ∧
-      ((declConstants d allow).map (·.name)).Nodup ∧ ∀ c ∈ declConstants d allow, env.find? c.name = none
+/-- con-leche: ConLeche/Verify/Cached/DeclPushes.lean:710 checkDeclStepC_pushes — **an accepted step
+pushes what the record says, at fresh names**, with a solution or none. -/
+theorem checkRecord_pushes (hv : cfg.mode = .verified) {env env' : Env} {d : Declaration}
+    (h : checkRecord cfg pinsP S env d = .ok env') :
+    env' = env.pushDelta (declConstants d (cfg.installs S)) (declTables d) ∧
+      ((declConstants d (cfg.installs S)).map (·.name)).Nodup ∧
+      ∀ c ∈ declConstants d (cfg.installs S), env.find? c.name = none := by
+  rcases checkRecord_run hv h with ⟨h, -⟩ | ⟨_, cv, rfl, hj, -, -, hr, rfl⟩
+  · exact ⟨ConLeche.Cached.checkDecl_pushes h, ConLeche.Cached.checkDecl_fresh h⟩
+  · obtain ⟨hc, ht⟩ := ConLeche.Cached.justifiable_constants hj
+    show _ = env.pushDelta (declConstants d false) _ ∧ ((declConstants d false).map _).Nodup ∧
+      ∀ c ∈ declConstants d false, _
+    rw [hc, ht]
+    refine ⟨rfl, by simp, fun c hc => ?_⟩
+    rw [List.mem_singleton] at hc
+    subst hc
+    exact Option.isNone_iff_eq_none.mp (ConLeche.Semantics.constantValRun_of hr).2.2.1
 
 /-! ## A worker's state -/
 
@@ -176,13 +183,7 @@ theorem WorkerOK.start {s₁ : AState} (hst : StateOK s₁) : WorkerOK s₁ s₁
   caches := rfl
   pins := rfl
 
-/-! ## The fold's prefix -/
-
-/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **the prefix of length `k`
-accepted**: con-leche's pure fold accepts it, with the environment its records denote. -/
-@[expose] def PrefixOK (allow : Bool) (pinsP : List NatOpPinSet) (dsP : List Declaration) (k : Nat) : Prop :=
-    (dsP.take k).foldlM (ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP)
-      Env.empty = .ok (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow))
+/-! ## The run to a position -/
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:156 recsConsts_snoc — a prefix one longer. -/
 theorem take_succ_eq {α : Type} {l : List α} {k : Nat} (hk : k < l.length) :
@@ -222,33 +223,60 @@ theorem prefix_step {dsP : List Declaration} {k : Nat} (hk : k < dsP.length) {en
     have := List.find?_eq_none.mp hnone c' (List.mem_reverse.mpr hc')
     simp [hn] at this
 
-/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **the step**: the prefix of
-length `k` accepted and the record at `k` accepted at its environment give the prefix of length
-`k + 1`, and the names so far stay distinct. -/
-theorem PrefixOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {k : Nat}
-    (hpush : KernelPushes allow pinsP) (hk : k < dsP.length) (hP : PrefixOK allow pinsP dsP k)
-    {env' : Env}
-    (hd : ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP
-      (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)) dsP[k] = .ok env')
-    (hnd : ((ConLeche.Cached.recsConsts allow (dsP.take k)).map (·.name)).Nodup) :
-    PrefixOK allow pinsP dsP (k + 1) ∧
-      ((ConLeche.Cached.recsConsts allow (dsP.take (k + 1))).map (·.name)).Nodup := by
-  obtain ⟨henv', hndD, hfr⟩ := hpush hd
-  obtain ⟨hstream, hnd'⟩ := prefix_step hk henv' hndD hfr hnd
-  have hsplit := take_succ_eq hk
-  refine ⟨?_, hnd'⟩
-  unfold PrefixOK at hP ⊢
-  rw [hsplit, List.foldlM_append, hP]
-  simp only [List.foldlM, Bind.bind, Except.bind]
-  rw [hd, ← hstream, hsplit]
-  rfl
+/-- con-leche: ConLeche/Kernel/CheckDecls.lean:53-61 CheckRun
+con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **the run from `start` to
+`k`**: the environment of the first `k` records well formed, their names distinct, and the records
+from `start` on an accepting run between the two environments. -/
+@[expose] def RunTo (cfg : CheckConfig) (pinsP : List NatOpPinSet) (S : Option ConLeche.Solution)
+    (dsP : List Declaration) (start k : Nat) : Prop :=
+  EnvWF (streamEnv (dsP.take k) (allowAxioms := cfg.installs S)) ∧
+    ((ConLeche.Cached.recsConsts (cfg.installs S) (dsP.take k)).map (·.name)).Nodup ∧
+    CheckRun cfg pinsP S ((dsP.take k).drop start)
+      (streamEnv (dsP.take start) (allowAxioms := cfg.installs S))
+      (streamEnv (dsP.take k) (allowAxioms := cfg.installs S))
 
-/-- con-leche: ConLeche/Semantics/DeclWF.lean:306 foldlM_checkDecl_envWF — an accepted prefix's
-environment is well formed. -/
-theorem PrefixOK.envWF {pinsP : List NatOpPinSet} {dsP : List Declaration} {k : Nat}
-    (hP : PrefixOK allow pinsP dsP k) : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)) := by
-  exact ConLeche.Semantics.foldlM_checkDecl_envWF (pins := pinsP) (dsP.take k)
-    ConLeche.Semantics.EnvWF.empty hP
+/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — the empty run at
+`start`. -/
+theorem RunTo.start {dsP : List Declaration} {start : Nat}
+    (hwf : EnvWF (streamEnv (dsP.take start) (allowAxioms := cfg.installs S)))
+    (hnd : ((ConLeche.Cached.recsConsts (cfg.installs S) (dsP.take start)).map (·.name)).Nodup) :
+    RunTo cfg pinsP S dsP start start := by
+  refine ⟨hwf, hnd, ?_⟩
+  rw [List.drop_eq_nil_of_le (by rw [List.length_take]; exact Nat.min_le_left _ _)]
+  exact .nil _
+
+/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — the empty run at the
+first record. -/
+theorem RunTo.zero (dsP : List Declaration) : RunTo cfg pinsP S dsP 0 0 := by
+  have h0 : (ConLeche.Cached.recsConsts (cfg.installs S) ([] : List Declaration)).length = 0 := by
+    have := (ConLeche.Cached.buildIndex_spec (allow := cfg.installs S) (#[] : Array Declaration)).next
+    simpa [ConLeche.Cached.buildIndex] using this.symm
+  refine .start (by rw [List.take_zero]; exact ConLeche.Semantics.EnvWF.empty) ?_
+  rw [List.take_zero, List.eq_nil_of_length_eq_zero h0]
+  exact List.nodup_nil
+
+/-- con-leche: none — two accepting runs, one after the other. -/
+theorem _root_.ConLeche.CheckRun.append {ds ds' : List Declaration} {E E₁ E₂ : Env}
+    (h : CheckRun cfg pinsP S ds E E₁) (h' : CheckRun cfg pinsP S ds' E₁ E₂) :
+    CheckRun cfg pinsP S (ds ++ ds') E E₂ := by
+  induction h with
+  | nil => exact h'
+  | cons hd _ ih => exact .cons hd (ih h')
+
+/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **the step**: record `k`
+(at or past `start`) accepted at the environment of those before it extends the run. -/
+theorem RunTo.step (hv : cfg.mode = .verified) {dsP : List Declaration} {start k : Nat}
+    (hs : start ≤ k) (hk : k < dsP.length) (h : RunTo cfg pinsP S dsP start k) {env' : Env}
+    (hd : checkRecord cfg pinsP S (streamEnv (dsP.take k) (allowAxioms := cfg.installs S)) dsP[k] =
+      .ok env') : RunTo cfg pinsP S dsP start (k + 1) := by
+  obtain ⟨hwf, hnd, hrun⟩ := h
+  obtain ⟨henv', hndD, hfr⟩ := checkRecord_pushes hv hd
+  obtain ⟨hstream, hnd'⟩ := prefix_step hk henv' hndD hfr hnd
+  refine ⟨hstream ▸ checkRecord_envWF hv hwf hd, hnd', ?_⟩
+  have hdrop : (dsP.take (k + 1)).drop start = (dsP.take k).drop start ++ [dsP[k]] := by
+    rw [take_succ_eq hk, List.drop_append_of_le_length (by simp; omega)]
+  rw [hdrop, hstream]
+  exact hrun.append (.cons hd (.nil _))
 
 /-! ## One job -/
 
@@ -263,7 +291,7 @@ theorem view_foldOK
     (hpI : PersIFBase I.base) (hk : k < dsP.length)
     (hwf : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)))
     (hnd : ((ConLeche.Cached.recsConsts allow (dsP.take k)).map (·.name)).Nodup)
-    (hst : StateOK s) (hx : PExt s₁.store s.store)
+    (hlim : s₁.pins.maxNatSize = lim) (hst : StateOK s) (hx : PExt s₁.store s.store)
     (hc : CacheOK lim (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)) s) (hp : s.pins = s₁.pins) :
     FoldOK lim (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)) (I.view k) s := by
   have hIj := hI.pmono hpI hx
@@ -275,7 +303,7 @@ theorem view_foldOK
   obtain ⟨hienv, hgate⟩ := view_ok hst hIj hspec hnd
   rw [hlen] at hienv hgate
   exact
-    { check := ⟨hst, hc, hpinsOK.pmono hpersPins hx hp, hienv⟩
+    { check := ⟨hst, hc, hpinsOK.pmono hpersPins hx hp, hienv, hp ▸ hlim⟩
       envWF := hwf
       tblShape := fun t ht => by simp [IStreamIndex.view] at ht
       persPins := hpersPins.mono hp
@@ -284,27 +312,24 @@ theorem view_foldOK
 
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob — **one job, from a worker's
-state**: at a position whose prefix's environment is well formed with distinct names, record
-`k`'s job accepting leaves a worker's state and con-leche's `checkDecl` accepting the record at the
-prefix's environment. -/
+state**: at a position there is a run to, record `k`'s job accepting, with a solution or none, leaves
+a worker's state and is the specification's step at the environment of the records before it. -/
 theorem job_spec
-    {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
-    {ds : Array IDeclaration} {dsP : List Declaration} {I : IStreamIndex} {s₁ w w' : AState}
-    {k : Nat}
-    (hrec : RecordSpec allow pins pinsP) (hpp : PersPinSets pins)
+    {pins : List INatOpPinSet} {ds : Array IDeclaration} {dsP : List Declaration} {I : IStreamIndex}
+    {s₁ w w' : AState} {start k : Nat}
+    (hrec : RecordSpec cfg pins pinsP J S) (hpp : PersPinSets pins)
     (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hpins : PinsDenote s₁.store pins pinsP)
-    (hpd : ∀ x ∈ ds.toList, PersDecl x)
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex allow dsP.toArray))
+    (hlim : s₁.pins.maxNatSize = cfg.maxNatSize) (hal : s₁.pins.allowAxioms = cfg.installs S)
+    (hsol : SolRel s₁.store J S) (hpd : ∀ x ∈ ds.toList, PersDecl x)
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex (cfg.installs S) dsP.toArray))
     (hpI : PersIFBase I.base)
-    (hal : s₁.pins.allowAxioms = allow)
     (hw : WorkerOK s₁ w) (hk : k < ds.size) (hk' : k < dsP.length)
     (hdk : Frontend.denoteDecl s₁.store ds[k] = some dsP[k])
-    (hwf : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)))
-    (hnd : ((ConLeche.Cached.recsConsts allow (dsP.take k)).map (·.name)).Nodup)
-    (hjob : recordJob .verified pins none I k ds[k] w = .ok ((), w')) :
+    (hP : RunTo cfg pinsP S dsP start k)
+    (hjob : recordJob .verified pins J I k ds[k] w = .ok ((), w')) :
     WorkerOK s₁ w' ∧ ∃ env' : Env,
-      ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP
-        (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)) dsP[k] = .ok env' := by
+      checkRecord cfg pinsP S (streamEnv (dsP.take k) (allowAxioms := cfg.installs S)) dsP[k] =
+        .ok env' := by
   -- the bracket
   simp only [recordJob, Bind.bind, StateT.bind, Except.bind] at hjob
   have henter : enterScratch w =
@@ -312,7 +337,7 @@ theorem job_spec
   generalize hsj : AState.mk w.store.enableScratch Memos.empty w.caches w.pins = sj at henter
   rw [henter] at hjob
   simp only at hjob
-  cases hrc : recordCheck .verified pins none I k ds[k] sj with
+  cases hrc : recordCheck .verified pins J I k ds[k] sj with
   | error e => rw [hrc] at hjob; exact nomatch hjob
   | ok r =>
     obtain ⟨u, s'⟩ := r
@@ -329,11 +354,12 @@ theorem job_spec
     have hstj : StateOK sj := by rw [← hsj]; exact ⟨EStore.enableScratch_wf hw.state.wf⟩
     have hpj : sj.pins = s₁.pins := by rw [← hsj]; exact hw.pins
     have hcj : sj.caches = Caches.empty := by rw [← hsj]; exact hw.caches
-    have hok := view_foldOK hpinsOK hpersPins hI hpI hk' hwf hnd hstj hxj
+    have hok := view_foldOK hpinsOK hpersPins hI hpI hk' hP.1 hP.2.1 hlim hstj hxj
       (CacheOK.of_empty hcj) hpj
     have hpinsj := PinsDenote.pmono hxj pins pinsP hpp hpins
     have hdj := denoteDecl_pext hxj (hpd _ (Array.getElem_mem_toList hk)) hdk
-    obtain ⟨hst', hx', hp', env', hF⟩ := hrec hok (hpj ▸ hal) hpinsj hdj (by cases u; exact hrc)
+    obtain ⟨hst', hx', hp', env', hF⟩ := hrec hok (hpj ▸ hal) hpinsj hdj (hsol.at hstj hxj)
+      (by cases u; exact hrc)
     refine ⟨{ state := ⟨EStore.dropScratch_wf hst'.wf⟩
               pext := (hxj.trans (PExt.of_ext hx')).trans (PExt.dropScratch hst'.wf)
               caches := rfl
@@ -343,9 +369,9 @@ theorem job_spec
 
 The fold over a worker's claims, abstracted: a worker's state `σ` (the arena state, and on an
 `--olean` run the value cache beside it) with its invariant `Inv`, a step `Run k σ σ'` (job `k` accepted from `σ`, ending in
-`σ'`), and a list of claims run in order (`JobChain`).  `pooled_fold` holds for any such step whose
-accept is the fold's step at its position (`JobSpecAt`); the stream's step is `recordJob`
-(`job_spec`), an `--olean` run's is `Arena/OleanJobs.lean`'s `oleanJob`. -/
+`σ'`), and a list of claims run in order (`JobChain`).  `pooled_run` holds for any such step whose
+accept is the specification's step at its position (`JobSpecAt`); the stream's step is `recordJob`
+(`job_spec`), an `--olean` run's is `Arena/OleanJobs.lean`'s `oleanJobJ`. -/
 
 /-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — a worker's claims, run in
 order from `σ`, every step accepted. -/
@@ -355,17 +381,15 @@ inductive JobChain {σ : Type} (Run : Nat → σ → σ → Prop) : σ → List 
       JobChain Run w (t :: l)
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **what a step must give**:
-from a worker's state, at a position whose prefix's environment is well formed with distinct
-names, an accepted job leaves a worker's state and con-leche's `checkDecl` accepting the record at the
-prefix's environment. -/
+from a worker's state, at a position there is a run to, an accepted job leaves a worker's state and
+is the specification's step at the environment of the records before it. -/
 @[expose] def JobSpecAt {σ : Type} (Inv : σ → Prop) (Run : Nat → σ → σ → Prop)
-    (allow : Bool) (pinsP : List NatOpPinSet) (dsP : List Declaration) : Prop :=
-  ∀ {k : Nat} {w w' : σ} (hk : k < dsP.length), Inv w →
-    ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)) →
-    ((ConLeche.Cached.recsConsts allow (dsP.take k)).map (·.name)).Nodup → Run k w w' →
-    Inv w' ∧ ∃ env' : Env,
-      ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP
-        (ConLeche.streamEnv (dsP.take k) (allowAxioms := allow)) (dsP[k]'hk) = .ok env'
+    (cfg : CheckConfig) (pinsP : List NatOpPinSet) (S : Option ConLeche.Solution)
+    (dsP : List Declaration) : Prop :=
+  ∀ {start k : Nat} {w w' : σ} (hk : k < dsP.length), Inv w → RunTo cfg pinsP S dsP start k →
+    Run k w w' → Inv w' ∧ ∃ env' : Env,
+      checkRecord cfg pinsP S (streamEnv (dsP.take k) (allowAxioms := cfg.installs S))
+        (dsP[k]'hk) = .ok env'
 
 /-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — **a worker reaches each of
 its jobs from a worker's state**, at a prefix predicate `P`: provided every position below the
@@ -442,56 +466,99 @@ theorem pooled_foldP_reach {σ : Type} {Inv : σ → Prop} {Run : Nat → σ →
     hrange parts hcov hinc hacc
   exact h
 
-/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **every job
-passing is an accept of con-leche's fold**, at the stream the records denote: job lists covering
-the positions, each increasing, each run from a worker's state by a step whose accept is the
-fold's step at its position (`pooled_foldP` at the accepted prefixes). -/
-theorem pooled_fold {σ : Type} {Inv : σ → Prop} {Run : Nat → σ → σ → Prop}
-    {pinsP : List NatOpPinSet} {dsP : List Declaration}
-    (hspec : JobSpecAt Inv Run allow pinsP dsP) (hrange : ∀ {t w w'}, Run t w w' → t < dsP.length)
-    (hpush : KernelPushes allow pinsP) (parts : List (List Nat))
-    (hcov : ∀ t < dsP.length, ∃ w ∈ parts, t ∈ w)
-    (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — a worker's chain of jobs at or
+past `start`, renumbered from `start`. -/
+theorem jobChain_shift {σ : Type} {Run : Nat → σ → σ → Prop} {start : Nat} :
+    ∀ (l : List Nat) (w : σ), (∀ t ∈ l, start ≤ t) → JobChain Run w l →
+      JobChain (fun j => Run (start + j)) w (l.map (· - start))
+  | [], w, _, _ => .nil w
+  | t :: l, w, hl, .cons hr hrest => by
+    have ht : start + (t - start) = t := by have := hl t (List.mem_cons_self ..); omega
+    exact .cons (by rw [ht]; exact hr)
+      (jobChain_shift l _ (fun u hu => hl u (List.mem_cons_of_mem _ hu)) hrest)
+
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — claims at or past `start`,
+increasing, stay increasing renumbered. -/
+theorem pairwise_shift {start : Nat} :
+    ∀ (l : List Nat), (∀ t ∈ l, start ≤ t) → l.Pairwise (· < ·) →
+      (l.map (· - start)).Pairwise (· < ·)
+  | [], _, _ => .nil
+  | t :: l, hl, hp => by
+    rw [List.pairwise_cons] at hp
+    refine List.pairwise_cons.mpr ⟨fun b hb => ?_, pairwise_shift l
+      (fun u hu => hl u (List.mem_cons_of_mem _ hu)) hp.2⟩
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hb
+    have h1 := hp.1 u hu
+    have h2 := hl u (List.mem_cons_of_mem _ hu)
+    have h3 := hl t (List.mem_cons_self ..)
+    show t - start < u - start
+    omega
+
+/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **every job from
+`start` on passing is a run of the specification**: job lists covering the positions from `start` on,
+each increasing, each run from a worker's state by a step whose accept is the specification's step at
+its position.  And each of these positions is the job of a step from a worker's state, which is where
+a job's own facts (`ValueFact`) come from. -/
+theorem pooled_run {σ : Type} {Inv : σ → Prop} {Run : Nat → σ → σ → Prop}
+    (hv : cfg.mode = .verified) {dsP : List Declaration} {start : Nat} (hsl : start ≤ dsP.length)
+    (hspec : JobSpecAt Inv Run cfg pinsP S dsP) (hrange : ∀ {t w w'}, Run t w w' → t < dsP.length)
+    (h0 : RunTo cfg pinsP S dsP start start) (parts : List (List Nat))
+    (hcov : ∀ t, start ≤ t → t < dsP.length → ∃ w ∈ parts, t ∈ w)
+    (hrng : ∀ w ∈ parts, ∀ t ∈ w, start ≤ t) (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
     (hacc : ∀ w ∈ parts, ∃ w₀, Inv w₀ ∧ JobChain Run w₀ w) :
-    ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP dsP
-      = .ok (ConLeche.streamEnv dsP (allowAxioms := allow)) := by
-  have h0 : (ConLeche.Cached.recsConsts allow ([] : List Declaration)).length = 0 := by
-    have := (ConLeche.Cached.buildIndex_spec (allow := allow) (#[] : Array Declaration)).next
-    simpa [ConLeche.Cached.buildIndex] using this.symm
-  obtain ⟨hF, -⟩ := pooled_foldP (Inv := Inv) (Run := Run) (N := dsP.length)
-    (P := fun t => PrefixOK allow pinsP dsP t ∧
-      ((ConLeche.Cached.recsConsts allow (dsP.take t)).map (·.name)).Nodup)
-    ⟨rfl, by rw [List.take_zero, List.eq_nil_of_length_eq_zero h0]; exact List.nodup_nil⟩
-    (fun hk hw hP hr => by
-      obtain ⟨hw', env', hF⟩ := hspec hk hw hP.1.envWF hP.2 hr
-      exact ⟨hw', PrefixOK.step hpush hk hP.1 hF hP.2⟩)
-    hrange parts hcov hinc hacc
-  unfold PrefixOK at hF
-  rw [List.take_of_length_le (Nat.le_refl _)] at hF
-  exact hF
+    CheckRun cfg pinsP S (dsP.drop start)
+      (streamEnv (dsP.take start) (allowAxioms := cfg.installs S))
+      (streamEnv dsP (allowAxioms := cfg.installs S)) ∧
+      ∀ t, start ≤ t → t < dsP.length → ∃ wk wk', Inv wk ∧ Run t wk wk' := by
+  obtain ⟨⟨-, -, hrun⟩, hreach⟩ := pooled_foldP_reach (Inv := Inv) (Run := fun j => Run (start + j))
+    (N := dsP.length - start) (P := fun j => RunTo cfg pinsP S dsP start (start + j))
+    (by simpa using h0)
+    (fun {j} {w} {w'} hj hw hP hr => by
+      have hk : start + j < dsP.length := by omega
+      obtain ⟨hw', env', hd⟩ := hspec hk hw hP hr
+      exact ⟨hw', by
+        rw [show start + (j + 1) = start + j + 1 by omega]
+        exact hP.step hv (by omega) hk hd⟩)
+    (fun {t} {w} {w'} hr => by have := hrange hr; omega)
+    (parts.map (·.map (· - start)))
+    (fun j hj => by
+      obtain ⟨wl, hwl, hm⟩ := hcov (start + j) (by omega) (by omega)
+      exact ⟨_, List.mem_map_of_mem hwl, List.mem_map.mpr ⟨start + j, hm, by omega⟩⟩)
+    (fun wl hwl => by
+      obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hwl
+      exact pairwise_shift w (hrng w hw) (hinc w hw))
+    (fun wl hwl => by
+      obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hwl
+      obtain ⟨w₀, hw₀, hc⟩ := hacc w hw
+      exact ⟨w₀, hw₀, jobChain_shift w _ (hrng w hw) hc⟩)
+  rw [show start + (dsP.length - start) = dsP.length by omega, List.take_length] at hrun
+  refine ⟨hrun, fun t hs ht => ?_⟩
+  obtain ⟨wk, wk', hwk, hr⟩ := hreach (t - start) (by omega)
+  rw [show start + (t - start) = t by omega] at hr
+  exact ⟨wk, wk', hwk, hr⟩
 
 /-! ## The stream's jobs -/
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob — the stream's step: record
 `k`'s job, at a position of the records. -/
-@[expose] def RecordRun (pins : List INatOpPinSet) (I : IStreamIndex) (ds : Array IDeclaration)
-    (k : Nat) (w w' : AState) : Prop :=
-  ∃ hk : k < ds.size, recordJob .verified pins none I k ds[k] w = .ok ((), w')
+@[expose] def RecordRun (pins : List INatOpPinSet) (J : Option ISolution) (I : IStreamIndex)
+    (ds : Array IDeclaration) (k : Nat) (w w' : AState) : Prop :=
+  ∃ hk : k < ds.size, recordJob .verified pins J I k ds[k] w = .ok ((), w')
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — a worker's accepted list is
-a chain of record jobs. -/
-theorem checkJobList_chain {pins : List INatOpPinSet} {I : IStreamIndex}
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — a worker's accepted list
+is a chain of record jobs. -/
+theorem checkJobList_chain {pins : List INatOpPinSet} {J : Option ISolution} {I : IStreamIndex}
     {ds : Array IDeclaration} :
     ∀ (l : List Nat) (w w'' : AState),
-      checkJobList .verified pins none I ds l w = .ok (.ok (), w'') →
-      JobChain (RecordRun pins I ds) w l := by
+      checkJobList .verified pins J I ds l w = .ok (.ok (), w'') →
+      JobChain (RecordRun pins J I ds) w l := by
   intro l
   induction l with
   | nil => intro w _ _; exact .nil w
   | cons t rest ih =>
     intro w w'' hl
     simp only [checkJobList] at hl
-    cases hr : runJob .verified pins none I ds t w with
+    cases hr : runJob .verified pins J I ds t w with
     | error e => rw [hr] at hl; exact nomatch hl
     | ok r =>
       obtain ⟨res, w₁⟩ := r
@@ -506,7 +573,7 @@ theorem checkJobList_chain {pins : List INatOpPinSet} {I : IStreamIndex}
         | some dt =>
           rw [hdt] at hr
           simp only at hr
-          cases hj : recordJob .verified pins none I t dt w with
+          cases hj : recordJob .verified pins J I t dt w with
           | error e => rw [hj] at hr; simp at hr
           | ok q =>
             obtain ⟨u', w₁'⟩ := q
@@ -515,39 +582,5 @@ theorem checkJobList_chain {pins : List INatOpPinSet} {I : IStreamIndex}
             obtain ⟨-, rfl⟩ := hr
             obtain ⟨ht, rfl⟩ := Array.getElem?_eq_some_iff.mp hdt
             exact .cons ⟨ht, by cases u'; exact hj⟩ (ih _ w'' hl)
-
-/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **the stream's
-pool**: every record job passing is an accept of con-leche's fold, from an index that denotes
-con-leche's index of the denoted stream. -/
-theorem pooled_fold_records
-    {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
-    {ds : Array IDeclaration} {dsP : List Declaration} {I : IStreamIndex} {s₁ : AState}
-    (hrec : RecordSpec allow pins pinsP) (hpush : KernelPushes allow pinsP) (hpp : PersPinSets pins)
-    (hst : StateOK s₁) (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁)
-    (hal : s₁.pins.allowAxioms = allow) (hpins : PinsDenote s₁.store pins pinsP)
-    (hpd : ∀ x ∈ ds.toList, PersDecl x) (hlen : dsP.length = ds.size)
-    (hden : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
-      Frontend.denoteDecl s₁.store ds[i] = some dsP[i])
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex allow dsP.toArray))
-    (hpI : PersIFBase I.base) (parts : List (List Nat))
-    (hcov : ∀ t < ds.size, ∃ w ∈ parts, t ∈ w)
-    (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
-    (hacc : ∀ w ∈ parts, ∃ s'', checkJobList .verified pins none I ds w s₁.worker = .ok (.ok (), s'')) :
-    ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) allow pinsP dsP
-      = .ok (ConLeche.streamEnv dsP (allowAxioms := allow)) := by
-  refine pooled_fold (Inv := WorkerOK s₁) (Run := RecordRun pins I ds) ?_ ?_ hpush parts
-    (fun t ht => hcov t (by omega)) hinc
-    (fun w hw => ?_)
-  · intro k w w' _ hw hP hnd hrun
-    obtain ⟨hk, hj⟩ := hrun
-    obtain ⟨hk', hdk⟩ := hden k hk
-    obtain ⟨hw', env', hF⟩ :=
-      job_spec hrec hpp hpinsOK hpersPins hpins hpd hI hpI hal hw hk hk' hdk hP hnd hj
-    exact ⟨hw', env', hF⟩
-  · intro t w w' hr
-    obtain ⟨hk, -⟩ := hr
-    omega
-  · obtain ⟨s'', h⟩ := hacc w hw
-    exact ⟨s₁.worker, WorkerOK.start hst, checkJobList_chain w _ _ h⟩
 
 end ConRon.Bridge
