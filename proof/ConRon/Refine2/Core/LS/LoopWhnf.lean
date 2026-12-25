@@ -26,6 +26,17 @@ open ConRon.Refine2.Lockstep.PC2
 attribute [local lockstep_simp] absIRecRule_ctor absIRecRule_nfields absIRecRule_fire
   absIRecRule_rhs absFired absWhnfStep
 
+/-- Every relation of the unit answer is the equation. -/
+theorem LS.unit {γ : Type} {pers : arena.store.PersTier} {m} {lst : AState} {x : AM Unit}
+    (h : LS (α := γ) pers (fun _ _ => True) m lst x) : LS pers (fun _ b => b = ()) m lst x := by
+  intro o st' hm
+  have := h o st' hm
+  cases o with
+  | Err e => exact this
+  | Ok a =>
+    obtain ⟨b, lst', hx, -, h1, h2⟩ := this
+    exact ⟨b, lst', hx, rfl, h1, h2⟩
+
 /-- A read at the end of a function: its answer, wrapped. -/
 theorem LSV.tail {γ δ : Type} {pers : arena.store.PersTier} {R : γ → δ → Prop} {m : Result γ}
     {st : arena.monad.AState} {lst : AState} {x : AM δ} (h : LSV pers R m st lst x) :
