@@ -61,25 +61,25 @@ its side record (a reference uses no `sorryAx`) and its fill all install a const
 statement's type. -/
 theorem false_const_of_thm (holes : Std.HashSet Nat) (f : Expr → Expr)
     {cv : ConstantVal} (code : Nat) (hty : cv.type = .const falseName []) :
-    ∃ c ∈ ConLeche.declConstants (ConLeche.Cached.fillDecl f (ConLeche.Cached.sideRecord
+    ∃ c ∈ ConLeche.declConstants (ConLeche.Cached.fillDecl f (ConLeche.sideRecord
       (ConLeche.Driver.holeRecord holes (.thmDecl cv (.bvar code))))),
       c.toConstantVal.type = .const falseName [] := by
   simp only [ConLeche.Driver.holeRecord]
   split
   · next hb =>
-    have hbi : ConLeche.Cached.builtinAxiomName cv.name = false := by
+    have hbi : ConLeche.builtinAxiomName cv.name = false := by
       simp only [Bool.and_eq_true, Bool.not_eq_true'] at hb; exact hb.1
     have hq : cv.name ≠ quotSoundName := fun h => by
-      simp [ConLeche.Cached.builtinAxiomName, h] at hbi
+      simp [ConLeche.builtinAxiomName, h] at hbi
     have hs : cv.name ≠ sorryAxName := fun h => by
-      simp [ConLeche.Cached.builtinAxiomName, h] at hbi
+      simp [ConLeche.builtinAxiomName, h] at hbi
     exact ⟨.axiomInfo cv, by
-      simp [ConLeche.Cached.sideRecord, ConLeche.Cached.fillDecl, ConLeche.declConstants, hq, hs],
+      simp [ConLeche.sideRecord, ConLeche.Cached.fillDecl, ConLeche.declConstants, hq, hs],
       hty⟩
   · have hm : ConLeche.Expr.mentionsAnyConstC [ConLeche.sorryAxName] (.bvar code) = false := by
       rw [ConLeche.Expr.mentionsAnyConstC_spec]; rfl
     exact ⟨.thmInfo cv, by
-      simp [ConLeche.Cached.sideRecord, hm, ConLeche.Cached.fillDecl, ConLeche.declConstants],
+      simp [ConLeche.sideRecord, hm, ConLeche.Cached.fillDecl, ConLeche.declConstants],
       hty⟩
 
 /-- con-leche: ConLeche/Driver/Compare.lean:141-208 compareG — **the compared `--olean` run,
@@ -233,7 +233,7 @@ theorem challengeRecords_run {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     (hside : sideRecordsGo [] holed sD' = .ok (recsC, sH)) :
     DriverOK sH ∧ sH.pins = sF.pins ∧ sH.store.scratchOn = false ∧ Ext sF.store sH.store ∧
       denoteDecls sH.store recsC = some ((dsC.map (ConLeche.Driver.holeRecord holes)).map
-        ConLeche.Cached.sideRecord) ∧
+        ConLeche.sideRecord) ∧
       (∀ x ∈ recsC, PersDecl x) ∧
       (∀ code, holes.contains code = true → ∃ e, ConLeche.Frontend.Olean.ValueAt cr F valuesC code e ∧
         Expr.mentionsAnyConstC [ConLeche.sorryAxName] e = true) ∧
@@ -334,7 +334,7 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
           (allowAxioms := cfg.allowAxioms)) ∧
       denoteDecls sH.store recsC = some (((ConLeche.Frontend.prepareD preC rdPC.decls
           (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-        (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord) ∧
+        (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord) ∧
       Compare.MixedRun pins
         ⟨mkFEnv (ConLeche.streamEnv ((ConLeche.Frontend.prepareD preC rdPS.decls
           (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList.map
@@ -342,15 +342,15 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
             (allowAxioms := cfg.allowAxioms)),
           ConLeche.Cached.recordMates ((((ConLeche.Frontend.prepareD preC rdPC.decls
           (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values)))).toArray⟩
         ((((ConLeche.Frontend.prepareD preC rdPC.decls
           (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values))))
         Env.empty (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC rdPC.decls
           (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values))))) ∧
       (cfg.allowAxioms = true →
         NoAxiomBehind pins ((ConLeche.Frontend.prepareD preC rdPS.decls
@@ -358,7 +358,7 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
           (ConLeche.Cached.fillDecl (fillRef (valueOf sr F rdPS.values)))) ∧
         NoAxiomBehind pins ((((ConLeche.Frontend.prepareD preC rdPC.decls
           (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values))))) := by
   obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpdS, hpdH, hwfC, hoffC, hxC, hnu, hwfC₂, hoffC₂, hxC₂,
     hnuS, preC, rdPC, rdPS, hvals, hvalsS, hU, hdenC, hdenS, hthm,
@@ -390,7 +390,7 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
   have hxCF : PExt sC.store sH.store := PExt.of_ext (hxC.trans (hxF.trans hxF₂))
   let dsP := (((ConLeche.Frontend.prepareD preC rdPC.decls
           (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-    (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord)
+    (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord)
   obtain ⟨hstO, hother⟩ := Olean.readOtherValues_run (checkedC := dsP) hcr hstF₂.state
     (hnu.pmono hwfC hoffC hxCF) (hvals.pmono hwfC hoffC hxCF) (Olean.CacheOK.empty _ F rdPC.values)
     (by rw [List.toList_toArray]; exact hdenR) hOC
@@ -490,14 +490,14 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
         ConLeche.Frontend.Olean.ViewOf cr F m d → cc ∈ d.constants → cc.kind = .thm v all →
         ∃ code, Declaration.thmDecl ⟨cc.name, cc.levelParams, cc.type⟩ (.bvar code) ∈ dsR) ∧
       denoteDecls sH.store recsC = some (((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
-        (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord) ∧
+        (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord) ∧
       Nonempty (ConLeche.Model.EnvModel V
         (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef val))))) ∧
       ConLeche.NodupNames
         (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef val)))) := by
   obtain ⟨hwf, preC, rdPC, rdPS, hthm, -, -, -, -, -, -, -, hpure, hden, hrun, -⟩ :=
     stagesOC_runs hk hind hcr hsr hA hB hRC hRS hC hD hCS hDS hE hFS (axiomRule_off hcfg) hotherS hsorry
@@ -612,7 +612,7 @@ theorem stagesOC_no_False (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨k, hk', hkty⟩ := false_const_of_thm holes (fillRef val) (cv := ⟨cc.name, cc.levelParams,
     cc.type⟩) code hty
   have hcs : k ∈ (ConLeche.streamEnv (((((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
-      (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord)).map
+      (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord)).map
         (ConLeche.Cached.fillDecl (fillRef val)))).consts :=
     (ConLeche.Driver.mem_streamEnv_consts _ _).2
       (.inl ⟨_, List.mem_map_of_mem (List.mem_map_of_mem (List.mem_map_of_mem hmem')), hk'⟩)

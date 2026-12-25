@@ -595,7 +595,7 @@ pub fn first_undeclared_sorry_go<U: UsedConsts>(uses: &U, pers: &PersTier, st: &
     Ok(None)
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:57-61 axiomNote
+/// con-leche: ConLeche/Cached/Config.lean:44-48 axiomNote
 /// The cited `found`: whether a record of `ds` is a non-standard axiom, asked
 /// where the run allows them.  A failure to tell counts as one.
 pub fn axioms_found(cfg: &Config, st: &mut AState, ds: &Vec<IDeclaration>) -> bool {

@@ -234,7 +234,7 @@ theorem stagesOC_isModelOfSolved (V : Type w) [ConLeche.SetTheory V]
       (ConLeche.Driver.solChecked preC sr F rdPS).toList := (Array.toList_map).symm
   have eC : ∀ envS, (((ConLeche.Frontend.prepareD preC rdPC.decls
       (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-        (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+        (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
         (fillDecl (ConLeche.Driver.fillOf cr F rdPC.values)) =
       (ConLeche.Driver.chalChecked preC envS holes cr F rdPC).toList := fun envS => by
     simp only [ConLeche.Driver.chalChecked, ConLeche.Driver.chalRecords, sideRecords, Array.toList_map]

@@ -40,13 +40,13 @@ open ConLeche ConRon.Arena
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **the prefix of length
 `k`, checked with the solution**: a mixed run from the empty environment to the one its records
 denote, its names distinct. -/
-@[expose] def MixedPrefix (pinsP : List NatOpPinSet) (JS : ConLeche.Cached.Solution)
+@[expose] def MixedPrefix (pinsP : List NatOpPinSet) (JS : ConLeche.Solution)
     (dsP : List Declaration) (k : Nat) : Prop :=
   Compare.MixedRun pinsP JS (dsP.take k) Env.empty (ConLeche.streamEnv (dsP.take k)) ∧
     ((ConLeche.Cached.recsConsts false (dsP.take k)).map (·.name)).Nodup
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — the empty prefix. -/
-theorem MixedPrefix.zero (pinsP : List NatOpPinSet) (JS : ConLeche.Cached.Solution)
+theorem MixedPrefix.zero (pinsP : List NatOpPinSet) (JS : ConLeche.Solution)
     (dsP : List Declaration) : MixedPrefix pinsP JS dsP 0 := by
   have h0 : (ConLeche.Cached.recsConsts false ([] : List Declaration)).length = 0 := by
     have := (ConLeche.Cached.buildIndex_spec (allow := false) (#[] : Array Declaration)).next
@@ -58,7 +58,7 @@ theorem MixedPrefix.zero (pinsP : List NatOpPinSet) (JS : ConLeche.Cached.Soluti
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — **the step**: the
 prefix of length `k` and a mixed step of record `k` at its environment give the prefix of length
 `k + 1`. -/
-theorem MixedPrefix.step {pinsP : List NatOpPinSet} {JS : ConLeche.Cached.Solution}
+theorem MixedPrefix.step {pinsP : List NatOpPinSet} {JS : ConLeche.Solution}
     {dsP : List Declaration} {k : Nat} (hk : k < dsP.length) (hP : MixedPrefix pinsP JS dsP k)
     {env' : Env}
     (hd : Compare.MixedStep pinsP JS (ConLeche.streamEnv (dsP.take k)) dsP[k] env') :

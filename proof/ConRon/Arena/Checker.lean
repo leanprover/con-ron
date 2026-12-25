@@ -171,7 +171,7 @@ def internAllPins (pins : List NatOpPinSet) (cfg : ConLeche.Cached.Config) :
   let _ ← pinSorryAx; let _ ← pinQuotSound
   internPinSets pins
 
-/-- con-leche: ConLeche/Cached/Config.lean:31-38 Config.installs — **a challenge installs no axiom
+/-- con-leche: ConLeche/Kernel/Env.lean:108-115 CheckConfig.installs — **a challenge installs no axiom
 of its input**, whatever the configuration: an axiom there is a hole the solution fills, and so is a
 `sorry`.  Run between the solution's check and the challenge's. -/
 def challengeInstalls : AM Unit := do

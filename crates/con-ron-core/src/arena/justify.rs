@@ -14,8 +14,8 @@
 //! solution's index (`stream_index::build_index` over its records) is checked
 //! as a flat run, then the challenge's index is built on the thawed store and
 //! frozen, and the challenge's jobs read the solution through `Solution`.
-//! Hash-consing makes con-leche's structural comparisons (`copyB`,
-//! `refinesB`, `ProjTable.beqP`) handle comparisons; a renaming of level
+//! Hash-consing makes con-leche's structural comparisons (`copyOf`,
+//! `refines`, `ProjTable.beqP`) handle comparisons; a renaming of level
 //! parameters is the core's level substitution (`basis::constant_info_at_lps`,
 //! the cited `atLpsC`), whose result a job interns in its scratch tier — the
 //! persistent table is probed first, so an equal term is the persistent
@@ -110,7 +110,7 @@ pub const M_LBL_QUOT: [u32; 5] = [113, 117, 111, 116, 32];
 // Which records offer a statement
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/Justify.lean:47-51 builtinAxiomName
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:30-34 builtinAxiomName
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:33-43 builtinAxiomName` — **the built-in
 /// axioms**: they keep their own check, solution or not.
 pub fn builtin_axiom_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> {
@@ -144,7 +144,7 @@ pub fn builtin_axiom_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError>
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:53-61 sideRecord
+/// con-leche: ConLeche/Cached/Justify.lean:25-30 sideRecordC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:45-52 sideRecordVal` — a value record's
 /// arm: the axiom of its statement when its value uses a hole (and its name is
 /// no built-in axiom's), the record itself otherwise.
@@ -169,7 +169,7 @@ pub fn side_record_val(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:53-61 sideRecord
+/// con-leche: ConLeche/Cached/Justify.lean:25-30 sideRecordC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:54-61 sideRecord` — **a definition,
 /// theorem or opaque constant whose value uses a hole is the axiom of its
 /// statement**; every other record is itself.  The cited or-pattern is three
@@ -183,7 +183,7 @@ pub fn side_record(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:63-67 sideRecords
+/// con-leche: ConLeche/Cached/Justify.lean:32-35 sideRecordsC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:63-70 sideRecordsGo` — **the records a
 /// fold with a solution checks**: every record through `side_record`, from
 /// cursor `i`, onto `out`.  The cited `none` arm is the flat path, which does
@@ -211,7 +211,7 @@ pub fn side_records(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:69-75 justifiable
+/// con-leche: ConLeche/Kernel/Justify.lean:53-59 justifiable
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:72-81 justifiable` — **the statement a
 /// record offers to a solution**: an axiom's, other than a built-in one's, and
 /// not at a name the checker computes with (`computed_name`).
@@ -234,21 +234,21 @@ pub fn justifiable(st: &mut AState, pd: &IDeclaration) -> Result<Option<IConstan
 // The comparison
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/Justify.lean:79-81 levelsRenaming
+/// con-leche: ConLeche/Kernel/Justify.lean:63-65 levelsRenaming
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:85-88 levelsRenaming` — two lists of
 /// level-parameter names a renaming relates: as many, neither with a repeat.
 pub fn levels_renaming(ps: &Vec<NIdx>, ps2: &Vec<NIdx>) -> bool {
     ps.len() == ps2.len() && name_nodup(ps) && name_nodup(ps2)
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:83-89 sameCvUpToLevels
+/// con-leche: ConLeche/Cached/Justify.lean:39-43 sameStatementC
 /// con-leche: ConLeche/Cached/CheckerC.lean:124-127 _root_.ConLeche.ConstantVal.atLpsC
-/// Lean twin: `proof/ConRon/Arena/Justify.lean:90-100 sameCvUpToLevels` — **the
+/// Lean twin: `proof/ConRon/Arena/Justify.lean:90-100 sameStatement` — **the
 /// input's statement, the solution's up to the names of its level
 /// parameters**: the same, or a renaming apart and the solution's (`cv2`) at
 /// the input's names the input's.  `basis::constant_val_at_lps` is the cited
 /// `atLpsC` (the core's level substitution keeps the sharing).
-pub fn same_cv_up_to_levels(
+pub fn same_statement(
     pers: &PersTier,
     st: &mut AState,
     cv: &IConstantVal,
@@ -266,7 +266,7 @@ pub fn same_cv_up_to_levels(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:91-95 _root_.ConLeche.ProjTable.beqP
+/// con-leche: ConLeche/Cached/Justify.lean:45-49 _root_.ConLeche.ProjTable.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot
 /// derive (§3.4); field by field.
 pub fn i_proj_table_beq(a: &IProjTable, b: &IProjTable) -> bool {
@@ -278,7 +278,7 @@ pub fn i_proj_table_beq(a: &IProjTable, b: &IProjTable) -> bool {
         && eidx_vec_beq(&a.bodies, &b.bodies, 0)
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:97-101 tableBeqP
+/// con-leche: ConLeche/Cached/Justify.lean:51-55 tableBeqP
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:102-106 tableBeqP` — two lookups' tables.
 pub fn table_beq_p(a: Option<&IProjTable>, b: Option<&IProjTable>) -> bool {
     match (a, b) {
@@ -288,7 +288,7 @@ pub fn table_beq_p(a: Option<&IProjTable>, b: Option<&IProjTable>) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:465-468 isStmtKind
+/// con-leche: ConLeche/Kernel/Env.lean:482-485 isStmtKind
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:108-112 IConstantInfo.isStmtKind` — a
 /// definition, theorem or axiom: the kinds whose copies may differ by a value.
 pub fn is_stmt_kind(ci: &IConstantInfo) -> bool {
@@ -300,14 +300,14 @@ pub fn is_stmt_kind(ci: &IConstantInfo) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:103-113 copyB
+/// con-leche: ConLeche/Cached/Justify.lean:57-62 copyOfC
 /// con-leche: ConLeche/Cached/CheckerC.lean:129-143 _root_.ConLeche.ConstantInfo.atLpsC
-/// Lean twin: `proof/ConRon/Arena/Justify.lean:114-129 copyB` — **the input's constant
+/// Lean twin: `proof/ConRon/Arena/Justify.lean:114-129 copyOf` — **the input's constant
 /// `ci` is a copy of the solution's `ci2`**: the same, or, for a definition,
 /// theorem or axiom at a name no pin reserves, the solution's at the input's
 /// level-parameter names, a renaming apart.  `basis::constant_info_at_lps` is
 /// the cited `atLpsC`.
-pub fn copy_b(
+pub fn copy_of(
     pers: &PersTier,
     st: &mut AState,
     ci2: &IConstantInfo,
@@ -338,18 +338,18 @@ pub fn copy_b(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:115-124 refinesB
-/// Lean twin: `proof/ConRon/Arena/Justify.lean:131-144 refinesB` — **the input's copy
+/// con-leche: ConLeche/Cached/Justify.lean:64-70 refinesC
+/// Lean twin: `proof/ConRon/Arena/Justify.lean:131-144 refines` — **the input's copy
 /// is the solution's**: a copy of it, or an axiom that copies the statement of
 /// a solution definition, theorem or axiom other than a compiler-trust
 /// operation.
-pub fn refines_b(
+pub fn refines(
     pers: &PersTier,
     st: &mut AState,
     ci: &IConstantInfo,
     ci2: &IConstantInfo,
 ) -> Result<bool, CheckError> {
-    match copy_b(pers, st, ci2, ci) {
+    match copy_of(pers, st, ci2, ci) {
         Err(e) => Err(e),
         Ok(true) => Ok(true),
         Ok(false) => match ci {
@@ -362,7 +362,7 @@ pub fn refines_b(
                             if nidx_vec_contains(&rs, &cv2.name) {
                                 Ok(false)
                             } else {
-                                copy_b(pers, st, &IConstantInfo::AxiomInfo(cv2), ci)
+                                copy_of(pers, st, &IConstantInfo::AxiomInfo(cv2), ci)
                             }
                         }
                     }
@@ -379,7 +379,7 @@ pub fn refines_b(
 // The solution
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/Justify.lean:126-131 Solution
+/// con-leche: ConLeche/Cached/Justify.lean:72-76 SolutionC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:148-153 ISolution` — **the solution, as
 /// the justification reads it**: the solution stream's frozen index (every
 /// constant visible: con-leche's `mkFEnv envS`), and the input's record mates.
@@ -390,7 +390,7 @@ pub struct Solution {
     pub mates: HashMap<NIdx, Vec<NIdx>>,
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:133-140 recordMates
+/// con-leche: ConLeche/Cached/Justify.lean:78-85 recordMates
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:155-162 matesInsert` — the cited
 /// `m.getD b.name #[]`, copied, split off so that the lookup's loan ends here
 /// (extraction rule 5).
@@ -401,7 +401,7 @@ pub fn mates_get(m: &HashMap<NIdx, Vec<NIdx>>, b: &NIdx) -> Vec<NIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:133-140 recordMates
+/// con-leche: ConLeche/Cached/Justify.lean:78-85 recordMates
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:155-162 matesInsert` — one block's
 /// members from cursor `j`, each mapped to what it had and the block's names
 /// `ns`.
@@ -424,7 +424,7 @@ pub fn mates_insert(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:133-140 recordMates
+/// con-leche: ConLeche/Cached/Justify.lean:78-85 recordMates
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:164-170 recordMatesGo` — its `block.map (·.name)`: a block's names,
 /// in order, from cursor `j`.
 pub fn block_names(block: &Vec<IConstantInfo>, j: usize, out: Vec<NIdx>) -> Vec<NIdx> {
@@ -437,7 +437,7 @@ pub fn block_names(block: &Vec<IConstantInfo>, j: usize, out: Vec<NIdx>) -> Vec<
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:133-140 recordMates
+/// con-leche: ConLeche/Cached/Justify.lean:78-85 recordMates
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:164-170 recordMatesGo` — **the input's
 /// record mates**, the records from cursor `i` on: each name an inductive
 /// block declares, mapped to the names of every block that declares it.  A
@@ -466,7 +466,7 @@ pub fn record_mates(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:142-144 solutionOf
+/// con-leche: ConLeche/Cached/Justify.lean:87-89 solutionOfC
 /// con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:172-177 solutionOf` — **the solution a
 /// fold over `ds` reads**: the solution stream's frozen index `ix`
@@ -524,7 +524,7 @@ pub fn solution_find_table<'a>(sol: &'a Solution, n: &NIdx) -> Option<&'a IProjT
 // The cone
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/Justify.lean:146-159 entryNeeds
+/// con-leche: ConLeche/Cached/Justify.lean:91-101 entryNeedsC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:197-203 recNames` — `caps.all.map (·.str
 /// "rec")`, interned, from cursor `j`, pushed onto `out`.
 pub fn rec_names_of(
@@ -548,7 +548,7 @@ pub fn rec_names_of(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:146-159 entryNeeds
+/// con-leche: ConLeche/Cached/Justify.lean:91-101 entryNeedsC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:205-224 entryNeeds` — the cited
 /// `x.names (mates.getD n #[]).toList`, split off so that the lookup's loan
 /// ends here (extraction rule 5).
@@ -559,7 +559,7 @@ pub fn needs_mates(mates: &HashMap<NIdx, Vec<NIdx>>, n: &NIdx, x: NeedsSt) -> Ne
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:146-159 entryNeeds
+/// con-leche: ConLeche/Cached/Justify.lean:91-101 entryNeedsC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:205-224 entryNeeds` — **what the
 /// justification follows from a constant**: its laws' names, a type former's
 /// constructors and its block's recursors, its record's mates, and the names of
@@ -602,10 +602,10 @@ pub fn entry_needs(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:161-181 coneGo
+/// con-leche: ConLeche/Cached/Justify.lean:103-123 coneGo
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:226-241 coneEntry` — **one name of the
 /// cone, compared**: `Some` of what it reads when the input's constant is the
-/// solution's (`refines_b`) with the same table, `None` when it is not (or
+/// solution's (`refines`) with the same table, `None` when it is not (or
 /// either index lacks it).
 pub fn cone_entry(
     pers: &PersTier,
@@ -618,7 +618,7 @@ pub fn cone_entry(
         None => Ok(None),
         Some(ci) => match solution_find(sol, n) {
             None => Ok(None),
-            Some(ci2) => match refines_b(pers, st, ci, ci2) {
+            Some(ci2) => match refines(pers, st, ci, ci2) {
                 Err(e) => Err(e),
                 Ok(false) => Ok(None),
                 Ok(true) => {
@@ -636,7 +636,7 @@ pub fn cone_entry(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:161-181 coneGo
+/// con-leche: ConLeche/Cached/Justify.lean:103-123 coneGo
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:243-259 coneGo` — the cited
 /// `entryNeeds ci ++ work` on the walk's stack: the names `ns` onto the vector
 /// `stk` at its height `h`, last first, so that `ns[0]` is the new top.  A
@@ -659,7 +659,7 @@ pub fn cone_push(stk: Vec<NIdx>, h: usize, ns: &Vec<NIdx>) -> (Vec<NIdx>, usize)
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:161-181 coneGo
+/// con-leche: ConLeche/Cached/Justify.lean:103-123 coneGo
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:243-259 coneGo` — **the cone walk**:
 /// every name of `work`, and everything it reads, is the same constant in the
 /// input's index `fe` and the solution's; the first name that is not, or
@@ -724,7 +724,7 @@ pub fn name_msg(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:183-194 justifyWhy
+/// con-leche: ConLeche/Cached/Justify.lean:125-136 justifyWhy
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:261-277 justifyWhy` — **is the statement
 /// `cv` justified by the solution**, at the input's index `fe`: `None`, or why
 /// not.  The cone's fuel is the solution's constant count and one, which bounds
@@ -744,7 +744,7 @@ pub fn justify_why(
         },
         Some(cs) => {
             let cvs: IConstantVal = i_constant_info_to_constant_val(cs);
-            match same_cv_up_to_levels(pers, st, cv, &cvs) {
+            match same_statement(pers, st, cv, &cvs) {
                 Err(e) => Err(e),
                 Ok(false) => match name_msg(
                     pers,
@@ -806,7 +806,7 @@ pub fn decl_label(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:198-215 checkRecordC
+/// con-leche: ConLeche/Cached/Justify.lean:140-153 checkRecordC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:294-305 checkJustified` — **the
 /// justification route**: the statement `cv` justified by the solution
 /// (`justify_why`), its type checked (`check_constant_val`, no reserved name
@@ -842,7 +842,7 @@ pub fn check_justified(
     }
 }
 
-/// con-leche: ConLeche/Cached/Justify.lean:198-215 checkRecordC
+/// con-leche: ConLeche/Cached/Justify.lean:140-153 checkRecordC
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:307-318 checkRecord` — **the check of one
 /// record**, with a solution or none.  A record that offers a statement
 /// (`justifiable`) takes the justification route where there is a solution;

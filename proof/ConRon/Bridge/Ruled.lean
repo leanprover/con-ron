@@ -34,7 +34,7 @@ theorem ruledRun_of {pins : List NatOpPinSet} {ds : List Declaration} {E : Env}
 
 /-- con-leche: ConLeche/Model/Solution/WithAxioms.lean RuledChallenge.of_declsRun — a mixed run, with the
 axioms' check passed, is one. -/
-theorem ruledChallenge_of {pins : List NatOpPinSet} {J : ConLeche.Cached.Solution}
+theorem ruledChallenge_of {pins : List NatOpPinSet} {J : ConLeche.Solution}
     {rs : List Declaration} {E : Env} (hrun : Compare.MixedRun pins J rs Env.empty E)
     (hax : NoAxiomBehind pins rs) : ConLeche.Model.Solution.RuledChallenge pins J rs E := by
   have run := hrun.solved
@@ -45,8 +45,8 @@ theorem ruledChallenge_of {pins : List NatOpPinSet} {J : ConLeche.Cached.Solutio
     left
     cases d' with
     | axiomDecl cv =>
-      simpa [ConLeche.Cached.declaresSorry, ConLeche.Cached.nonStdAxiom,
-        ConLeche.Cached.nonStdAxiomName] using
+      simpa [ConLeche.Cached.declaresSorry, ConLeche.nonStdAxiom,
+        ConLeche.nonStdAxiomName] using
         .inr (by simpa [ConLeche.Cached.declaresSorry] using hs)
     | _ => exact nomatch hs
   | false =>

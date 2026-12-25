@@ -108,7 +108,7 @@ theorem coneEntry_run {env envS : Env} {fe : IFEnv} {J : ISolution}
   rw [hn] at hn'
   obtain rfl := Option.some.inj hn'
   obtain ⟨b, s₁, h1, k1⟩ := AM.bind_ok hrun
-  obtain ⟨hs1, hb⟩ := refinesB_run hok hr hck.pins hc hc' h1
+  obtain ⟨hs1, hb⟩ := refines_run hok hr hck.pins hc hc' h1
   rcases AM.ite_ok k1 with ⟨hy, k⟩ | ⟨-, k⟩
   · rcases AM.ite_ok k with ⟨ht, k⟩ | ⟨-, k⟩
     · obtain ⟨ns', s₂, h2, k2⟩ := AM.bind_ok k
@@ -136,7 +136,7 @@ theorem coneEntry_run {env envS : Env} {fe : IFEnv} {J : ISolution}
 /-- con-leche: ConLeche/Verify/Cached/Cone.lean:30 ConeClosed — **a handle the walk accepted**: it
 names a name the two indices share (`ConeGood`), and everything con-leche's `entryNeeds` follows
 from its constant is named by a handle of `S`. -/
-@[expose] def ConeSeen (env : Env) (JS : ConLeche.Cached.Solution) (st : EStore)
+@[expose] def ConeSeen (env : Env) (JS : ConLeche.Solution) (st : EStore)
     (S : Std.HashMap NIdx Bool) (x : NIdx) : Prop :=
   ∃ nm, denoteN st.ns x = some nm ∧
     ConLeche.Cached.ConeGood JS (mkFEnv env).find? (mkFEnv env).findTable? nm ∧
@@ -259,11 +259,11 @@ theorem justifyWhy_run {env envS : Env} {fe : IFEnv} {J : ISolution}
   rw [hnm] at hn
   obtain rfl := Option.some.inj hn
   obtain ⟨b, s₁, h1, k1⟩ := AM.bind_ok hrun
-  obtain ⟨hs1, hb⟩ := sameCvUpToLevels_run hok hr hc (denoteCI_toConstantVal hcS) h1
+  obtain ⟨hs1, hb⟩ := sameStatement_run hok hr hc (denoteCI_toConstantVal hcS) h1
   rcases AM.ite_ok k1 with ⟨-, k⟩ | ⟨hy, k⟩
   · obtain ⟨x, s₂, -, k⟩ := AM.bind_ok k
     exact nomatch (AM.pure_ok k).1
-  have hb' : ConLeche.Cached.sameCvUpToLevels c cSU.toConstantVal = true := by
+  have hb' : ConLeche.sameStatement c cSU.toConstantVal = true := by
     rw [← hb]; simpa using hy
   have hck₁ := hs1.checkOK hck
   obtain ⟨⟨seen, ns⟩, s₂, h2, k2⟩ := AM.bind_ok k

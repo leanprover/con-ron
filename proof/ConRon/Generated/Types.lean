@@ -1622,13 +1622,13 @@ structure kernel.nat_op_pins.NatOpPinSet where
   char_of_nat_type_pins : alloc.vec.Vec (kernel.name.Name × kernel.expr.Expr)
 
 /-- [con_ron_core::arena::config::Config]
-    Source: 'crates/con-ron-core/src/arena/config.rs', lines 18:0-31:1
+    Source: 'crates/con-ron-core/src/arena/config.rs', lines 21:0-34:1
     Visibility: public -/
 structure arena.config.Config where
   mode : kernel.env.CheckMode
   max_nat_size : ron.nat.Nat
-  loop_partial_eval : Bool
   allow_axioms : Bool
+  loop_partial_eval : Bool
 
 /-- [con_ron_core::driver::check_main::Note]
     Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 70:0-117:1

@@ -99,7 +99,7 @@ pub const M_NO_RECORD: [u32; 33] = [
 // The names to start from
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:31-39 certExprs
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:47-55 certExprs
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:34-40 typePinExprs` — the cited
 /// `typePins`: each type pin's constant and its type, pushed onto `out`.
 pub fn type_pin_exprs(
@@ -124,7 +124,7 @@ pub fn type_pin_exprs(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:31-39 certExprs
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:47-55 certExprs
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:42-55 certExprs` — a pin, its
 /// certificates and its type pins, in this order.
 pub fn pin_exprs(
@@ -154,7 +154,7 @@ pub fn eidx_append(acc: Vec<EIdx>, es: &Vec<EIdx>, i: usize, stop: usize) -> Vec
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:31-39 certExprs
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:47-55 certExprs
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:42-55 certExprs` — **what a pin set
 /// holds for `op`**: its pin, its certificates and its type pins.
 pub fn cert_exprs(
@@ -184,7 +184,7 @@ pub fn cert_exprs(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:31-39 certExprs
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:47-55 certExprs
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:42-55 certExprs` — the cited chain's
 /// other arms: `String`, the old string-literal rule's names, any other name.
 pub fn cert_exprs_lits(
@@ -220,7 +220,7 @@ pub fn cert_exprs_lits(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:41-47 certFootprint
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:57-63 certFootprint
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:57-78 certFootprint` — **what the
 /// check at `op` looks up beside its pins**.
 pub fn cert_footprint(st: &mut AState, op: &NIdx) -> Result<Vec<NIdx>, CheckError> {
@@ -245,7 +245,7 @@ pub fn cert_footprint(st: &mut AState, op: &NIdx) -> Result<Vec<NIdx>, CheckErro
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:41-47 certFootprint
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:57-63 certFootprint
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:57-78 certFootprint` — the arm of
 /// `propext`: `Eq`, `Iff`, `Iff.intro`, `Iff.rec`.
 pub fn cert_footprint_propext(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
@@ -270,7 +270,7 @@ pub fn cert_footprint_propext(st: &mut AState) -> Result<Vec<NIdx>, CheckError> 
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:41-47 certFootprint
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:57-63 certFootprint
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:57-78 certFootprint` — the arm of
 /// `Classical.choice`: `Nonempty`, `Nonempty.intro`, `Nonempty.rec`.
 pub fn cert_footprint_choice(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
@@ -291,7 +291,7 @@ pub fn cert_footprint_choice(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:41-47 certFootprint
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:57-63 certFootprint
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:57-78 certFootprint` — the arms of
 /// `Quot.sound` (`Eq`) and `Lean.trustCompiler` (`True`, `True.intro`), and
 /// every other name's (`pin_footprint`).
@@ -333,7 +333,7 @@ pub fn cert_footprint_rest(st: &mut AState, op: &NIdx) -> Result<Vec<NIdx>, Chec
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:49-52 certReads
+/// con-leche: ConLeche/Cached/AxiomRule.lean:22-25 certReadsC
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:80-87 certNeeds` — the cited
 /// `(pins.flatMap (certExprs · op)).foldl NeedsSt.expr`, from cursor `i`.
 pub fn cert_needs(
@@ -357,7 +357,7 @@ pub fn cert_needs(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:49-52 certReads
+/// con-leche: ConLeche/Cached/AxiomRule.lean:22-25 certReadsC
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:89-94 certReads` — **the names the
 /// checker reads for `op`**, itself among them.
 pub fn cert_reads(
@@ -382,7 +382,7 @@ pub fn cert_reads(
 // The walk
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:59-61 nonStdAxiomName
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:36-38 nonStdAxiomName
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:98-104 nonStdAxiomName` — **a
 /// non-standard axiom's name**: other than Lean's standard ones and the
 /// compiler-trust family; `sorryAx` is one.
@@ -397,7 +397,7 @@ pub fn non_std_axiom_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError>
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:63-66 nonStdAxiom
+/// con-leche: ConLeche/Kernel/AxiomRule.lean:40-43 nonStdAxiom
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:106-111 nonStdAxiom` — **a non-standard
 /// axiom's record**.
 pub fn non_std_axiom(st: &mut AState, d: &IDeclaration) -> Result<bool, CheckError> {
@@ -407,7 +407,7 @@ pub fn non_std_axiom(st: &mut AState, d: &IDeclaration) -> Result<bool, CheckErr
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:75-78 declaresSorry
+/// con-leche: ConLeche/Cached/AxiomRule.lean:36-39 declaresSorry
 /// `sorryAx`'s declaration (`sa`: its name).
 pub fn declares_sorry(sa: &NIdx, d: &IDeclaration) -> bool {
     match d {
@@ -416,7 +416,7 @@ pub fn declares_sorry(sa: &NIdx, d: &IDeclaration) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:68-73 NeedsSt.record
+/// con-leche: ConLeche/Cached/AxiomRule.lean:29-34 NeedsSt.record
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:113-119 recordRules` — the cited
 /// `rules.foldl`, from cursor `i`: each rule's right-hand side, then its
 /// constructor.
@@ -437,7 +437,7 @@ pub fn record_rules(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:68-73 NeedsSt.record
+/// con-leche: ConLeche/Cached/AxiomRule.lean:29-34 NeedsSt.record
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:121-127 NeedsSt.record` — **what a constant
 /// of an inductive block mentions**.
 pub fn record_const(
@@ -456,7 +456,7 @@ pub fn record_const(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads
+/// con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:129-135 NeedsSt.records` — the cited
 /// `block.foldl NeedsSt.record`, from cursor `i`.
 pub fn record_consts(
@@ -486,20 +486,20 @@ pub trait ValueSource {
     fn value(&mut self, pers: &PersTier, st: &mut AState, v: &EIdx) -> Result<EIdx, CheckError>;
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:137-145 axiomRule
+/// con-leche: ConLeche/Cached/AxiomRule.lean:98-106 axiomRule
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:156-158 storedValue` — every value as
 /// the record holds it: the cited `ds[i]?`.
 pub struct StoredValues;
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:137-145 axiomRule
+/// con-leche: ConLeche/Cached/AxiomRule.lean:98-106 axiomRule
 impl ValueSource for StoredValues {
-    /// con-leche: ConLeche/Cached/AxiomRule.lean:137-145 axiomRule
+    /// con-leche: ConLeche/Cached/AxiomRule.lean:98-106 axiomRule
     fn value(&mut self, _pers: &PersTier, _st: &mut AState, v: &EIdx) -> Result<EIdx, CheckError> {
         Ok(v.dup2())
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads
+/// con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:162-175 declReads` — a value record's
 /// arm: its type's names, then its value's.
 pub fn decl_reads_val(
@@ -517,7 +517,7 @@ pub fn decl_reads_val(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads
+/// con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:162-175 declReads` — **what a record
 /// mentions**, one memoised walk; a theorem's value read through `src`.
 pub fn decl_reads<V: ValueSource>(
@@ -542,7 +542,7 @@ pub fn decl_reads<V: ValueSource>(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads
+/// con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:162-175 declReads` — the arm of an axiom
 /// and of a quotient constant: its type's names.
 pub fn decl_reads_type(pers: &PersTier, st: &mut AState, ty: &EIdx) -> Result<Vec<NIdx>, CheckError> {
@@ -552,14 +552,14 @@ pub fn decl_reads_type(pers: &PersTier, st: &mut AState, ty: &EIdx) -> Result<Ve
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:94-97 axiomRuleError
+/// con-leche: ConLeche/Cached/AxiomRule.lean:55-58 axiomRuleError
 /// The decline's text: `op` rests on the axiom `a`.
 pub fn axiom_rule_msg(op: &Name, a: &Name) -> Vec<u32> {
     let t = text::cat3(code_points(&M_RULE_PRE), &name::render(op), &code_points(&M_RULE_MID));
     text::cat3(t, &name::render(a), &code_points(&M_RULE_END))
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:94-97 axiomRuleError
+/// con-leche: ConLeche/Cached/AxiomRule.lean:55-58 axiomRuleError
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:177-183 axiomRuleError` — **the
 /// decline**: `op` rests on the axiom `a`.
 pub fn axiom_rule_error(pers: &PersTier, st: &mut AState, op: &NIdx, a: &NIdx) -> Result<CheckError, CheckError> {
@@ -572,7 +572,7 @@ pub fn axiom_rule_error(pers: &PersTier, st: &mut AState, op: &NIdx, a: &NIdx) -
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:103-123 axiomWalk
+/// con-leche: ConLeche/Cached/AxiomRule.lean:64-84 axiomWalk
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:185-189 axiomWalkAt` — one record of the
 /// walk, `d`, reached as `n`: no non-standard axiom, and the names it mentions.
 pub fn axiom_walk_at<V: ValueSource>(
@@ -606,7 +606,7 @@ pub fn names_append(ns: Vec<NIdx>, rs: &Vec<NIdx>) -> Vec<NIdx> {
     ns
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:103-123 axiomWalk
+/// con-leche: ConLeche/Cached/AxiomRule.lean:64-84 axiomWalk
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:191-209 axiomWalk` — **the walk**: every
 /// constant reached from `ns`, each read once (`seen`: those read so far, for
 /// the operations before `op` too), none a non-standard axiom.  `idx` says
@@ -655,7 +655,7 @@ pub fn axiom_walk<V: ValueSource>(
     Ok(())
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:125-133 axiomRuleGo
+/// con-leche: ConLeche/Cached/AxiomRule.lean:86-94 axiomRuleGo
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:211-219 axiomRuleGo` — the walk from
 /// what the checker reads for every name of `ops`.
 #[allow(clippy::too_many_arguments)]
@@ -680,7 +680,7 @@ pub fn axiom_rule_go<V: ValueSource>(
     Ok(())
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:125-133 axiomRuleGo
+/// con-leche: ConLeche/Cached/AxiomRule.lean:86-94 axiomRuleGo
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:211-219 axiomRuleGo` — one name's walk.
 #[allow(clippy::too_many_arguments)]
 pub fn axiom_rule_at<V: ValueSource>(
@@ -699,7 +699,7 @@ pub fn axiom_rule_at<V: ValueSource>(
     }
 }
 
-/// con-leche: ConLeche/Cached/AxiomRule.lean:137-145 axiomRule
+/// con-leche: ConLeche/Cached/AxiomRule.lean:98-106 axiomRule
 /// con-leche: ConLeche/Driver/CheckMain.lean:197-206 axiomRuleG
 /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:221-230 axiomRule` — **no constant the
 /// checker computes with, and none its certificates read, depends on a

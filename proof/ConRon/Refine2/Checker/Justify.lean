@@ -324,27 +324,27 @@ open Lockstep in
 /-! ## The comparison -/
 
 open Lockstep in
-@[lockstep] theorem same_cv_up_to_levels_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+@[lockstep] theorem same_statement_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (cv cv2 : arena.env.IConstantVal) :
-    LS pers (fun a b => b = a) (arena.justify.same_cv_up_to_levels pers st cv cv2) lst
-      (sameCvUpToLevels (absIConstantVal cv) (absIConstantVal cv2)) := by
-  rw [arena.justify.same_cv_up_to_levels, sameCvUpToLevels]
+    LS pers (fun a b => b = a) (arena.justify.same_statement pers st cv cv2) lst
+      (sameStatement (absIConstantVal cv) (absIConstantVal cv2)) := by
+  rw [arena.justify.same_statement, sameStatement]
   lockstep
 
 open Lockstep in
-@[lockstep] theorem copy_b_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+@[lockstep] theorem copy_of_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (ci2 ci : arena.env.IConstantInfo) :
-    LS pers (fun a b => b = a) (arena.justify.copy_b pers st ci2 ci) lst
-      (copyB (absIConstantInfo ci2) (absIConstantInfo ci)) := by
-  rw [arena.justify.copy_b, copyB]
+    LS pers (fun a b => b = a) (arena.justify.copy_of pers st ci2 ci) lst
+      (copyOf (absIConstantInfo ci2) (absIConstantInfo ci)) := by
+  rw [arena.justify.copy_of, copyOf]
   lockstep
 
 open Lockstep in
-@[lockstep] theorem refines_b_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+@[lockstep] theorem refines_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (ci ci2 : arena.env.IConstantInfo) :
-    LS pers (fun a b => b = a) (arena.justify.refines_b pers st ci ci2) lst
-      (refinesB (absIConstantInfo ci) (absIConstantInfo ci2)) := by
-  cases ci <;> rw [arena.justify.refines_b, refinesB.eq_def] <;> simp only [absIConstantInfo] <;> lockstep
+    LS pers (fun a b => b = a) (arena.justify.refines pers st ci ci2) lst
+      (refines (absIConstantInfo ci) (absIConstantInfo ci2)) := by
+  cases ci <;> rw [arena.justify.refines, refines.eq_def] <;> simp only [absIConstantInfo] <;> lockstep
 
 /-! ## The cone -/
 

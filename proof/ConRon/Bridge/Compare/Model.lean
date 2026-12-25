@@ -288,7 +288,7 @@ names, and a shared cone holding everything `cv`'s type reads, make `justifyWhy`
 every name the solution's index finds is a key of its map (as at `mkFEnv`). -/
 theorem justifyWhy_of_cone {J : Solution} {fe : FEnv} {cv : ConstantVal}
     (hK : ∀ n ci, J.idx.find? n = some ci → n ∈ J.idx.idx)
-    (h : ∃ cS, J.idx.find? cv.name = some cS ∧ sameCvUpToLevels cv cS.toConstantVal = true ∧
+    (h : ∃ cS, J.idx.find? cv.name = some cS ∧ sameStatement cv cS.toConstantVal = true ∧
       ∃ T : Name → Prop, ConeClosed J fe.find? fe.findTable? T ∧
         ∀ n ∈ (needsGo {} #[] cv.type).2, T n) :
     justifyWhy J fe cv = none := by

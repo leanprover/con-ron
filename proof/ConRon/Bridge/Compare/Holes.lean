@@ -139,7 +139,7 @@ theorem holeRecord_run {holes : Std.HashSet Nat}
       simp only [ConRon.Arena.Frontend.holeRecord] at hrun
       obtain ⟨b, s₁, h1, k1⟩ := AM.bind_ok hrun
       obtain ⟨rfl, hb⟩ := builtinAxiomName_run hok hp hn h1
-      have hkeep : (∀ code, e = .bvar code → (!ConLeche.Cached.builtinAxiomName c.name &&
+      have hkeep : (∀ code, e = .bvar code → (!ConLeche.builtinAxiomName c.name &&
           holes.contains code) = false) →
           ConLeche.Driver.holeRecord holes (.thmDecl c e) = .thmDecl c e := by
         intro h
@@ -158,7 +158,7 @@ theorem holeRecord_run {holes : Std.HashSet Nat}
           rcases AM.ite_ok k2 with ⟨hy3, k⟩ | ⟨hn3, k⟩
           · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
             refine ⟨rfl, ?_, fun h => h.1⟩
-            have hb' : ConLeche.Cached.builtinAxiomName c.name = false := by
+            have hb' : ConLeche.builtinAxiomName c.name = false := by
               rw [← hb]; simpa using hn1
             simp only [ConLeche.Driver.holeRecord, hb', hy3, Bool.not_false, Bool.and_self,
               ↓reduceIte, ConRon.Arena.Frontend.denoteDecl, hc, Option.map_some]

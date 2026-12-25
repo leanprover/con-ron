@@ -122,13 +122,13 @@ theorem certExprs_run {ps : INatOpPinSet} {psP : NatOpPinSet} {n : NIdx} {nm : C
     (hps : PinSetDenote s.store ps psP) (hn : denoteN s.store.ns n = some nm)
     (h : Arena.certExprs ps n s = .ok (r, s')) :
     ParseStep s s' ∧
-      Arena.Frontend.denoteEList s'.store r = some (ConLeche.Cached.certExprs psP nm) := by
+      Arena.Frontend.denoteEList s'.store r = some (ConLeche.certExprs psP nm) := by
   unfold Arena.certExprs at h
   replace h := AM.bind_ok h
   obtain ⟨dms, s1, g1, h⟩ := h
   obtain ⟨rfl, d1⟩ := natDivModNames_run hp g1
   have c1 := denoteNL_contains hok.wf d1 hn
-  rw [ConLeche.Cached.certExprs]
+  rw [ConLeche.certExprs]
   replace h := AM.ite_ok h
   rcases h with ⟨y, h⟩ | ⟨y, h⟩
   · replace h := AM.bind_ok h
@@ -178,9 +178,9 @@ looks up beside its pins**. -/
 theorem certFootprint_run {n : NIdx} {nm : ConLeche.Name} {r : List NIdx} {s s' : AState}
     (hok : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns n = some nm)
     (h : Arena.certFootprint n s = .ok (r, s')) :
-    s' = s ∧ NamesCover s.store r (ConLeche.Cached.certFootprint nm) := by
+    s' = s ∧ NamesCover s.store r (ConLeche.certFootprint nm) := by
   unfold Arena.certFootprint at h
-  rw [ConLeche.Cached.certFootprint]
+  rw [ConLeche.certFootprint]
   replace h := AM.bind_ok h
   obtain ⟨p1, s1, g1, h⟩ := h
   obtain ⟨rfl, d1⟩ := pinAt_run (x := ConLeche.propextName) hp rfl g1
@@ -259,7 +259,7 @@ theorem certNeeds_run {n : NIdx} {nm : ConLeche.Name} : ∀ (ps : List INatOpPin
     denoteN s.store.ns n = some nm → PinsDenote s.store ps psP →
     NeedsInvT s.store x.seen x.acc → certNeeds n ps x s = .ok (y, s') →
     ParseStep s s' ∧ TOut s'.store x y
-      ((psP.flatMap (ConLeche.Cached.certExprs · nm)).flatMap Expr.needs)
+      ((psP.flatMap (ConLeche.certExprs · nm)).flatMap Expr.needs)
   | [], [], x, y, s, s', hok, _, _, _, hx, h => by
     obtain ⟨rfl, rfl⟩ := AM.pure_ok h
     exact ⟨ParseStep.refl hok, TOut.refl hx⟩
@@ -285,7 +285,7 @@ theorem certReads_run {n : NIdx} {nm : ConLeche.Name} {ps : List INatOpPinSet}
     {psP : List NatOpPinSet} {r : List NIdx} {s s' : AState} (hok : StateOK s) (hp : PinsOK s)
     (hn : denoteN s.store.ns n = some nm) (hps : PinsDenote s.store ps psP)
     (h : Arena.certReads ps n s = .ok (r, s')) :
-    ParseStep s s' ∧ NamesCover s'.store r (ConLeche.Cached.certReads psP nm) := by
+    ParseStep s s' ∧ NamesCover s'.store r (ConLeche.certReads psP nm) := by
   unfold Arena.certReads at h
   replace h := AM.bind_ok h
   obtain ⟨fp, s1, g1, h⟩ := h
@@ -297,7 +297,7 @@ theorem certReads_run {n : NIdx} {nm : ConLeche.Name} {ps : List INatOpPinSet}
   have o1 := o0.trans (names_runT o0.1 hfp)
   obtain ⟨hst, o2⟩ := certNeeds_run ps hok hp hn hps o1.1 g2
   refine ⟨hst, ((o1.mono hst.ext).trans o2).2.2.of_mem fun m hm => ?_⟩
-  simp only [ConLeche.Cached.certReads, List.cons_append, List.mem_cons, List.mem_append,
+  simp only [ConLeche.certReads, List.cons_append, List.mem_cons, List.mem_append,
     Array.mem_toList_iff] at hm
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.mem_append]
   rcases hm with hm | hm | hm
@@ -313,12 +313,12 @@ theorem certReads_run {n : NIdx} {nm : ConLeche.Name} {ps : List INatOpPinSet}
 theorem nonStdAxiomName_run {n : NIdx} {nm : ConLeche.Name} {r : Bool} {s s' : AState}
     (hok : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns n = some nm)
     (h : Arena.nonStdAxiomName n s = .ok (r, s')) :
-    s' = s ∧ r = ConLeche.Cached.nonStdAxiomName nm := by
+    s' = s ∧ r = ConLeche.nonStdAxiomName nm := by
   unfold Arena.nonStdAxiomName at h
   replace h := AM.bind_ok h
   obtain ⟨b, s1, g1, h⟩ := h
   obtain ⟨rfl, hb⟩ := builtinAxiomName_run hok hp hn g1
-  rw [ConLeche.Cached.nonStdAxiomName, ← hb]
+  rw [ConLeche.nonStdAxiomName, ← hb]
   replace h := AM.ite_ok h
   rcases h with ⟨y, h⟩ | ⟨y, h⟩
   · replace h := AM.bind_ok h
@@ -501,7 +501,7 @@ theorem declReads_run (hval : ValueSpec val st0 Inv f) {c c' : σ} {d : IDeclara
 theorem nonStdAxiom_run {d : IDeclaration} {dP : Declaration} {r : Bool} {s s' : AState}
     (hok : StateOK s) (hp : PinsOK s) (hd : Arena.Frontend.denoteDecl s.store d = some dP)
     (h : Arena.nonStdAxiom d s = .ok (r, s')) :
-    s' = s ∧ r = ConLeche.Cached.nonStdAxiom (ConLeche.Cached.fillDecl f dP) := by
+    s' = s ∧ r = ConLeche.nonStdAxiom (ConLeche.Cached.fillDecl f dP) := by
   cases d with
   | axiomDecl cv =>
     simp only [Arena.Frontend.denoteDecl, Option.map_eq_some_iff] at hd
@@ -592,7 +592,7 @@ is read, to be read, or declared by nothing. -/
 @[expose] def WalkInv (f : Expr → Expr) (st : EStore) (idx : Std.HashMap NIdx Nat)
     (dsP : Array Declaration) (seen : Std.HashMap NIdx Bool) (pend : List NIdx) : Prop :=
   ∀ n, seen.contains n = true → ∃ k dP, idx[n]? = some k ∧ dsP[k]? = some dP ∧
-    ConLeche.Cached.nonStdAxiom (ConLeche.Cached.fillDecl f dP) = false ∧
+    ConLeche.nonStdAxiom (ConLeche.Cached.fillDecl f dP) = false ∧
     ∀ m ∈ (ConLeche.Cached.fillDecl f dP).mentions, ∃ h, denoteN st.ns h = some m ∧
       (seen.contains h = true ∨ h ∈ pend ∨ idx[h]? = none)
 
@@ -724,7 +724,7 @@ theorem axiomRuleGo_run (hval : ValueSpec val st0 Inv f) {idx : Std.HashMap NIdx
       axiomRuleGo val idx ps ds ops c seen s = .ok ((), s') →
       ParseStep s s' ∧ ∃ seen', WalkInv f s'.store idx dsP seen' [] ∧
         (∀ n, seen.contains n = true → seen'.contains n = true) ∧
-        ∀ m ∈ opsP.flatMap (ConLeche.Cached.certReads psP), ∃ h, denoteN s'.store.ns h = some m ∧
+        ∀ m ∈ opsP.flatMap (ConLeche.certReads psP), ∃ h, denoteN s'.store.ns h = some m ∧
           (seen'.contains h = true ∨ idx[h]? = none)
   | [], [], c, seen, s, s', _, _, hok, _, _, _, _, hw, h => by
     obtain ⟨-, rfl⟩ := AM.pure_ok h
@@ -761,8 +761,8 @@ declarations `D` of `ds` whose names `ds` declares once, but for non-standard ax
 @[expose] def NoAxiomBehind (pins : List NatOpPinSet) (ds : List Declaration) : Prop :=
   ∀ D : Declaration → Prop, (∀ d, D d → d ∈ ds) →
     (∀ d, D d → ∀ d' ∈ ds, ∀ n, n ∈ d.names → n ∈ d'.names →
-      ConLeche.Cached.nonStdAxiom d' = true ∨ d = d') →
-    ∀ d, D d → ∀ n ∈ d.names, n ∈ ConLeche.Cached.certNames pins → ∀ a, ¬ AxiomOf D d a
+      ConLeche.nonStdAxiom d' = true ∨ d = d') →
+    ∀ d, D d → ∀ n ∈ d.names, n ∈ ConLeche.certNames pins → ∀ a, ¬ AxiomOf D d a
 
 /-- con-leche: ConLeche/Verify/AxiomRule.lean axiomRule_sound — **THEOREM 1 for the axioms' check**: the
 state moves as a read moves it, and where axioms are allowed, the records with their values filled in

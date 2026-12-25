@@ -332,7 +332,7 @@ maximum `Nat` size, read off the record, which it leaves as it is. -/
   let s ← get
   pure s.pins.maxNatSize
 
-/-- con-leche: ConLeche/Cached/Config.lean:31-38 Config.installs — whether the run installs the
+/-- con-leche: ConLeche/Kernel/Env.lean:108-115 CheckConfig.installs — whether the run installs the
 axioms its input declares, read off the record. -/
 @[inline] def allowAxiomsM : AM Bool := do
   let s ← get

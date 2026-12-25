@@ -84273,10 +84273,10 @@ def arena.justify.levels_renaming
     else ok false
   else ok false
 
-/-- [con_ron_core::arena::justify::copy_b]:
+/-- [con_ron_core::arena::justify::copy_of]:
     Source: 'crates/con-ron-core/src/arena/justify.rs', lines 310:0-339:1
     Visibility: public -/
-def arena.justify.copy_b
+def arena.justify.copy_of
   (pers : arena.store.PersTier) (st : arena.monad.AState)
   (ci2 : arena.env.IConstantInfo) (ci : arena.env.IConstantInfo) :
   Result ((core.result.Result Bool kernel.core_types.CheckError) ×
@@ -84315,16 +84315,16 @@ def arena.justify.copy_b
       | core.result.Result.Err e => ok (core.result.Result.Err e, st)
     else ok (core.result.Result.Ok false, st)
 
-/-- [con_ron_core::arena::justify::refines_b]:
+/-- [con_ron_core::arena::justify::refines]:
     Source: 'crates/con-ron-core/src/arena/justify.rs', lines 346:0-376:1
     Visibility: public -/
-def arena.justify.refines_b
+def arena.justify.refines
   (pers : arena.store.PersTier) (st : arena.monad.AState)
   (ci : arena.env.IConstantInfo) (ci2 : arena.env.IConstantInfo) :
   Result ((core.result.Result Bool kernel.core_types.CheckError) ×
     arena.monad.AState)
   := do
-  let (r, st1) ← arena.justify.copy_b pers st ci2 ci
+  let (r, st1) ← arena.justify.copy_of pers st ci2 ci
   match r with
   | core.result.Result.Ok b =>
     if b
@@ -84343,7 +84343,7 @@ def arena.justify.refines_b
             if b2
             then ok (r, st2)
             else
-              arena.justify.copy_b pers st2 (arena.env.IConstantInfo.AxiomInfo
+              arena.justify.copy_of pers st2 (arena.env.IConstantInfo.AxiomInfo
                 cv2) ci
           | core.result.Result.Err e => ok (core.result.Result.Err e, st2)
         else ok (r, st1)
@@ -84415,7 +84415,7 @@ def arena.justify.cone_entry
     match o1 with
     | none => ok (core.result.Result.Ok none, st)
     | some ci2 =>
-      let (r, st1) ← arena.justify.refines_b pers st ci ci2
+      let (r, st1) ← arena.justify.refines pers st ci ci2
       match r with
       | core.result.Result.Ok b =>
         if b
@@ -84498,10 +84498,10 @@ def arena.justify.cone_go
     arena.justify.cone_push (alloc.vec.Vec.new arena.handle.NIdx) 0#usize work
   arena.justify.cone_go_loop pers st sol fe stk0 h0 fuel seen
 
-/-- [con_ron_core::arena::justify::same_cv_up_to_levels]:
+/-- [con_ron_core::arena::justify::same_statement]:
     Source: 'crates/con-ron-core/src/arena/justify.rs', lines 251:0-267:1
     Visibility: public -/
-def arena.justify.same_cv_up_to_levels
+def arena.justify.same_statement
   (pers : arena.store.PersTier) (st : arena.monad.AState)
   (cv : arena.env.IConstantVal) (cv2 : arena.env.IConstantVal) :
   Result ((core.result.Result Bool kernel.core_types.CheckError) ×
@@ -84547,7 +84547,7 @@ def arena.justify.justify_why
     | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
   | some cs =>
     let cvs ← arena.env.i_constant_info_to_constant_val cs
-    let (r, st1) ← arena.justify.same_cv_up_to_levels pers st cv cvs
+    let (r, st1) ← arena.justify.same_statement pers st cv cvs
     match r with
     | core.result.Result.Ok b =>
       if b
@@ -85486,7 +85486,7 @@ def arena.checker.challenge_installs
   ok { st with pins := { st.pins with allow_axioms := false } }
 
 /-- [con_ron_core::arena::config::config_default]:
-    Source: 'crates/con-ron-core/src/arena/config.rs', lines 35:0-42:1
+    Source: 'crates/con-ron-core/src/arena/config.rs', lines 38:0-45:1
     Visibility: public -/
 def arena.config.config_default : Result arena.config.Config := do
   let n ← arena.pins.max_nat_size_default
@@ -85494,8 +85494,8 @@ def arena.config.config_default : Result arena.config.Config := do
     {
       mode := kernel.env.CheckMode.Verified,
       max_nat_size := n,
-      loop_partial_eval := true,
-      allow_axioms := false
+      allow_axioms := false,
+      loop_partial_eval := true
     }
 
 /-- [con_ron_core::arena::cons_map::{con_ron_core::arena::cons_map::ConsMap<I>}::len]:
@@ -135074,7 +135074,7 @@ def frontend.modular.worker.copy_against
           ok (core.result.Result.Err ce, st2)
         | some ci =>
           let iv ← arena.env.i_constant_info_to_constant_val ci
-          let (r2, st3) ← arena.justify.same_cv_up_to_levels pers st2 cv iv
+          let (r2, st3) ← arena.justify.same_statement pers st2 cv iv
           match r2 with
           | core.result.Result.Ok b =>
             if b

@@ -166,7 +166,7 @@ pub fn lidx_vec_dup(us: &Vec<LIdx>) -> Vec<LIdx> {
 // The constant's common data (`Env.lean:71-77` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:100-105 ConstantVal
+/// con-leche: ConLeche/Kernel/Env.lean:117-122 ConstantVal
 /// Lean twin: `proof/ConRon/Arena/Env.lean:49-55 IConstantVal` — data common
 /// to all constants, with the name and the type as handles.  Deviation: the
 /// field `type` is `ty` (`type` is a Rust keyword, task #6's modulo rule).
@@ -176,7 +176,7 @@ pub struct IConstantVal {
     pub ty: EIdx,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:100-105 ConstantVal
+/// con-leche: ConLeche/Kernel/Env.lean:117-122 ConstantVal
 /// The record copy: two handle words and one `Vec<NIdx>` spine.
 pub fn i_constant_val_dup(cv: &IConstantVal) -> IConstantVal {
     IConstantVal {
@@ -190,7 +190,7 @@ pub fn i_constant_val_dup(cv: &IConstantVal) -> IConstantVal {
 // Recursor rules (`Env.lean:81-107` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:107-139 RecRuleFire
+/// con-leche: ConLeche/Kernel/Env.lean:124-156 RecRuleFire
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:58-65 IRecRuleFire` — how a stored
 /// recursor rule fires.  `.nested`'s and `.levels`'s lists become handle lists;
 /// the parse writes the placeholder `.plain`.
@@ -200,7 +200,7 @@ pub enum IRecRuleFire {
     Levels(Vec<LIdx>),
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:107-139 RecRuleFire
+/// con-leche: ConLeche/Kernel/Env.lean:124-156 RecRuleFire
 /// The copy; `.nested`'s two lists are copied spine-wise.
 pub fn i_rec_rule_fire_dup(f: &IRecRuleFire) -> IRecRuleFire {
     match f {
@@ -212,7 +212,7 @@ pub fn i_rec_rule_fire_dup(f: &IRecRuleFire) -> IRecRuleFire {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:141-158 RecRule
+/// con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:67-75 IRecRule` — one iota rule of
 /// a recursor: the record's three fields and `fire`, read off the recursor's
 /// record (the parse placeholder `.plain`), exactly as con-leche's.
@@ -223,7 +223,7 @@ pub struct IRecRule {
     pub rhs: EIdx,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:141-158 RecRule
+/// con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule
 /// The record copy.
 pub fn i_rec_rule_dup(r: &IRecRule) -> IRecRule {
     IRecRule {
@@ -234,7 +234,7 @@ pub fn i_rec_rule_dup(r: &IRecRule) -> IRecRule {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:141-158 RecRule
+/// con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule
 /// A rule at the cited *parse placeholder* `fire := .plain`.
 /// Rust has no field defaults, so the record the parser builds
 /// (`export_c::parse_rule_d`) goes through this constructor, exactly as
@@ -270,7 +270,7 @@ pub fn i_rec_rules_dup_from(rs: &Vec<IRecRule>, i: usize, out: Vec<IRecRule>) ->
 // Inductive capabilities (`Env.lean:114-131` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:213-259 IndCaps
+/// con-leche: ConLeche/Kernel/Env.lean:230-276 IndCaps
 /// Lean twin: `proof/ConRon/Arena/Env.lean:64-88 IIndCaps` — the
 /// definitional capabilities of a stored inductive type that its block alone
 /// decides.  The constructor and the counts every η reader works at are the
@@ -300,7 +300,7 @@ pub struct IIndCaps {
     pub flags: Option<IndFlags>,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:213-259 IndCaps
+/// con-leche: ConLeche/Kernel/Env.lean:230-276 IndCaps
 /// The cited structure's *field defaults*, which Rust has not.  The zero handle is the twin's `default :
 /// NIdx`, the `Inhabited` instance of `Idx`.
 pub fn i_ind_caps_default() -> IIndCaps {
@@ -315,7 +315,7 @@ pub fn i_ind_caps_default() -> IIndCaps {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:213-259 IndCaps
+/// con-leche: ConLeche/Kernel/Env.lean:230-276 IndCaps
 /// The record copy.
 pub fn i_ind_caps_dup(c: &IIndCaps) -> IIndCaps {
     IIndCaps {
@@ -333,7 +333,7 @@ pub fn i_ind_caps_dup(c: &IIndCaps) -> IIndCaps {
 // Projection tables (`Env.lean:135-176` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:261-297 ProjTable
+/// con-leche: ConLeche/Kernel/Env.lean:278-314 ProjTable
 /// Lean twin: `proof/ConRon/Arena/Env.lean:92-102 IProjTable` — one
 /// structure's projection table, every term field a handle; stored in the
 /// environment's table component (`IEnv.tables`), keyed on `struct_name`.
@@ -346,7 +346,7 @@ pub struct IProjTable {
     pub bodies: Vec<EIdx>,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:299-312 ProjEntry
+/// con-leche: ConLeche/Kernel/Env.lean:316-329 ProjEntry
 /// Lean twin: `proof/ConRon/Arena/Env.lean:104-114 IProjEntry` — the per-field
 /// view of a projection table.
 pub struct IProjEntry {
@@ -359,7 +359,7 @@ pub struct IProjEntry {
     pub body: EIdx,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:314-318 ProjTable.entry
+/// con-leche: ConLeche/Kernel/Env.lean:331-335 ProjTable.entry
 /// Lean twin: `proof/ConRon/Arena/Env.lean:116-121 IProjTable.entry` — the
 /// view at field `i`.  con-leche's `default` expression becomes the zero
 /// handle (the twin's `Inhabited (Idx k)`): a table is only read at
@@ -385,7 +385,7 @@ pub fn i_proj_table_entry(tbl: &IProjTable, i: u64) -> IProjEntry {
 // Stored constants (`Env.lean:181-191` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:320-344 ConstantInfo
+/// con-leche: ConLeche/Kernel/Env.lean:337-361 ConstantInfo
 /// Lean twin: `proof/ConRon/Arena/Env.lean:125-138 IConstantInfo` — the
 /// information stored about an accepted constant, over handles; a constructor
 /// carries its family's name (official's `ConstructorVal.induct`, set by the
@@ -400,7 +400,7 @@ pub enum IConstantInfo {
     RecInfo(IConstantVal, u64, u64, bool, Vec<IRecRule>),
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:320-344 ConstantInfo
+/// con-leche: ConLeche/Kernel/Env.lean:337-361 ConstantInfo
 /// The record copy, constructor for constructor.
 pub fn i_constant_info_dup(c: &IConstantInfo) -> IConstantInfo {
     match c {
@@ -449,7 +449,7 @@ pub fn i_constant_infos_dup_from(
 // Declaration records (`Env.lean:196-206` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:364-400 Declaration
+/// con-leche: ConLeche/Kernel/Env.lean:381-417 Declaration
 /// Lean twin: `proof/ConRon/Arena/Env.lean:142-152 IDeclaration` — a
 /// declaration presented to the checker, over handles.  Six constructors,
 /// con-leche's own order.
@@ -462,7 +462,7 @@ pub enum IDeclaration {
     QuotDecl(QuotKind, IConstantVal),
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:364-400 Declaration
+/// con-leche: ConLeche/Kernel/Env.lean:381-417 Declaration
 /// The record copy.  `prepare` needs it: the Aeneas subset has no way to move
 /// an element out of an owned `Vec` (no `remove`, no `pop`, no `into_iter`),
 /// so a record picked out of the parsed stream is copied rather than taken,
@@ -491,7 +491,7 @@ pub fn i_declaration_dup(d: &IDeclaration) -> IDeclaration {
 // Reading a stored constant (`Env.lean:226-264` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:459-461 ConstantInfo.toConstantVal
+/// con-leche: ConLeche/Kernel/Env.lean:476-478 ConstantInfo.toConstantVal
 /// Lean twin: `proof/ConRon/Arena/Env.lean:156-160 IConstantInfo.toConstantVal`
 /// — the constant's common data, copied.
 pub fn i_constant_info_to_constant_val(c: &IConstantInfo) -> IConstantVal {
@@ -505,7 +505,7 @@ pub fn i_constant_info_to_constant_val(c: &IConstantInfo) -> IConstantVal {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:463 name
+/// con-leche: ConLeche/Kernel/Env.lean:480 name
 /// Lean twin: `proof/ConRon/Arena/Env.lean:162-166 IConstantInfo.name` — the
 /// constant's name: the environment index's key.
 pub fn i_constant_info_name(c: &IConstantInfo) -> NIdx {
@@ -519,7 +519,7 @@ pub fn i_constant_info_name(c: &IConstantInfo) -> NIdx {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:474-481 Declaration.names
+/// con-leche: ConLeche/Kernel/Env.lean:491-498 Declaration.names
 /// Lean twin: `proof/ConRon/Arena/Env.lean:168-174 IDeclaration.names` — the
 /// names a declaration record declares; `prepare::prelude_key`'s lookup and
 /// the ground hoist's name index read it.
@@ -534,7 +534,7 @@ pub fn i_declaration_names(d: &IDeclaration) -> Vec<NIdx> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:474-481 Declaration.names
+/// con-leche: ConLeche/Kernel/Env.lean:491-498 Declaration.names
 /// The cited `[cv.name]`, as a function: §3.4 has no `vec!`.
 pub fn i_declaration_one_name(cv: &IConstantVal) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::with_capacity(1);
@@ -542,7 +542,7 @@ pub fn i_declaration_one_name(cv: &IConstantVal) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:474-481 Declaration.names
+/// con-leche: ConLeche/Kernel/Env.lean:491-498 Declaration.names
 /// The cited `block.map (·.name)`, as the index recursion of task #3.
 pub fn i_constant_info_names_from(
     block: &Vec<IConstantInfo>,
@@ -562,7 +562,7 @@ pub fn i_constant_info_names_from(
 // The environment (`Env.lean:278-337` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:485-497 Env
+/// con-leche: ConLeche/Kernel/Env.lean:502-514 Env
 /// Lean twin: `proof/ConRon/Arena/Env.lean:178-187 IEnv` — the global
 /// environment: the constants accepted so far and the structures' projection
 /// tables.  Names are unique (the checker rejects duplicates), so the order is
@@ -577,7 +577,7 @@ pub struct IEnv {
     pub tables: Vec<IProjTable>,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:501-502 Env.empty
+/// con-leche: ConLeche/Kernel/Env.lean:518-519 Env.empty
 /// Lean twin: `proof/ConRon/Arena/Env.lean:189-191 IEnv.empty` — the empty
 /// environment; the starting point of every checker run.
 pub fn i_env_empty() -> IEnv {
@@ -992,7 +992,7 @@ pub fn ifenv_find_table<'a>(pers: &'a PersTier, fe: &'a IFEnv, t: &NIdx) -> Opti
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:100-105 ConstantVal
+/// con-leche: ConLeche/Kernel/Env.lean:117-122 ConstantVal
 /// Lean twin: the `Inhabited ConstantVal` default — `⟨.anonymous, [], default⟩`
 /// with the zero handles (the twin's `default : NIdx`/`EIdx`).  Only a
 /// total function's unreachable arm reads it.
@@ -1004,7 +1004,7 @@ pub fn i_constant_info_dummy_val() -> IConstantVal {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:320-344 ConstantInfo
+/// con-leche: ConLeche/Kernel/Env.lean:337-361 ConstantInfo
 /// Lean twin: none — the `Inhabited IConstantInfo` the twin gets for free
 /// (task #97-P6-5, lever 5).  `Vec::resize` takes a filler it never reads when
 /// it shrinks; this is that filler, and nothing else may use it.
@@ -1016,12 +1016,12 @@ pub fn i_constant_info_dummy() -> IConstantInfo {
     })
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:320-344 ConstantInfo
+/// con-leche: ConLeche/Kernel/Env.lean:337-361 ConstantInfo
 /// Lean twin: none — `core::clone::Clone` for `IConstantInfo`, which
 /// `Vec::resize`'s signature demands (task #97-P6-5, lever 5).  It is
 /// `i_constant_info_dup` and nothing else; no `#[derive]` (DESIGN.md §3.4).
 impl core::clone::Clone for IConstantInfo {
-    /// con-leche: ConLeche/Kernel/Env.lean:320-344 ConstantInfo
+    /// con-leche: ConLeche/Kernel/Env.lean:337-361 ConstantInfo
     fn clone(&self) -> IConstantInfo {
         i_constant_info_dup(self)
     }
@@ -1207,7 +1207,7 @@ pub fn read_name_at(pers: &PersTier, ar: &EStore, fuel: u64, h: &NIdx) -> Result
 // The syntactic Π-telescope (`Env.lean:357-360` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:406-420 Expr.piSortTeleLen?
+/// con-leche: ConLeche/Kernel/Env.lean:423-437 Expr.piSortTeleLen?
 /// Lean twin: `proof/ConRon/Arena/Env.lean:410-420 piSortTeleLen?` — the
 /// length of a syntactic Π-telescope ending in a SORT.  A spine walk, so the
 /// fuel is the store's node count; con-leche's structural recursion is the

@@ -164,7 +164,7 @@ theorem strLitNames_den {s s' : AState} {L : List NIdx} (hp : PinsOK s)
 table. -/
 theorem litNeeds_run {s s' : AState} {l : Literal} {acc r : List NIdx} (hp : PinsOK s)
     (hrun : Arena.litNeeds l acc s = .ok (r, s')) :
-    s' = s ∧ (∀ k ∈ acc, k ∈ r) ∧ NamesCover s.store r (ConLeche.Cached.litNeeds l) := by
+    s' = s ∧ (∀ k ∈ acc, k ∈ r) ∧ NamesCover s.store r (ConLeche.litNeeds l) := by
   simp only [Arena.litNeeds] at hrun
   obtain ⟨ns, s1, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨hs1, hns⟩ := strLitNames_den hp h1

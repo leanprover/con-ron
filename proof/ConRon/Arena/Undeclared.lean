@@ -20,7 +20,7 @@ namespace ConRon.Arena
 
 open ConLeche
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:75-78 declaresSorry — `sorryAx`'s declaration (`sa`:
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:36-39 declaresSorry — `sorryAx`'s declaration (`sa`:
 its name). -/
 def declaresSorry (sa : NIdx) : IDeclaration → Bool
   | .axiomDecl cv => cv.name == sa
@@ -64,13 +64,13 @@ def firstUndeclaredSorry (ds : Array IDeclaration) : AM (Option Nat) := do
   let sa ← pinSorryAx
   firstUndeclaredSorryGo uses sa ds.toList 0
 
-/-- con-leche: ConLeche/Cached/Config.lean:57-61 axiomNote — the cited `found`, over a stream's
+/-- con-leche: ConLeche/Cached/Config.lean:44-48 axiomNote — the cited `found`, over a stream's
 records: whether one is a non-standard axiom. -/
 def anyNonStdAxiom : List IDeclaration → AM Bool
   | [] => pure false
   | d :: ds => do if ← nonStdAxiom d then pure true else anyNonStdAxiom ds
 
-/-- con-leche: ConLeche/Cached/Config.lean:57-61 axiomNote — the cited `found`, asked where the run
+/-- con-leche: ConLeche/Cached/Config.lean:44-48 axiomNote — the cited `found`, asked where the run
 allows axioms. -/
 def axiomsFound (allow : Bool) (ds : Array IDeclaration) : AM Bool :=
   if allow then anyNonStdAxiom ds.toList else pure false

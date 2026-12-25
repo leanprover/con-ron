@@ -818,7 +818,7 @@ pub fn copy_against(pers: &PersTier, st: &mut AState, fe: &IFEnv, m: &NIdx, src:
     let mt = view::name_text(pers, &st.store, m);
     match cs {
         Some(cv) => match ci {
-            Some(ci) => match justify::same_cv_up_to_levels(pers, st, &cv, &env::i_constant_info_to_constant_val(&ci)) {
+            Some(ci) => match justify::same_statement(pers, st, &cv, &env::i_constant_info_to_constant_val(&ci)) {
                 Err(er) => Err(er),
                 Ok(true) => Ok(()),
                 Ok(false) => {

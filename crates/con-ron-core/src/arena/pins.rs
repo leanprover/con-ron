@@ -505,7 +505,7 @@ pub fn max_nat_size(st: &AState) -> &Nat {
     &st.pins.max_nat_size
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:31-38 Config.installs
+/// con-leche: ConLeche/Kernel/Env.lean:108-115 CheckConfig.installs
 /// Lean twin: `proof/ConRon/Arena/Pins.lean:335-339 allowAxiomsM` — whether the run
 /// installs the axioms its input declares, read off the record.
 pub fn allow_axioms(st: &AState) -> bool {

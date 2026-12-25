@@ -179,19 +179,19 @@ theorem stagesC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
         .ok (ConLeche.streamEnv (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
           (allowAxioms := cfg.allowAxioms)) ∧
       denoteDecls sH.store recsC = some ((ConLeche.Frontend.preparePrelude preC
-        rcC.decls).toList.map ConLeche.Cached.sideRecord) ∧
+        rcC.decls).toList.map ConLeche.sideRecord) ∧
       Compare.MixedRun pins
         ⟨mkFEnv (ConLeche.streamEnv (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
             (allowAxioms := cfg.allowAxioms)),
           ConLeche.Cached.recordMates ((ConLeche.Frontend.preparePrelude preC
-            rcC.decls).toList.map ConLeche.Cached.sideRecord).toArray⟩
-        ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.Cached.sideRecord)
+            rcC.decls).toList.map ConLeche.sideRecord).toArray⟩
+        ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.sideRecord)
         Env.empty (ConLeche.streamEnv ((ConLeche.Frontend.preparePrelude preC
-          rcC.decls).toList.map ConLeche.Cached.sideRecord)) ∧
+          rcC.decls).toList.map ConLeche.sideRecord)) ∧
       (cfg.allowAxioms = true →
         NoAxiomBehind pins (ConLeche.Frontend.preparePrelude preC rcS.decls).toList ∧
         NoAxiomBehind pins ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-          ConLeche.Cached.sideRecord)) := by
+          ConLeche.sideRecord)) := by
   obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hpersPre, hpersRC, rcC, rcS, preC, hclC, hclS,
     hrelPre, hrelC, hdenS, hknown⟩ := stagesC_frame hA hB hC hCS hDS hE
   -- the solution: the pure fold accepts it
@@ -235,7 +235,7 @@ theorem stagesC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
       (ConLeche.Frontend.preparePrelude preC rcS.decls).toList)
     (matesU := ConLeche.Cached.recordMates
       ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-        ConLeche.Cached.sideRecord).toArray)
+        ConLeche.sideRecord).toArray)
     hk hind hstH (by rw [hsH, hstepG.scratch]; exact hoffF) halH
     (hppH (hpp.mono (by rw [hstepG.pins, hpF]))) hpps (PinsDenote.mono hxEG ipins pins hipins)
     (by simpa using hpR) (by rw [hsH]; simpa using hdenR)
@@ -246,7 +246,7 @@ theorem stagesC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
   have hoffH : sH'.store.scratchOn = false := by rw [hsH, hstepG.scratch]; exact hoffF
   have hppH' := hppH (hpp.mono (by rw [hstepG.pins, hpF]))
   have hdenH : denoteDecls sH'.store recsC.toArray.toList = some
-      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.Cached.sideRecord) := by
+      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.sideRecord) := by
     rw [hsH]; simpa using hdenR
   obtain ⟨hstI, hxI, -, hoffI, -, -⟩ := buildIndex_run constsSpec tablesSpec hstH hppH' hoffH
     (by simpa using hpR) hdenH hidxC
@@ -290,7 +290,7 @@ theorem stagesC_model (V : Type w) [ConLeche.SetTheory V]
         recsC.toArray w sI.worker = .ok (.ok (), s''))) :
     StoreWF sH.store ∧ ∃ rcC preC dsP, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
       dsP = (ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-        ConLeche.Cached.sideRecord ∧
+        ConLeche.sideRecord ∧
       denoteDecls sH.store recsC = some dsP ∧
       Nonempty (ConLeche.Model.EnvModel V (ConLeche.streamEnv dsP)) ∧
       ConLeche.NodupNames (ConLeche.streamEnv dsP) := by
@@ -340,22 +340,22 @@ theorem stagesC_no_False (V : Type w) [ConLeche.SetTheory V]
       (ConLeche.Frontend.preparePrelude preC rcC.decls).toList := by
     simpa using ConLeche.Frontend.mem_preparePrelude (pre := preC) hmem
   -- the checked record installs a constant of the theorem's type
-  have hc : ∃ c ∈ ConLeche.declConstants (ConLeche.Cached.sideRecord (.thmDecl cv vl)),
+  have hc : ∃ c ∈ ConLeche.declConstants (ConLeche.sideRecord (.thmDecl cv vl)),
       c.toConstantVal.type = .const falseName [] := by
-    simp only [ConLeche.Cached.sideRecord]
+    simp only [ConLeche.sideRecord]
     split
     · next hb =>
-      have hbi : ConLeche.Cached.builtinAxiomName cv.name = false := by
+      have hbi : ConLeche.builtinAxiomName cv.name = false := by
         simp only [Bool.and_eq_true, Bool.not_eq_true'] at hb; exact hb.1
       have hq : cv.name ≠ quotSoundName := fun h => by
-        simp [ConLeche.Cached.builtinAxiomName, h] at hbi
+        simp [ConLeche.builtinAxiomName, h] at hbi
       have hs : cv.name ≠ sorryAxName := fun h => by
-        simp [ConLeche.Cached.builtinAxiomName, h] at hbi
+        simp [ConLeche.builtinAxiomName, h] at hbi
       exact ⟨.axiomInfo cv, by simp [ConLeche.declConstants, hq, hs], hty⟩
     · exact ⟨.thmInfo cv, by simp [ConLeche.declConstants], hty⟩
   obtain ⟨c, hcd, hcty⟩ := hc
   have hcs : c ∈ (ConLeche.streamEnv ((ConLeche.Frontend.preparePrelude preC
-      rcC.decls).toList.map ConLeche.Cached.sideRecord)).consts :=
+      rcC.decls).toList.map ConLeche.sideRecord)).consts :=
     (ConLeche.Driver.mem_streamEnv_consts _ _).2
       (.inl ⟨_, List.mem_map_of_mem hmem', hcd⟩)
   exact ConLeche.Model.no_constant_of_False mp (ConLeche.Driver.find?_of_nodup hnd hcs) hcty

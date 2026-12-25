@@ -55,7 +55,7 @@ open ConLeche
 
 /-! ## Recursor rules -/
 
-/-- con-leche: ConLeche/Kernel/Env.lean:107-139 RecRuleFire — how a stored
+/-- con-leche: ConLeche/Kernel/Env.lean:124-156 RecRuleFire — how a stored
 recursor rule fires.  `.nested`'s and `.levels`'s lists become handle lists;
 the parse writes the placeholder `.plain`. -/
 inductive IRecRuleFire where
@@ -64,7 +64,7 @@ inductive IRecRuleFire where
   | levels (lvls : List LIdx)
   deriving DecidableEq, Repr, Inhabited
 
-/-- con-leche: ConLeche/Kernel/Env.lean:141-158 RecRule — one iota rule of a
+/-- con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule — one iota rule of a
 recursor: the record's three fields and `fire`, read off the recursor's record
 (the parse placeholder `.plain`), exactly as con-leche's. -/
 structure IRecRule where

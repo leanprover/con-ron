@@ -654,7 +654,7 @@ theorem copy_against_la {pers st lst} (hrel : AStateRel₀ pers st lst) (hinv : 
       dsimp only [Option.map]
       refine LA.rust fun iv hiv => ?_
       rw [← i_constant_info_to_constant_val_abs hiv]
-      refine LA.bind (LS.la (same_cv_up_to_levels_ls hrel2 hinv2 cv iv))
+      refine LA.bind (LS.la (same_statement_ls hrel2 hinv2 cv iv))
         (fun _ _ _ _ h => by simp at h) ?_
       rintro _ b st3 lst3 rfl hrel3 hinv3
       cases b <;> simp only [Bool.false_eq_true, ↓reduceIte]

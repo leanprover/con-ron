@@ -154,10 +154,10 @@ theorem stagesC_isModel (V : Type w) [ConLeche.SetTheory V]
   rw [show cfg.allowAxioms = false from hcfg] at hpure hrun
   obtain ⟨m⟩ := Compare.mixed_model (pinsP := pins) V hpure hrun
   obtain ⟨model, hI⟩ : ∃ model, IsModel V model (· ∈ constantsOf
-      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.Cached.sideRecord)) :=
+      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.sideRecord)) :=
     isModel_of_envModelS' m (mixedRun_recordsStored hrun rfl)
   have he : (ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-      ConLeche.Cached.sideRecord =
+      ConLeche.sideRecord =
       (sideRecords (some Env.empty) (ConLeche.Frontend.preparePrelude preC rcC.decls)).toList := by
     simp [sideRecords]
   rw [he] at hI
@@ -265,7 +265,7 @@ theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
   have hstored : RecordsStored (ConLeche.Frontend.Olean.closureConstants crp F #[c])
       (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC rdPC.decls
         (ConLeche.Driver.usedOf (some ((crp : ConLeche.Frontend.Olean.Roots), rdPC)))).decls.toList.map
-        (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
+        (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
         (ConLeche.Cached.fillDecl (fillRef (valueOf crp F rdPC.values))))) :=
     inputStored_of_covered hcov (pre := preC) (used := ConLeche.Driver.usedOf (some (crp, rdPC)))
       (g := fun d => fillDecl (fillRef (valueOf crp F rdPC.values))

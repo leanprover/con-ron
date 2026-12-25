@@ -225,9 +225,9 @@ theorem sideRecordVal_run {d : IDeclaration} {cv : IConstantVal}
     (hok : StateOK s) (hp : PinsOK s) (hc : Frontend.denoteCV s.store cv = some c)
     (he : denoteE s.store v = some e)
     (hrun : sideRecordVal d cv v s = .ok (r, s')) :
-    s = s' ∧ ((!ConLeche.Cached.builtinAxiomName c.name &&
+    s = s' ∧ ((!ConLeche.builtinAxiomName c.name &&
         ConLeche.Expr.mentionsAnyConstC [ConLeche.sorryAxName] e) = true ∧ r = .axiomDecl cv ∨
-      (!ConLeche.Cached.builtinAxiomName c.name &&
+      (!ConLeche.builtinAxiomName c.name &&
         ConLeche.Expr.mentionsAnyConstC [ConLeche.sorryAxName] e) = false ∧ r = d) := by
   have hn := (denoteCV_inv hc).1
   simp only [sideRecordVal] at hrun
@@ -256,7 +256,7 @@ record is, and the state does not move. -/
 theorem sideRecord_run {d : IDeclaration} {dP : Declaration} {s s' : AState} {r : IDeclaration}
     (hok : StateOK s) (hp : PinsOK s) (hd : Frontend.denoteDecl s.store d = some dP)
     (hrun : sideRecord d s = .ok (r, s')) :
-    s = s' ∧ Frontend.denoteDecl s.store r = some (ConLeche.Cached.sideRecord dP) ∧
+    s = s' ∧ Frontend.denoteDecl s.store r = some (ConLeche.sideRecord dP) ∧
       (PersDecl d → PersDecl r) := by
   cases d with
   | defnDecl cv v hh =>
@@ -268,9 +268,9 @@ theorem sideRecord_run {d : IDeclaration} {dP : Declaration} {s s' : AState} {r 
         hok hp hc he hrun
       refine ⟨rfl, ?_⟩
       rcases hcase with ⟨hy, rfl⟩ | ⟨hn, rfl⟩
-      · exact ⟨by simp [ConLeche.Cached.sideRecord, hy, Frontend.denoteDecl, hc],
+      · exact ⟨by simp [ConLeche.sideRecord, hy, Frontend.denoteDecl, hc],
           fun h => h.1⟩
-      · exact ⟨by simp [ConLeche.Cached.sideRecord, hn, Frontend.denoteDecl, hc, he], id⟩
+      · exact ⟨by simp [ConLeche.sideRecord, hn, Frontend.denoteDecl, hc, he], id⟩
     · exact nomatch hd
   | thmDecl cv v =>
     simp only [Frontend.denoteDecl] at hd
@@ -281,9 +281,9 @@ theorem sideRecord_run {d : IDeclaration} {dP : Declaration} {s s' : AState} {r 
         hok hp hc he hrun
       refine ⟨rfl, ?_⟩
       rcases hcase with ⟨hy, rfl⟩ | ⟨hn, rfl⟩
-      · exact ⟨by simp [ConLeche.Cached.sideRecord, hy, Frontend.denoteDecl, hc],
+      · exact ⟨by simp [ConLeche.sideRecord, hy, Frontend.denoteDecl, hc],
           fun h => h.1⟩
-      · exact ⟨by simp [ConLeche.Cached.sideRecord, hn, Frontend.denoteDecl, hc, he], id⟩
+      · exact ⟨by simp [ConLeche.sideRecord, hn, Frontend.denoteDecl, hc, he], id⟩
     · exact nomatch hd
   | opaqueDecl cv v =>
     simp only [Frontend.denoteDecl] at hd
@@ -294,28 +294,28 @@ theorem sideRecord_run {d : IDeclaration} {dP : Declaration} {s s' : AState} {r 
         hok hp hc he hrun
       refine ⟨rfl, ?_⟩
       rcases hcase with ⟨hy, rfl⟩ | ⟨hn, rfl⟩
-      · exact ⟨by simp [ConLeche.Cached.sideRecord, hy, Frontend.denoteDecl, hc],
+      · exact ⟨by simp [ConLeche.sideRecord, hy, Frontend.denoteDecl, hc],
           fun h => h.1⟩
-      · exact ⟨by simp [ConLeche.Cached.sideRecord, hn, Frontend.denoteDecl, hc, he], id⟩
+      · exact ⟨by simp [ConLeche.sideRecord, hn, Frontend.denoteDecl, hc, he], id⟩
     · exact nomatch hd
   | axiomDecl cv =>
     simp only [sideRecord] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
     simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
     obtain ⟨c, hc, rfl⟩ := hd
-    exact ⟨rfl, by simp [Frontend.denoteDecl, hc, ConLeche.Cached.sideRecord], id⟩
+    exact ⟨rfl, by simp [Frontend.denoteDecl, hc, ConLeche.sideRecord], id⟩
   | indDecl b nP =>
     simp only [sideRecord] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
     simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
     obtain ⟨c, hc, rfl⟩ := hd
-    exact ⟨rfl, by simp [Frontend.denoteDecl, hc, ConLeche.Cached.sideRecord], id⟩
+    exact ⟨rfl, by simp [Frontend.denoteDecl, hc, ConLeche.sideRecord], id⟩
   | quotDecl k cv =>
     simp only [sideRecord] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
     simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
     obtain ⟨c, hc, rfl⟩ := hd
-    exact ⟨rfl, by simp [Frontend.denoteDecl, hc, ConLeche.Cached.sideRecord], id⟩
+    exact ⟨rfl, by simp [Frontend.denoteDecl, hc, ConLeche.sideRecord], id⟩
 
 /-- con-leche: ConLeche/Cached/Justify.lean:63-67 sideRecords — **THEOREM 1 for `sideRecords`**:
 the twin's records, onto `out`, denote con-leche's `sideRecord` of each denoted record, onto
@@ -324,7 +324,7 @@ theorem sideRecordsGo_run {s s' : AState} (hok : StateOK s) (hp : PinsOK s) :
     ∀ (ds out r : List IDeclaration) (dsP outP : List Declaration),
       denoteDecls s.store out = some outP → denoteDecls s.store ds = some dsP →
       sideRecordsGo out ds s = .ok (r, s') →
-      s = s' ∧ denoteDecls s.store r = some (outP ++ dsP.map ConLeche.Cached.sideRecord) ∧
+      s = s' ∧ denoteDecls s.store r = some (outP ++ dsP.map ConLeche.sideRecord) ∧
         ((∀ x ∈ out, PersDecl x) → (∀ x ∈ ds, PersDecl x) → ∀ x ∈ r, PersDecl x) := by
   intro ds
   induction ds with
@@ -345,7 +345,7 @@ theorem sideRecordsGo_run {s s' : AState} (hok : StateOK s) (hp : PinsOK s) :
       obtain ⟨d', s₁, h1, k1⟩ := AM.bind_ok hrun
       obtain ⟨rfl, hd', hpd'⟩ := sideRecord_run hok hp hx h1
       have hout' : denoteDecls s.store (out ++ [d']) =
-          some (outP ++ [ConLeche.Cached.sideRecord x]) := by
+          some (outP ++ [ConLeche.sideRecord x]) := by
         exact Frontend.denoteDecls_append hout (by simp [denoteDecls, hd'])
       obtain ⟨rfl, hr, hpr⟩ := ih (out ++ [d']) r xs _ hout' hxs k1
       refine ⟨rfl, by simpa using hr, fun ho hd x hxr => hpr (fun y hy => ?_)
