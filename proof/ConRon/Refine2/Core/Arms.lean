@@ -57,6 +57,7 @@ import ConRon.Refine2.Core.Arms.Delta
 import ConRon.Refine2.Core.Arms.Loops
 import ConRon.Refine2.Core.LS.WhnfCore
 import ConRon.Refine2.Core.LS.Infer
+import ConRon.Refine2.Core.LS.LoopWhnf
 import ConRon.Refine2.Core.LS.PropRead
 
 -- the Core regions' `lockstep_simp` rules (scoped, task #97-P5-Core round 5)
@@ -162,7 +163,13 @@ theorem bodyRel_of_knot : ∀ f, KnotRel f → BodyRel f := fun _ hk =>
   { whnfCore := fun h1 h2 h3 h4 h5 =>
       whnf_core_body_refines hk (exprOpsHyp _) h1 h2 h3 h4 h5
     whnf := fun h1 h2 h3 h4 h5 =>
-      whnf_body_refines hk (exprOpsHyp _) h1 h2 h3 h4 h5
+      Lockstep.LS.toSim₀ (Lockstep.whnf_top_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
+    whnfCoreIn := fun h1 h2 h3 h4 h5 =>
+      Lockstep.LS.toSim₀ (Lockstep.whnf_core_loop_in_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
+    whnfBodyIn := fun h1 h2 h3 h4 h5 =>
+      Lockstep.LS.toSim₀ (Lockstep.whnf_body_in_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
+    whnfLookupIn := fun h1 h2 h3 => Lockstep.LS.toSim₀ (Lockstep.whnf_lookup_in_ls h1 h2) h3
+    whnfStoreIn := fun h1 h2 h3 => Lockstep.LS.toSim₀ (Lockstep.whnf_store_in_ls h1 h2 : Lockstep.LS _ (fun _ b => b = ()) _ _ _) h3
     infer := fun h1 h2 h3 h4 h5 => infer_body_refines hk (exprOpsHyp _) h1 h2 h3 h4 h5
     inferIO := fun h1 h2 h3 h4 hio h5 =>
       infer_body_io_refines hk (exprOpsHyp _) h1 h2 h3 h4 hio h5

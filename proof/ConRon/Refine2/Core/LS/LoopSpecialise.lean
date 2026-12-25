@@ -382,4 +382,11 @@ theorem specialise_all (n : Nat) : SpecialiseLS n := by
       rw [arena.loop_spec.specialise_head, specialiseHead, ite_eq_right (by scalar_tac)]
       lockstep
 
+@[lockstep] theorem specialise_ls {pers st fe lfe lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) (fuel : Std.U64)
+    (e : arena.handle.EIdx) :
+    LS pers (fun a b => b = absEIdx a) (arena.loop_spec.specialise pers st fe fuel e) lst
+      (specialise lfe (absU fuel) (absEIdx e)) :=
+  (specialise_all _).1 fuel e rfl hrel hinv hctx
+
 end ConRon.Refine2.Lockstep
