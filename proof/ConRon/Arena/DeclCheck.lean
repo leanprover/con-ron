@@ -39,9 +39,9 @@ open ConLeche
 
 /-! ## The standard axioms' environment shape -/
 
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
-con-leche: ConLeche/Kernel/TrustAxioms.lean:174-184 ofReduceAxOk
+con-leche: ConLeche/Kernel/TrustAxioms.lean:166-176 ofReduceAxOk
 con-leche: ConLeche/Kernel/Checker.lean:314-327 divModEnvGuard
 The `(fe.find? eqName).isSome` the three guards share: the environment holds
 `Eq` only ever as a copy of its pin (at the stream's level-parameter names), so
@@ -49,7 +49,7 @@ presence is the whole test. -/
 def eqStored (fe : IFEnv) : AM Bool := do
   pure (fe.find? (← pinEq)).isSome
 
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 Is this checked axiom one of the two recognized standard axioms, over
 standardly-shaped stored `Iff` / `Nonempty` families (and the pinned `Eq`
@@ -98,7 +98,7 @@ def stdAxiomOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
 
 /-! ## The compiler-trust family's environment shape -/
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:141-152 trustCompilerOk
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:133-144 trustCompilerOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:178-186 trustCompilerOkF
 Is `Lean.trustCompiler` installable here?  The `True` family must be stored
 with the pinned shapes, and the checked axiom's type must match the pin. -/
@@ -113,7 +113,7 @@ def trustCompilerOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
       | _ => pure false
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:154-160 reduceStoredOk
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:146-152 reduceStoredOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:188-192 reduceStoredOkF
 Is the reduce operation `c` stored as a checked opaque (`axiomInfo`, the
 storage kind of every checked `opaque`) of the pinned type? -/
@@ -122,7 +122,7 @@ def reduceStoredOk (fe : IFEnv) (c : NIdx) : AM Bool := do
   | some (.axiomInfo cvR) => cvR.matchesPin (← reduceOpCvA c)
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:162-172 reduceElemOk
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:154-164 reduceElemOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:194-203 reduceElemOkF
 The element-inductive shape an `ofReduce*` axiom needs: a stored `Nat`
 inductive at the pin's `ConstantVal` resp. a standardly-shaped stored `Bool`. -/
@@ -138,7 +138,7 @@ def reduceElemOk (fe : IFEnv) (c : NIdx) : AM Bool := do
     | some (.indInfo cvB _) => cvB.matchesPin (← boolCvA)
     | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:174-184 ofReduceAxOk
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:166-176 ofReduceAxOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:205-211 ofReduceAxOkF
 Is this checked axiom a pinned `ofReduce*` over a standardly-shaped
 environment? -/
@@ -149,7 +149,7 @@ def ofReduceAxOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
   else if !(← reduceStoredOk fe c) then pure false
   else cv.matchesPin (← ofReducePinA cv.name)
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:195-199 reducePinGuard
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:187-191 reducePinGuard
 con-leche: ConLeche/Kernel/DeclCheck.lean:213-217 reducePinGuardF
 con-leche: ConLeche/Cached/ParsedC.lean:363-367 reducePinGuardC
 Syntactic guards on the generated reduce pin (checked once). -/

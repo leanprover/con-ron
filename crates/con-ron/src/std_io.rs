@@ -12,9 +12,10 @@
 //! `crate::modular::schedule`.
 
 use std::io::Write;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
+use con_ron_core::arena::config::Config;
 use con_ron_core::arena::env::IDeclaration;
 use con_ron_core::arena::handle::NIdx;
 use con_ron_core::arena::justify::Solution;
@@ -29,6 +30,7 @@ use con_ron_core::frontend::modular::worker::WorkerRead;
 use con_ron_core::frontend::olean::progress;
 use con_ron_core::frontend::olean::spec::ImportRec;
 use con_ron_core::frontend::pace::{pace_dup, pace_on, Pace};
+use con_ron_core::kernel::env::CheckMode;
 use con_ron_core::kernel::name;
 use con_ron_core::kernel::name::Name;
 use con_ron_core::ron::hashmap::Dup;
@@ -54,12 +56,15 @@ pub struct StdIoHooks {
     pub usage: fn(&str) -> u8,
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 /// **The binary's instance.**
 pub struct StdIo {
     hooks: StdIoHooks,
     /// the files the run reads, each opened once (`olean_fs::RunFiles`)
     files: RunFiles,
+    /// the configuration of the run, for its verdict lines: `Config.tag`, and
+    /// whether the run allows axioms (`run_config`)
+    cfg: OnceLock<(String, bool)>,
     /// the start of the run, which the verdict's `t=` is measured from
     t0: Instant,
     /// the `.olean` read's heartbeat while a read is on (`read_notes_begin`)
@@ -79,30 +84,73 @@ fn roots_label(roots: &Vec<Name>) -> String {
     shown.join(" ")
 }
 
-/// con-leche: none — a mode's tag on a line
-fn mode_tag(verified: bool) -> &'static str {
-    if verified {
-        "--verified"
-    } else {
-        "--trusted"
+/// con-leche: ConLeche/Cached/Config.lean:47-50 _root_.ConLeche.CheckMode.flag
+/// The mode's flag.
+pub fn mode_flag(m: &CheckMode) -> &'static str {
+    match m {
+        CheckMode::Verified => "--verified",
+        CheckMode::Trusted => "--trusted",
     }
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
+/// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+/// **The configuration as the verdict lines name it**: the mode's flag, and
+/// `--allow-axioms` where it is set, so that such a run is never read as one
+/// whose accept shows that the whole input has a model.
+pub fn config_tag(cfg: &Config) -> String {
+    format!("{}{}", mode_flag(&cfg.mode), if cfg.allow_axioms { " --allow-axioms" } else { "" })
+}
+
+/// con-leche: ConLeche/Cached/Config.lean:57-59 axiomsWith
+/// What an accept line of a run that allows axioms says where the checked input
+/// declares non-standard ones.
+pub const AXIOMS_WITH: &str = ", with non-standard axioms";
+
+/// con-leche: ConLeche/Cached/Config.lean:61-62 axiomsWithout
+/// And where it declares none.
+pub const AXIOMS_WITHOUT: &str = ", without non-standard axioms";
+
+/// con-leche: ConLeche/Cached/Config.lean:64-68 axiomNote
+/// **What an accept line says of the axioms** where the run allows them.
+pub fn axiom_note(allow_axioms: bool, found: bool) -> &'static str {
+    match (allow_axioms, found) {
+        (false, _) => "",
+        (true, true) => AXIOMS_WITH,
+        (true, false) => AXIOMS_WITHOUT,
+    }
+}
+
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 impl StdIo {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
     /// The instance, its clock started now.
     pub fn new(hooks: StdIoHooks) -> StdIo {
         let t0 = Instant::now();
         StdIo {
             hooks,
             files: RunFiles::new(),
+            cfg: OnceLock::new(),
             t0,
             notes: Mutex::new(None),
             hb: Mutex::new((Heartbeat::new(Pace::Off, t0), 0)),
             kept: Mutex::new(Vec::new()),
             kept_solutions: Mutex::new(Vec::new()),
         }
+    }
+
+    /// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+    /// The run's configuration, as `run_config` told it.
+    fn tag(&self) -> String {
+        match self.cfg.get() {
+            Some((t, _)) => t.clone(),
+            None => "configuration not known".to_string(),
+        }
+    }
+
+    /// con-leche: ConLeche/Cached/Config.lean:64-68 axiomNote
+    /// An accept line's note on the axioms.
+    fn axiom_note(&self, found: bool) -> &'static str {
+        axiom_note(matches!(self.cfg.get(), Some((_, true))), found)
     }
 
     /// con-leche: none — the heartbeat, locked; a poisoned lock is a panicked
@@ -115,30 +163,30 @@ impl StdIo {
     }
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 impl CheckerFs for StdIo {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn path_exists(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         StdFs.path_exists(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn is_dir(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         StdFs.is_dir(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn real_path(&self, p: &Vec<u32>) -> Result<Vec<u32>, Vec<u32>> {
         StdFs.real_path(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// The bytes to the end of the file, through the run's handle of it.
     fn read_bin_file(&self, p: &Vec<u32>) -> Result<Vec<u8>, Vec<u32>> {
         self.files.read_bin_file(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:449-455 openReadIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:446-452 openReadIO
     /// **A positional read** through the run's handle of the file
     /// (`olean_fs::RunFiles`): the path must name a regular file, decided before
     /// it is opened (opening a FIFO with no writer would block); the bytes up to
@@ -148,7 +196,7 @@ impl CheckerFs for StdIo {
         self.files.read_range(p, off, len)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// The size, checked against the contents, through the run's handle.
     fn file_size(&self, p: &Vec<u32>) -> Result<u64, Vec<u32>> {
         self.files.file_size(p)
@@ -189,25 +237,25 @@ fn text(s: &[u32]) -> String {
     s.iter().filter_map(|c| char::from_u32(*c)).collect()
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 impl WorkerNotes for StdIo {
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     fn worker_note(&self, n: &WorkerNote) {
         match n {
-            WorkerNote::Failed(m, e, v) => eprintln!(
+            WorkerNote::Failed(m, e) => eprintln!(
                 "con-ron: module {}: {} ({})",
                 render::name_str(m),
                 driver::error_text(e),
-                mode_tag(*v)
+                self.tag()
             ),
             WorkerNote::EmbeddedPins(e) => eprintln!("con-ron: embedded pin text: {}", driver::message(e)),
-            WorkerNote::Accepted(who, n, v) => {
-                println!("con-ron: {}accepted {} declarations ({})", who_text(who), n, mode_tag(*v))
+            WorkerNote::Accepted(who, n, found) => {
+                println!("con-ron: {}accepted {} declarations{} ({})", who_text(who), n, self.axiom_note(*found), self.tag())
             }
         }
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     fn module_starts(&self, pace: &Pace, m: &Name) {
         let label = format!("module {}", render::name_str(m));
         self.with_hb(|hb| {
@@ -216,7 +264,7 @@ impl WorkerNotes for StdIo {
         });
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// The heartbeat's three lines about what the worker read, at a pace that is
     /// on: the home, the loads, the reach.
     fn worker_read_done(&self, pace: &Pace, m: &Name, w: &WorkerRead) {
@@ -249,7 +297,7 @@ impl WorkerNotes for StdIo {
         ));
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     fn worker_hoisted(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -260,12 +308,12 @@ impl WorkerNotes for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-    fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool) {
-        let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, &who_text(who));
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64) {
+        let _ = driver::verdict_failure(pers, ar, ds, e, i, &self.tag(), self.t0, &who_text(who));
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// The copies' lines, all made before any is printed (`copyRecs`, the
     /// reach's owner map, `copyLine`).
     fn worker_copies(&self, who: &Option<Name>, m: &Name, pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, w: &WorkerRead) -> Option<CheckError> {
@@ -295,9 +343,9 @@ impl WorkerNotes for StdIo {
     }
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 impl CheckerIo for StdIo {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:537-559 parMapWorkersIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:532-558 parMapWorkersIO
     /// `pool::parallel_all` over `st`, the heartbeat's check line after each job
     /// (`jobEnd`: the count and its line under one lock, so the lines leave in
     /// count order), the pool's own failures internal errors
@@ -335,7 +383,7 @@ impl CheckerIo for StdIo {
         driver::pool_verdict(r)
     }
 
-    /// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+    /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
     /// The modules on up to `threads` threads of `driver::stack_bytes` each,
     /// each claiming the next until none is left (fewer threads where no more
     /// can be started; at least one, whatever `threads` says); every module run.
@@ -390,7 +438,7 @@ impl CheckerIo for StdIo {
         Ok(out)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
         fn print_help(&mut self) -> u8 {
         (self.hooks.help)()
     }
@@ -398,7 +446,7 @@ impl CheckerIo for StdIo {
     /// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
         /// The scheduler (`crate::modular::schedule`) on the request off the
     /// parsed arguments: the lookup, the settings, what the workers are run
-    /// with (`--max-nat-size` as a decimal, `--worker-stack-size` in KiB).
+    /// with (`--worker-stack-size` in KiB).
     fn run_schedule(&mut self, a: &Args, root: &Name, sol: Option<&Name>) -> u8 {
         let strs = |v: &Vec<Vec<u32>>| -> Vec<String> { v.iter().map(|d| path_of(d)).collect() };
         let trusted = strs(&a.trusted_path);
@@ -410,8 +458,11 @@ impl CheckerIo for StdIo {
             root: name::dup(root),
             cmp: sol.map(name::dup),
             opts: &opts,
-            mode_tag: mode_tag(a.verified),
-            max_nat_size: con_ron_dump::natdec::to_decimal(&a.max_nat_size),
+            config: modular::WorkerConfig {
+                tag: config_tag(&a.config),
+                args: modular::config_args(&a.config),
+                allow_axioms: a.config.allow_axioms,
+            },
             pace: &a.progress,
             jobs: a.jobs,
             stack_kb: match &a.worker_stack {
@@ -423,7 +474,7 @@ impl CheckerIo for StdIo {
         modular::schedule(&q)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
         fn hardware_jobs(&mut self) -> u64 {
         driver::default_jobs()
     }
@@ -442,13 +493,16 @@ impl CheckerIo for StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
         /// A usage error in the binary's words: the flag values' messages are
     /// `driver`'s own functions', so the two parses cannot drift apart.
     fn usage(&self, b: &Bad) {
         let msg: String = match b {
             Bad::JobsBare => "--jobs takes a worker count: --jobs=<n>; omit the flag for one worker \
                  per hardware thread"
+                .to_string(),
+            Bad::LoopPartialEvaluation => "--loop-partial-evaluation is not supported yet: con-ron checks \
+                 without the partial evaluation of loops (--no-loop-partial-evaluation)"
                 .to_string(),
             Bad::ProgressValue(v) => match driver::progress_pace(&path_of(v)) {
                 Err(m) => m,
@@ -514,17 +568,22 @@ impl CheckerIo for StdIo {
         let _ = (self.hooks.usage)(&msg);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:71-76 diagLine
+    /// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+    fn run_config(&self, cfg: &Config) {
+        let _ = self.cfg.set((config_tag(cfg), cfg.allow_axioms));
+    }
+
+    /// con-leche: ConLeche/Driver/CheckMain.lean:70-75 diagLine
     /// A line in the binary's words.
     fn note(&self, n: &Note) {
         match n {
             Note::Synopsis => (self.hooks.synopsis)(),
-            Note::ReservedPins(e, v) => eprintln!(
+            Note::ReservedPins(e) => eprintln!(
                 "con-ron: the reserved-name pins do not intern ({}) ({})",
                 driver::message(e),
-                mode_tag(*v)
+                self.tag()
             ),
-            Note::Prelude(e, line, v) => {
+            Note::Prelude(e, line) => {
                 let m = driver::message(e);
                 let what = match e {
                     CheckError::Internal(_) | CheckError::Invalid(_) => {
@@ -536,16 +595,16 @@ impl CheckerIo for StdIo {
                     "con-ron: the built-in prelude {}; regenerate it with \
                      `lake exe natop-pins-export` ({})",
                     what,
-                    mode_tag(*v)
+                    self.tag()
                 );
             }
             // the read's message names the file (`read_range`'s)
             Note::ReadFailed(_, m) => eprintln!("con-ron: {}", path_of(m)),
-            Note::Parse(e, line, p, v) => {
+            Note::Parse(e, line, p) => {
                 let m = driver::message(e);
                 match e {
                     CheckError::NotImplemented(_) | CheckError::Native(_) => {
-                        eprintln!("con-ron: declined: {} ({})", m, mode_tag(*v))
+                        eprintln!("con-ron: declined: {} ({})", m, self.tag())
                     }
                     // con-leche's task #639: a parse-time reject names its
                     // file and line, as a malformed line does
@@ -554,36 +613,36 @@ impl CheckerIo for StdIo {
                         render::display_path(&path_of(p)),
                         line,
                         m,
-                        mode_tag(*v)
+                        self.tag()
                     ),
                     CheckError::Internal(_) => {
                         eprintln!("con-ron: {}:{}: {}", render::display_path(&path_of(p)), line, m)
                     }
                 }
             }
-            Note::Frontend(e, v) => {
+            Note::Frontend(e) => {
                 let m = driver::message(e);
                 match e {
                     CheckError::NotImplemented(_) | CheckError::Native(_) => {
-                        eprintln!("con-ron: declined: {} ({})", m, mode_tag(*v))
+                        eprintln!("con-ron: declined: {} ({})", m, self.tag())
                     }
-                    CheckError::Invalid(_) => eprintln!("con-ron: invalid: {} ({})", m, mode_tag(*v)),
-                    CheckError::Internal(_) => eprintln!("con-ron: {} ({})", m, mode_tag(*v)),
+                    CheckError::Invalid(_) => eprintln!("con-ron: invalid: {} ({})", m, self.tag()),
+                    CheckError::Internal(_) => eprintln!("con-ron: {} ({})", m, self.tag()),
                 }
             }
-            Note::Accepted(records, v) => {
-                let _ = driver::verdict_accept(*records, mode_tag(*v));
+            Note::Accepted(records, found) => {
+                let _ = driver::verdict_accept(*records, self.axiom_note(*found), &self.tag());
             }
-            Note::OtherValues(e, v) => {
-                eprintln!("con-ron: {} ({})", driver::error_text(e), mode_tag(*v))
+            Note::OtherValues(e) => {
+                eprintln!("con-ron: {} ({})", driver::error_text(e), self.tag())
             }
-            Note::OleanRead(e, line, roots, v) => {
+            Note::OleanRead(e, line, roots) => {
                 let m = driver::message(e);
                 match e {
                     CheckError::NotImplemented(_) | CheckError::Native(_) => {
-                        eprintln!("con-ron: declined: {} ({})", m, mode_tag(*v))
+                        eprintln!("con-ron: declined: {} ({})", m, self.tag())
                     }
-                    CheckError::Invalid(_) => eprintln!("con-ron: invalid: {} ({})", m, mode_tag(*v)),
+                    CheckError::Invalid(_) => eprintln!("con-ron: invalid: {} ({})", m, self.tag()),
                     CheckError::Internal(_) => eprintln!("con-ron: {}:{}: {}", roots_label(roots), line, m),
                 }
             }
@@ -594,29 +653,31 @@ impl CheckerIo for StdIo {
             Note::ModularGraph(n) => eprintln!("con-ron: modular: graph: acyclic, {} modules", n),
             Note::ModularThreads(m) => eprintln!("con-ron: modular: {}", path_of(m)),
             Note::ModularDone => eprintln!("con-ron: modular: done"),
-            Note::ModularAccepted(n, v) => println!("con-ron: accepted {} modules ({})", n, mode_tag(*v)),
-            Note::ModularFailed(k, n, m, v) => eprintln!(
+            Note::ModularAccepted(n, found) => {
+                println!("con-ron: accepted {} modules{} ({})", n, self.axiom_note(*found), self.tag())
+            }
+            Note::ModularFailed(k, n, m) => eprintln!(
                 "con-ron: {} of {} modules not accepted; the first in the graph's order: {} ({})",
                 k,
                 n,
                 render::name_str(m),
-                mode_tag(*v)
+                self.tag()
             ),
-            Note::GraphFailedMode(e, v) => {
-                eprintln!("con-ron: graph: {} ({})", driver::error_text(e), mode_tag(*v))
+            Note::GraphFailedMode(e) => {
+                eprintln!("con-ron: graph: {} ({})", driver::error_text(e), self.tag())
             }
-            Note::CompareWhy(why, v) => eprintln!("con-ron: {} ({})", path_of(why), mode_tag(*v)),
-            Note::NotSolution(s, c, v) => eprintln!(
+            Note::CompareWhy(why) => eprintln!("con-ron: {} ({})", path_of(why), self.tag()),
+            Note::NotSolution(s, c) => eprintln!(
                 "con-ron: {} does not solve {}: the solution's closure holds the challenge ({})",
                 render::name_str(s),
                 render::name_str(c),
-                mode_tag(*v)
+                self.tag()
             ),
             Note::ModNameRejected(why) => eprintln!("con-ron: {}", path_of(why)),
         }
     }
 
-    /// con-leche: ConLeche/Driver/Run.lean:33-36 readStarts
+    /// con-leche: ConLeche/Driver/Run.lean:32-34 readStarts
     fn read_starts(&self, pace: &Pace, path: &Vec<u32>) {
         let label = render::display_path(&path_of(path));
         self.with_hb(|hb| {
@@ -625,7 +686,7 @@ impl CheckerIo for StdIo {
         });
     }
 
-    /// con-leche: ConLeche/Driver/Run.lean:33-36 readStarts
+    /// con-leche: ConLeche/Driver/Run.lean:32-34 readStarts
     fn oleans_read_starts(&self, pace: &Pace, roots: &Vec<Name>) {
         let label = roots_label(roots);
         self.with_hb(|hb| {
@@ -654,7 +715,7 @@ impl CheckerIo for StdIo {
         println!("con-ron: graph: acyclic: {} modules, {} import edges", c.len(), edges);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -665,12 +726,12 @@ impl CheckerIo for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
     fn index_starts(&self) {
         self.with_hb(|hb| hb.index_starts());
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64) {
         self.with_hb(|hb| {
             hb.file_records = file;
@@ -679,22 +740,22 @@ impl CheckerIo for StdIo {
         });
     }
 
-    /// con-leche: ConLeche/Driver/Run.lean:49-55 checkStarts
+    /// con-leche: ConLeche/Driver/Run.lean:48-52 checkStarts
     fn check_starts(&self, m: usize, workers: usize) {
         self.with_hb(|hb| hb.check_starts(m, workers));
     }
 
-    /// con-leche: ConLeche/Driver/Run.lean:57-83 checkDone
+    /// con-leche: ConLeche/Driver/Run.lean:54-72 checkDone
     fn check_done(&self, m: usize, failure: &Option<u64>) {
         self.with_hb(|hb| hb.check_done(m, *failure));
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
-    fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool) {
-        let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, "");
+    /// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
+    fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64) {
+        let _ = driver::verdict_failure(pers, ar, ds, e, i, &self.tag(), self.t0, "");
     }
 
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
     fn solution_failure(
         &self,
         pers: &PersTier,
@@ -702,14 +763,13 @@ impl CheckerIo for StdIo {
         ds: &Vec<IDeclaration>,
         e: &CheckError,
         i: u64,
-        verified: bool,
         solution: &Vec<u32>,
     ) {
         let who = format!("the solution {}: ", path_of(solution));
-        let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, &who);
+        let _ = driver::verdict_failure(pers, ar, ds, e, i, &self.tag(), self.t0, &who);
     }
 
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
     fn compare_accepted(
         &self,
         pers: &PersTier,
@@ -719,16 +779,17 @@ impl CheckerIo for StdIo {
         records: usize,
         solution: &Vec<u32>,
         records_s: usize,
-        verified: bool,
+        found: bool,
     ) {
         println!(
             "con-ron: accepted {} declarations, {} axioms justified by the solution {} ({} \
-             declarations accepted) ({})",
+             declarations accepted){} ({})",
             records,
             holes.len(),
             path_of(solution),
             records_s,
-            mode_tag(verified)
+            self.axiom_note(found),
+            &self.tag()
         );
         for k in holes {
             println!("con-ron: {} justified by the solution", driver::decl_label(pers, ar, &ds[*k]));

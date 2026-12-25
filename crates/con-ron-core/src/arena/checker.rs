@@ -36,6 +36,7 @@
 //! would compare unequal to the stream's own persistent copy of it, which is
 //! the one way hash-consing can go wrong across the tier boundary.
 
+use crate::arena::config::Config;
 use crate::arena::basis::basis_kind_decls;
 use crate::arena::core::{nat_div_mod_names, nat_op_names};
 use crate::arena::env::{nidx_vec_dup, IDeclaration};
@@ -50,7 +51,7 @@ use crate::kernel::core_types::{code_points, CheckError};
 use crate::kernel::env::{BasisKind, CheckMode};
 use crate::kernel::nat_op_pins::NatOpPinSet;
 use crate::ron::hashmap::Dup;
-use crate::ron::nat::{self, Nat};
+use crate::ron::nat;
 
 /// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
 /// `"check phase: no job"`, as code points — the cited message with the
@@ -116,18 +117,19 @@ pub fn pins_dup(p: &Pins) -> Pins {
         zero_level: p.zero_level.dup2(),
         sort_one: p.sort_one.dup2(),
         max_nat_size: nat::clone(&p.max_nat_size),
+        allow_axioms: p.allow_axioms,
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:65-73 AState.worker` — the twin's
+/// con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:66-74 AState.worker` — the twin's
 /// worker reads the persistent tier where it is.
 /// **A worker's start state** (the cited `init`): the empty store, FROZEN
 /// (`EStore::empty_frozen`, task #98-FREEZE), so that every persistent read goes
 /// to the `PersTier` the boundary froze and every append is a scratch append;
 /// fresh memos and caches; and a copy of the pins, the run's maximum `Nat` size
-/// among them (con-leche's `checkPool mode maxNatSize`, which hands it to every
-/// job's fresh state through `runAt` and `recordJob`).  The store stays frozen for
+/// among them (con-leche's `checkPool cfg`, which hands the configuration to every
+/// job through `runAt` and `recordJob`).  The store stays frozen for
 /// the worker's life: `record_job` only empties its scratch tier.  A run with a solution builds the same state: the solution is handed to every
 /// job (`run_job`), not kept in the worker.
 pub fn worker_state(pins: &Pins) -> AState {
@@ -136,8 +138,8 @@ pub fn worker_state(pins: &Pins) -> AState {
     st
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:127-134 runAt
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:75-87 runJob` — **job `k`, run**: the
+/// con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:76-88 runJob` — **job `k`, run**: the
 /// record's job at its position (`stream_index::record_job`), a failure tagged
 /// with that position.  A position past the records is an internal error, never
 /// a verdict.  `sol` is the cited `J.side`, the solution's index: `None` on a
@@ -167,7 +169,7 @@ pub fn run_job(
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
 /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — **the
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — **the
 /// one-time tree walk of DESIGN.md §8.6 P2d**: every datum the checker compares
 /// a stream record against, interned into the tier that is live at the call —
 /// which, at the driver's call, is the persistent one.
@@ -176,20 +178,22 @@ pub fn run_job(
 /// job compares the record with), the standard and compiler-trust axiom pins, the reserved names
 /// the guards compare by handle, and the `Nat`-operation pin variants, whose
 /// interned form is the checker's pin-list parameter (con-leche's task #304).
-/// First, the run's maximum `Nat` size goes into the pin record
-/// (`Pins::max_nat_size`): con-leche threads it beside the pin list
-/// (`checkDecls mode pins maxNatSize`) into every declaration's fresh state
-/// (`{ maxNatSize := maxNatSize }`, `Cached.declStep`, `Cached.recordJob`); here
-/// every worker copies it with the pins (`worker_state`) and no job writes it.
-/// It is stored normalised (`nat::norm`), whatever limbs the caller hands in,
-/// so every comparison against it reads it as the number it denotes.
+/// First, what a check reads of the configuration goes into the pin record: the
+/// maximum `Nat` size (`Pins::max_nat_size`) and whether axioms are installed
+/// (`Pins::allow_axioms`).  con-leche hands the one to every declaration's fresh
+/// state (`CState.init`) and the other to the functions that read it
+/// (`Config.installs`); here every worker copies both with the pins
+/// (`worker_state`) and no job writes them.  The size is stored normalised
+/// (`nat::norm`), whatever limbs the caller hands in, so every comparison
+/// against it reads it as the number it denotes.
 pub fn intern_all_pins(
     pers: &PersTier,
     st: &mut AState,
     pins: &Vec<NatOpPinSet>,
-    max_nat_size: &Nat,
+    cfg: &Config,
 ) -> Result<Vec<INatOpPinSet>, CheckError> {
-    st.pins.max_nat_size = nat::norm(nat::clone(max_nat_size).limbs);
+    st.pins.max_nat_size = nat::norm(nat::clone(&cfg.max_nat_size).limbs);
+    st.pins.allow_axioms = cfg.allow_axioms;
     match intern_all_basis(pers, st, 0) {
         Err(e) => Err(e),
         Ok(()) => match intern_all_axiom_pins(pers, st) {
@@ -202,8 +206,17 @@ pub fn intern_all_pins(
     }
 }
 
+/// con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:171-176 challengeInstalls` — **a
+/// challenge installs no axiom of its input**, whatever the configuration: an
+/// axiom there is a hole the solution fills, and so is a `sorry`.  Called
+/// between the solution's check and the challenge's.
+pub fn challenge_installs(st: &mut AState) {
+    st.pins.allow_axioms = false;
+}
+
 /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the five
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — the five
 /// basis blocks in both forms, as a cursor over
 /// `con_ron_core::kernel::basis_raw::block_pin_kinds` plus `quotK` (the twin
 /// spells the twelve calls out).
@@ -220,7 +233,7 @@ pub fn intern_all_basis(pers: &PersTier, st: &mut AState, i: usize) -> Result<()
 }
 
 /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the five
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — the five
 /// kinds the startup walk interns, in the twin's order.
 pub fn all_basis_kinds() -> Vec<BasisKind> {
     let mut ks: Vec<BasisKind> = Vec::with_capacity(5);
@@ -233,7 +246,7 @@ pub fn all_basis_kinds() -> Vec<BasisKind> {
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — the
 /// standard and compiler-trust axiom pins, in the twin's order.
 pub fn intern_all_axiom_pins(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
     match crate::arena::std_axioms::iff_a(pers, st) {
@@ -252,7 +265,7 @@ pub fn intern_all_axiom_pins(pers: &PersTier, st: &mut AState) -> Result<(), Che
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — the
 /// rest of the axiom pins and the two reduce pins.
 pub fn intern_all_axiom_pins_rest(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
     match crate::arena::std_axioms::nonempty_intro_a(pers, st) {
@@ -271,7 +284,7 @@ pub fn intern_all_axiom_pins_rest(pers: &PersTier, st: &mut AState) -> Result<()
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — the
 /// compiler-trust shapes and the two reduce pins.
 pub fn intern_all_trust_pins(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
     match crate::arena::trust_axioms::true_cv_a(pers, st) {
@@ -290,7 +303,7 @@ pub fn intern_all_trust_pins(pers: &PersTier, st: &mut AState) -> Result<(), Che
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — the
 /// four `reduce*`/`ofReduce*` shapes and the two pinned defining expressions.
 pub fn intern_all_reduce_pins(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
     match crate::arena::trust_axioms::reduce_nat_cv_a(pers, st) {
@@ -316,7 +329,7 @@ pub fn intern_all_reduce_pins(pers: &PersTier, st: &mut AState) -> Result<(), Ch
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
-/// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
+/// Lean twin: `proof/ConRon/Arena/Checker.lean:131-169 internAllPins` — the
 /// reserved names the guards compare by handle.
 pub fn intern_all_names(st: &mut AState) -> Result<(), CheckError> {
     match crate::arena::core::reserved_basis_names(st) {
@@ -344,7 +357,7 @@ pub fn intern_all_names(st: &mut AState) -> Result<(), CheckError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::arena::pins::max_nat_size_default;
+    use crate::arena::config::config_default;
 
     /// con-leche: none — a test fixture
     /// The state the driver builds: an empty store with the reserved-name
@@ -510,7 +523,7 @@ mod tests {
     fn the_startup_walk_interns_into_the_persistent_tier() {
         let pers: &PersTier = &PersTier::empty();
         let mut st = pinned_state();
-        let _ = ok(intern_all_pins(pers, &mut st, &no_pins(), &max_nat_size_default()));
+        let _ = ok(intern_all_pins(pers, &mut st, &no_pins(), &config_default()));
         let n0 = st.store.pers_count(pers);
         assert!(n0 > 0);
         // a worker over the frozen tier, and the same names again: nothing new
@@ -551,7 +564,7 @@ mod tests {
                 };
                 assert!(pins.len() > 0);
                 let mut st = pinned_state();
-                let ip = ok(intern_all_pins(pers, &mut st, &pins, &max_nat_size_default()));
+                let ip = ok(intern_all_pins(pers, &mut st, &pins, &config_default()));
                 assert_eq!(ip.len(), pins.len());
                 // every interned pin is a PERSISTENT handle — the startup walk
                 // runs before the first `enter_scratch`, which is what makes a

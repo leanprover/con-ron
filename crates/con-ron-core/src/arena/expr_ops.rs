@@ -214,7 +214,7 @@ const M_FUEL_FOLD_PREFIX: [u32; 26] = [
 // `++` for free (DESIGN.md §3.3's deviation 5, §3.4's no-closure rule)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/CoreC.lean:194-197 pushRange
+/// con-leche: ConLeche/Cached/CoreC.lean:169-172 pushRange
 /// The entries `xs[i:k]` pushed onto `out`, the range read in place
 /// (`List.take`/`List.append` over a `Vec<EIdx>` at `i = 0`).  A handle is a `u32`, so
 /// the copy is a word each.
@@ -288,7 +288,7 @@ pub fn cons_eidx(a: &EIdx, xs: &Vec<EIdx>) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `xs ++ [y]` on a `Vec<EIdx>`, at a BORROWED `xs`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2383-2432 structEtaCertWith` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2385-2434 structEtaCertWith` — the
 /// cited `targs ++ [b]` (task #97-P6-13; moved here from `arena::core` by
 /// task #97-P6-15, which needs it beside `cons_eidx`).
 ///
@@ -2924,7 +2924,7 @@ pub fn instantiate_lift_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:420-424 instantiateLiftC
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2079-2086 instantiateLiftFast` — the
 /// top-level entry: the memo cleared around the walk.
 pub fn instantiate_lift_fast(

@@ -88,4 +88,6 @@ public import ConRon.Bridge.Compare.Model
 public import ConRon.Bridge.Compare.Needs
 public import ConRon.Bridge.Compare.Stages
 public import ConRon.Bridge.Compare.StagesOleans
+public import ConRon.Bridge.Compare.AxiomRule
+public import ConRon.Bridge.Ruled
 public import ConRon.Bridge.RecordsStored

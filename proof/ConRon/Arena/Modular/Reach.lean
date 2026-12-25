@@ -51,7 +51,7 @@ def recordReads (d : IDeclaration) : AM (List NIdx) := do
   let x ← recordReadsTables x ts
   pure x.acc
 
-/-- con-leche: ConLeche/Modular.lean:98-99 declNames
+/-- con-leche: ConLeche/Modular.lean:97-99 declNames
 **The names a record installs**: its constants' names. -/
 def declNames (d : IDeclaration) : AM (List NIdx) := do
   pure ((← declConstants d).map (·.name))
@@ -845,20 +845,20 @@ def pushNames (seen : Std.HashSet NIdx) (stack : List NIdx) : List NIdx → Std.
     if seen.contains y then pushNames seen stack ys
     else pushNames (seen.insert y) (y :: stack) ys
 
-/-- con-leche: ConLeche/Driver/Reach.lean:755-759 ReachLog.add
+/-- con-leche: ConLeche/Driver/Reach.lean:755-760 ReachLog.add
 **A record added**: its names `ns` stored, what it reads (`rd`) pushed. -/
 def ReachLog.add (L : ReachLog) (d : IDeclaration) (h : NIdx) (ns rd : List NIdx) : ReachLog :=
   let (seen, stack) := pushNames L.seen L.stack rd
   { seen, stored := ns.foldl (fun s n => s.insert n) L.stored,
     ctx := L.ctx.push d, homes := L.homes.push h, reads := L.reads.push rd, stack }
 
-/-- con-leche: ConLeche/Driver/Reach.lean:761-764 ReachLog.init
+/-- con-leche: ConLeche/Driver/Reach.lean:762-765 ReachLog.init
 **The worklist's start**. -/
 def ReachLog.init (rs : List NIdx) : ReachLog :=
   let p := pushNames {} [] rs
   { seen := p.1, stored := {}, ctx := #[], homes := #[], reads := #[], stack := p.2 }
 
-/-- con-leche: ConLeche/Driver/Reach.lean:766-777 missingError
+/-- con-leche: ConLeche/Driver/Reach.lean:767-778 missingError
 Why the record read for `x` does not store it (`ns`: its names). -/
 def missingError (d : IDeclaration) (ns : List NIdx) (x h : NIdx) : AM CheckError := do
   let xs ← readName x
@@ -874,13 +874,13 @@ def missingError (d : IDeclaration) (ns : List NIdx) (x h : NIdx) : AM CheckErro
     else pure (.invalid s!"the record read for {xs} from {hs} does not declare it")
   | _ => pure (.invalid s!"the record read for {xs} from {hs} does not declare it")
 
-/-- con-leche: ConLeche/Driver/Reach.lean:779-783 clashCopiesOf
+/-- con-leche: ConLeche/Driver/Reach.lean:780-784 clashCopiesOf
 **The copies of every name two loaded modules hold**, by name. -/
 def clashCopiesOf (pk : OleanPins) (wr : WorkerReads) : Std.HashMap NIdx (Array (NIdx × StmtRec)) :=
   wr.clashes.foldl (fun m cl =>
     m.insert cl.name (cl.copies.map fun (cp, cv, _) => (wr.loads.nameAt pk cp.mod, cv))) {}
 
-/-- con-leche: ConLeche/Driver/Reach.lean:785-788 inRecord
+/-- con-leche: ConLeche/Driver/Reach.lean:786-789 inRecord
 A failed read of the record of `x`, read from `h`, names the record. -/
 def inRecord (x h : NIdx) : CheckError → AM CheckError
   | .invalid m => do pure (.invalid s!"the record of {← readName x}, read from {← readName h}: {m}")
@@ -892,11 +892,11 @@ def catchE {α : Type} (x : AM α) : AM (Except CheckError α) := fun s =>
   | .ok (a, s') => .ok (.ok a, s')
   | .error e => .ok (.error e, s)
 
-/-- con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
+/-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
 Whether a record stores a name already stored. -/
 def anyStored (stored : Std.HashSet NIdx) (ns : List NIdx) : Bool := ns.any stored.contains
 
-/-- con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
+/-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
 The worklist's step at an empty stack: the partners' reads checked and pushed. -/
 def reachPartners (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) (L : ReachLog)
     (c : ReachCache) : AM (ReachLog × ReachCache) := do
@@ -905,7 +905,7 @@ def reachPartners (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) 
   let (seen, stack) := pushNames L.seen [] (ps.map (·.2))
   pure ({ L with seen, stack }, c)
 
-/-- con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
+/-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
 The worklist's step at a name `x` popped (`L.stack` already without it). -/
 def reachRead (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) (L : ReachLog)
     (c : ReachCache) (x : NIdx) : AM (ReachLog × ReachCache) := do
@@ -923,7 +923,7 @@ def reachRead (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) (L :
   let L := L.add d h ns rd
   pure (L, { c with partners := ← clashPartners env c.partners ns })
 
-/-- con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
+/-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
 **The reach's worklist**; each step spends one fuel. -/
 def reachGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) :
     Nat → ReachLog → ReachCache → AM (ReachLog × ReachCache)
@@ -945,7 +945,7 @@ def reachGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) :
 
 /-! ## The validation and the flags -/
 
-/-- con-leche: ConLeche/Driver/Reach.lean:831-838 validateCtx
+/-- con-leche: ConLeche/Driver/Reach.lean:832-840 validateCtx
 The malformed record named, with its home. -/
 def validateBad (d : IDeclaration) (h : Option NIdx) : AM CheckError := do
   match h with
@@ -955,7 +955,7 @@ def validateBad (d : IDeclaration) (h : Option NIdx) : AM CheckError := do
       loose bound variable, an undeclared universe parameter, a nested rule's datum, a table's \
       bodies or a literal's shape)")
 
-/-- con-leche: ConLeche/Driver/Reach.lean:831-838 validateCtx
+/-- con-leche: ConLeche/Driver/Reach.lean:832-840 validateCtx
 **Every context record validated**, the first failure named. -/
 def validateCtx (ds : List IDeclaration) (hs : Array NIdx) (i : Nat) : AM Unit :=
   match ds with
@@ -964,7 +964,7 @@ def validateCtx (ds : List IDeclaration) (hs : Array NIdx) (i : Nat) : AM Unit :
     if ← recordOk d then validateCtx ds hs (i + 1)
     else fail (← validateBad d hs[i]?)
 
-/-- con-leche: ConLeche/Driver/Reach.lean:840-844 typeIsPropC
+/-- con-leche: ConLeche/Driver/Reach.lean:842-846 typeIsPropC
 **Is a statement's type a proposition**, by the kernel's inference at `fe`. -/
 def typeIsPropC (fe : IFEnv) (cv : StmtRec) : AM Bool := do
   let jsty ← inferTypeCore .verified fe checkFuel 0 cv.type
@@ -972,7 +972,7 @@ def typeIsPropC (fe : IFEnv) (cv : StmtRec) : AM Bool := do
   let z ← zeroLevel
   lvlEq? u z
 
-/-- con-leche: ConLeche/Driver/Reach.lean:846-849 ctxPart
+/-- con-leche: ConLeche/Driver/Reach.lean:848-851 ctxPart
 **Each context name's first record**, by its position. -/
 def firstOwner (ds : List IDeclaration) : AM (Std.HashMap NIdx Nat) := do
   let (m, _) ← ds.foldlM (fun (acc : Std.HashMap NIdx Nat × Nat) d => do
@@ -981,11 +981,11 @@ def firstOwner (ds : List IDeclaration) : AM (Std.HashMap NIdx Nat) := do
     ({}, 0)
   pure m
 
-/-- con-leche: ConLeche/Driver/Reach.lean:846-849 ctxPart
+/-- con-leche: ConLeche/Driver/Reach.lean:848-851 ctxPart
 The position whose view is the part of the context below `y`. -/
 def partPos (m : Std.HashMap NIdx Nat) (n : Nat) (y : NIdx) : Nat := m[y]?.getD n
 
-/-- con-leche: ConLeche/Driver/Reach.lean:851-866 inferFlags
+/-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
 One recorded statement inferred. -/
 def inferOne (fe : IFEnv) (what : String) (y : NIdx) (cv : StmtRec) : AM Unit := do
   let ok ← if ← exprOk cv.levelParams 0 cv.type then constsResolveFFast fe cv.type else pure false
@@ -995,7 +995,7 @@ def inferOne (fe : IFEnv) (what : String) (y : NIdx) (cv : StmtRec) : AM Unit :=
   else fail (.invalid s!"{what}: the copies of {← readName y} of two modules are not one constant \
     (its type is not a proposition)")
 
-/-- con-leche: ConLeche/Driver/Reach.lean:851-866 inferFlags
+/-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
 The recorded statements inferred, each in its own bracket. -/
 def inferAll (I : IStreamIndex) (owner : Std.HashMap NIdx Nat) (n : Nat) :
     List (String × NIdx × StmtRec) → AM Unit
@@ -1006,7 +1006,7 @@ def inferAll (I : IStreamIndex) (owner : Std.HashMap NIdx Nat) (n : Nat) :
     dropScratch
     inferAll I owner n rest
 
-/-- con-leche: ConLeche/Driver/Reach.lean:851-866 inferFlags
+/-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
 **The inferred flags**, at the frozen index `I` of `ctx ++ own`. -/
 def inferFlags (I : IStreamIndex) (ctx : Array IDeclaration) (pending : Array (String × NIdx × StmtRec)) :
     AM Unit := do
@@ -1018,7 +1018,7 @@ def inferFlags (I : IStreamIndex) (ctx : Array IDeclaration) (pending : Array (S
 
 /-! ## The read order -/
 
-/-- con-leche: ConLeche/Driver/Reach.lean:870-873 ownerMap
+/-- con-leche: ConLeche/Driver/Reach.lean:874-877 ownerMap
 **Each context name's record**, by its position (the last record kept). -/
 def ownerMap (ds : List IDeclaration) : AM (Std.HashMap NIdx Nat) := do
   let (m, _) ← ds.foldlM (fun (acc : Std.HashMap NIdx Nat × Nat) d => do
@@ -1026,13 +1026,13 @@ def ownerMap (ds : List IDeclaration) : AM (Std.HashMap NIdx Nat) := do
     pure (ns.foldl (fun m n => m.insert n acc.2) acc.1, acc.2 + 1)) ({}, 0)
   pure m
 
-/-- con-leche: ConLeche/Driver/Reach.lean:875-878 SortSt
+/-- con-leche: ConLeche/Driver/Reach.lean:879-882 SortSt
 **The read order's state**. -/
 structure SortSt where
   order : Array Nat := #[]
   placed : Std.HashSet Nat := {}
 
-/-- con-leche: ConLeche/Driver/Reach.lean:880-902 sortVisit
+/-- con-leche: ConLeche/Driver/Reach.lean:884-906 sortVisit
 The records at positions `i` and `j` read each other through `y`. -/
 def sortCycle (ds : Array IDeclaration) (i j : Nat) (y : NIdx) : AM CheckError := do
   let a ← match ds[i]? with | some d => declLabel d | none => pure ""
@@ -1040,7 +1040,7 @@ def sortCycle (ds : Array IDeclaration) (i j : Nat) (y : NIdx) : AM CheckError :
   pure (.invalid s!"the context records {a} and {b} read each other (through {← readName y})")
 
 mutual
-/-- con-leche: ConLeche/Driver/Reach.lean:880-902 sortVisit
+/-- con-leche: ConLeche/Driver/Reach.lean:884-906 sortVisit
 **The record at position `i` placed after its reads** `ys` (a post-order walk). -/
 def sortVisit (ds : Array IDeclaration) (rds : Array (List NIdx)) (owner : Std.HashMap NIdx Nat) :
     Nat → Nat → Std.HashSet Nat → List NIdx → SortSt → AM SortSt
@@ -1049,7 +1049,7 @@ def sortVisit (ds : Array IDeclaration) (rds : Array (List NIdx)) (owner : Std.H
     let st ← sortVisitList ds rds owner fuel i path ys st
     pure { order := st.order.push i, placed := st.placed.insert i }
 
-/-- con-leche: ConLeche/Driver/Reach.lean:880-902 sortVisit
+/-- con-leche: ConLeche/Driver/Reach.lean:884-906 sortVisit
 The reads of record `i`, in order, at depth fuel `fuel + 1`. -/
 def sortVisitList (ds : Array IDeclaration) (rds : Array (List NIdx)) (owner : Std.HashMap NIdx Nat)
     (fuel i : Nat) (path : Std.HashSet Nat) : List NIdx → SortSt → AM SortSt
@@ -1065,7 +1065,7 @@ def sortVisitList (ds : Array IDeclaration) (rds : Array (List NIdx)) (owner : S
         sortVisitList ds rds owner fuel i path ys st
 end
 
-/-- con-leche: ConLeche/Driver/Reach.lean:904-913 sortFrom
+/-- con-leche: ConLeche/Driver/Reach.lean:908-917 sortFrom
 Every record placed, in position order, each after its reads. -/
 def sortFrom (ds : Array IDeclaration) (rds : Array (List NIdx)) (owner : Std.HashMap NIdx Nat)
     (fuel : Nat) : List Nat → SortSt → AM SortSt
@@ -1075,7 +1075,7 @@ def sortFrom (ds : Array IDeclaration) (rds : Array (List NIdx)) (owner : Std.Ha
     let st ← sortVisit ds rds owner fuel i (({} : Std.HashSet Nat).insert i) (rds.getD i []) st
     sortFrom ds rds owner fuel is st
 
-/-- con-leche: ConLeche/Driver/Reach.lean:915-919 readOrder
+/-- con-leche: ConLeche/Driver/Reach.lean:919-924 readOrder
 **The context's records in read order**. -/
 def readOrder (ds : Array IDeclaration) (rds : Array (List NIdx)) : AM (Array Nat) := do
   let owner ← ownerMap ds.toList
@@ -1083,7 +1083,7 @@ def readOrder (ds : Array IDeclaration) (rds : Array (List NIdx)) : AM (Array Na
 
 /-! ## The reach -/
 
-/-- con-leche: ConLeche/Driver/Reach.lean:923-930 Reach
+/-- con-leche: ConLeche/Driver/Reach.lean:928-935 Reach
 **What the reach gives**: the context's records with their homes, the completed names with
 the homes that located them, its counts, and the statements `inferFlags` infers. -/
 structure Reach where
@@ -1094,12 +1094,12 @@ structure Reach where
   inferred : Nat
   pending : Array (String × NIdx × StmtRec)
 
-/-- con-leche: ConLeche/Driver/Reach.lean:938-969 reachWith
+/-- con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
 The roots and the clashing names, the own names left out. -/
 def reachRoots (own : Std.HashSet NIdx) (roots extra : Array NIdx) : List NIdx :=
   (roots ++ extra).toList.filter (!own.contains ·)
 
-/-- con-leche: ConLeche/Driver/Reach.lean:938-969 reachWith
+/-- con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
 The records at the read order's positions, with their homes. -/
 def inReadOrder (L : ReachLog) (o : Array Nat) : Array IDeclaration × Array NIdx :=
   o.foldl (fun (acc : Array IDeclaration × Array NIdx) j =>
@@ -1107,7 +1107,7 @@ def inReadOrder (L : ReachLog) (o : Array Nat) : Array IDeclaration × Array NId
     | some d, some h => (acc.1.push d, acc.2.push h)
     | _, _ => acc) (#[], #[])
 
-/-- con-leche: ConLeche/Driver/Reach.lean:938-969 reachWith
+/-- con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
 **The reach of module `m`** from the names its own records read: upstream's `reachWith` up to
 its flags step, which is `inferFlags`, run after the worker's freeze. -/
 def reach (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (wr : WorkerReads)

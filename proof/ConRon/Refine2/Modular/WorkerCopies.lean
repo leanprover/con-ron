@@ -20,6 +20,7 @@ twins (`Arena/Modular/Worker.lean`).
 * `copy_msg` only builds a reject: no theorem.
 -/
 import ConRon.Refine2.Frontend.Compare
+import ConRon.Refine2.Frontend.Undeclared
 import ConRon.Refine2.Inductives.IotaRead
 import ConRon.Refine2.Inductives.Positivity
 import ConRon.Refine2.Checker.Basis
@@ -567,6 +568,11 @@ theorem LA.accept {a : α} {b : β} {st : arena.monad.AState} {lst : AState} (hR
   obtain ⟨rfl, rfl⟩ := h
   exact ⟨b, lst, rfl, hR, hrel, hinv⟩
 
+/-- The run's flag, read on the twin's side alone. -/
+theorem LA.allow {m : Result (core.result.Result α kernel.core_types.CheckError × arena.monad.AState)}
+    {lst : AState} {k : Bool → AM β} (h : LA pers R m lst (k lst.pins.allowAxioms)) :
+    LA pers R m lst (allowAxiomsM >>= k) := h
+
 /-- A Rust-only step. -/
 theorem LA.rust {f : Result γ}
     {k : γ → Result (core.result.Result α kernel.core_types.CheckError × arena.monad.AState)}
@@ -758,40 +764,49 @@ theorem copy_check_la {pers st lst} (hrel : AStateRel₀ pers st lst) (hinv : AS
   refine LA.rust fun b hb => ?_
   have eb := nidx_eq2_val hb
   cases b
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    refine LA.rust fun b1 hb1 => ?_
+  · refine LA.rust fun b1 hb1 => ?_
     have eb1 := nidx_eq2_val hb1
+    refine LA.allow ?_
+    rw [hrel2.pins.allowAxioms]
+    -- the two ways past the placeholder's test have one continuation
     cases b1
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      simp only [← eb, ← eb1, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
+    on_goal 2 =>
+      refine LA.rust fun b2 hb2 => ?_
+      rw [arena.pins.allow_axioms] at hb2
+      rw [← Result.ok_injective hb2]
+      cases ha : st.pins.allow_axioms
+      · simp only [← eb, ← eb1, Bool.false_or, Bool.not_false, Bool.and_true, ↓reduceIte,
+          Bool.false_eq_true]
+        la_err
+    all_goals
+      simp only [← eb, ← eb1, Bool.or_false, Bool.not_true, Bool.and_false, Bool.false_and,
+        Bool.false_eq_true, ↓reduceIte]
       refine LA.bind (LS.la (basis_names_ok_ls hrel2 hinv2)) (fun _ _ _ _ h => by simp at h) ?_
       rintro _ b2 st3 lst3 rfl hrel3 hinv3
       cases b2
       · la_err
-      · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-        refine LA.rust fun o2 ho2 => ?_
-        obtain ⟨eo2, fit⟩ := ho.get_eq ho2
-        cases o2 with
-        | none => la_err
-        | some k =>
-          simp only [absOpt, Option.map_some] at eo2
-          simp only [← eo2]
-          refine LA.rust fun k1 hk1 => ?_
-          have hk1v : k1.val = k.val := ConRon.Refine2.Modular.cast_usize_val (fit k rfl) hk1
-          by_cases hlt : k1 < alloc.vec.Vec.len r.ctx
-          · simp only [hlt, ↓reduceIte]
-            refine LA.rust fun hh _ => ?_
-            refine LA.rust fun i2 hi2 => ?_
-            have ei2 := vec_index_some hi2
-            have : r'.ctx[k.val]? = some (absIDeclaration i2) := by
-              rw [hr, absIDeclArr, ← hk1v]
-              simp [List.getElem?_map, ei2]
-            simp only [this]
-            exact copy_against_la hrel3 hinv3 hfe m src n i2 hh d _ _
-          · simp only [hlt, ↓reduceIte]
-            la_err
-    · simp only [↓reduceIte]
-      la_err
+      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      refine LA.rust fun o2 ho2 => ?_
+      obtain ⟨eo2, fit⟩ := ho.get_eq ho2
+      cases o2 with
+      | none => la_err
+      | some k =>
+        simp only [absOpt, Option.map_some] at eo2
+        simp only [← eo2]
+        refine LA.rust fun k1 hk1 => ?_
+        have hk1v : k1.val = k.val := ConRon.Refine2.Modular.cast_usize_val (fit k rfl) hk1
+        by_cases hlt : k1 < alloc.vec.Vec.len r.ctx
+        · simp only [hlt, ↓reduceIte]
+          refine LA.rust fun hh _ => ?_
+          refine LA.rust fun i2 hi2 => ?_
+          have ei2 := vec_index_some hi2
+          have : r'.ctx[k.val]? = some (absIDeclaration i2) := by
+            rw [hr, absIDeclArr, ← hk1v]
+            simp [List.getElem?_map, ei2]
+          simp only [this]
+          exact copy_against_la hrel3 hinv3 hfe m src n i2 hh d _ _
+        · simp only [hlt, ↓reduceIte]
+          la_err
   · simp only [↓reduceIte]
     la_err
 
@@ -847,6 +862,104 @@ theorem own_holes_ok_loop_la {U : Type} {inst : frontend.nat_op_ground.UsedConst
     have := ih i2 () (by simp at hv; omega) st1 lst1 hrel1 hinv1
     rwa [show i2.val = i.val + 1 by simp at hv; omega] at this
 
+/-- `declares_constant` is the cited `any` over the names. -/
+theorem declares_constant_eq {cs : alloc.vec.Vec frontend.olean.lazy.CEntry}
+    {cs' : List Arena.Frontend.Olean.CEntry}
+    (hcs : List.Forall₂ CEntryRel cs.val cs') {n : arena.handle.NIdx} {b : Bool}
+    (h : declares_constant cs n = ok b) : b = cs'.any (·.c.name == absNIdx n) := by
+  have hv : cs'.any (·.c.name == absNIdx n) = cs.val.any (absNIdx ·.c.name == absNIdx n) := by
+    clear h
+    generalize cs.val = l at hcs
+    induction hcs with
+    | nil => rfl
+    | cons h1 _ ih => simp only [List.any_cons, ih, h1.1.name]
+  rw [hv]
+  have key : ∀ (i : Std.Usize) (_ : Unit) (b : Bool), declares_constant_loop cs n i = ok b →
+      b = (cs.val.drop i.val).any (absNIdx ·.c.name == absNIdx n) := by
+    refine cursor_induction (fun i : Std.Usize => i.val) cs.val.length
+      (fun i _ => ∀ b, declares_constant_loop cs n i = ok b →
+        b = (cs.val.drop i.val).any (absNIdx ·.c.name == absNIdx n)) ?_ ?_
+    · intro i _ hn b h
+      rw [declares_constant_loop.eq_def,
+        ite_eq_right (show ¬ i < alloc.vec.Vec.len cs by scalar_tac)] at h
+      cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le hn]; rfl
+    · intro i _ hi ih b h
+      rw [declares_constant_loop.eq_def,
+        ite_eq_left (show i < alloc.vec.Vec.len cs by scalar_tac)] at h
+      obtain ⟨c, hc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨b1, hb1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hce : cs.val[i.val] = c := (List.getElem?_eq_some_iff.mp (vec_index_some hc)).2
+      rw [List.drop_eq_getElem_cons hi, hce, List.any_cons, ← nidx_eq2_abs hb1]
+      cases b1 with
+      | true => cases Result.ok_injective h; rfl
+      | false =>
+        obtain ⟨j, hj, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hjv : j.val = i.val + 1 := ConRon.Refine.Nat.uadd_val hj
+        rw [ih j () hjv b h, hjv, Bool.false_or]
+  simpa using key 0#usize () b h
+
+open Lockstep in
+/-- `any_uses_sorry` ⊑ `anyUsesSorry`, from the cursor on. -/
+theorem any_uses_sorry_loop_ls {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} {u : U}
+    {used : IDeclaration → AM (Array NIdx)} {pers : arena.store.PersTier}
+    (hu : ConRon.Refine2.Frontend.UsedRel inst u used pers) (sa : arena.handle.NIdx)
+    (ds : alloc.vec.Vec arena.env.IDeclaration) (i : Std.Usize) :
+    ∀ {st lst} (_hrel : AStateRel₀ pers st lst) (_hinv : AStateInv pers st),
+      LS pers (fun a b => b = a) (any_uses_sorry_loop inst u pers st sa ds i) lst
+        (Modular.anyUsesSorry used (absNIdx sa) ((ds.val.drop i.val).map absIDeclaration)) := by
+  refine cursor_induction (fun i : Std.Usize => i.val) ds.val.length
+    (fun i (_ : Unit) => ∀ {st lst} (_hrel : AStateRel₀ pers st lst) (_hinv : AStateInv pers st),
+      LS pers (fun a b => b = a) (any_uses_sorry_loop inst u pers st sa ds i) lst
+        (Modular.anyUsesSorry used (absNIdx sa) ((ds.val.drop i.val).map absIDeclaration)))
+    ?_ ?_ i ()
+  · intro i _ hn st lst hrel hinv
+    rw [any_uses_sorry_loop.eq_def, ite_eq_right (show ¬ i < alloc.vec.Vec.len ds by scalar_tac),
+      List.drop_eq_nil_of_le hn, List.map_nil, Modular.anyUsesSorry]
+    exact LS.pure rfl hrel hinv
+  · intro i _ hlt ih st lst hrel hinv
+    have hus := fun {st lst} h1 h2 => ConRon.Refine2.Frontend.uses_sorry_ax_ls hu (st := st)
+      (lst := lst) h1 h2 sa ds.val[i.val]
+    have ih' : ∀ j : Std.Usize, j.val = i.val + 1 → ∀ {st lst} (_hrel : AStateRel₀ pers st lst)
+        (_hinv : AStateInv pers st),
+        LS pers (fun a b => b = a) (any_uses_sorry_loop inst u pers st sa ds j) lst
+          (Modular.anyUsesSorry used (absNIdx sa) ((ds.val.drop j.val).map absIDeclaration)) :=
+      fun j hj => ih j () hj
+    clear ih
+    rw [any_uses_sorry_loop.eq_def, ite_eq_left (show i < alloc.vec.Vec.len ds by scalar_tac),
+      ConRon.Refine2.Frontend.vec_index_ok_eq ds i hlt, bind_ok,
+      List.drop_eq_getElem_cons hlt, List.map_cons, Modular.anyUsesSorry]
+    lockstep
+
+/-- **`undeclared_use`'s accept is `undeclaredUse`'s.** -/
+theorem undeclared_use_la {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} {u : U}
+    {used : IDeclaration → AM (Array NIdx)} {pers : arena.store.PersTier}
+    (hu : ConRon.Refine2.Frontend.UsedRel inst u used pers) {st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) {ix : frontend.olean.index.NameIndex}
+    {ix' : Arena.Frontend.Olean.NameIndex} (hix : NameIndexRel ix ix')
+    {cs : alloc.vec.Vec frontend.olean.lazy.CEntry}
+    {cs' : _root_.Array Arena.Frontend.Olean.CEntry} (hcs : List.Forall₂ CEntryRel cs.val cs'.toList)
+    (ds : alloc.vec.Vec arena.env.IDeclaration) :
+    LA pers (fun a b => b = a) (undeclared_use inst u pers st ix cs ds) lst
+      (Modular.undeclaredUse used ix' cs' (absIDeclArr ds)) := by
+  rw [undeclared_use, Modular.undeclaredUse]
+  refine LA.bindR (ConRon.Refine2.pin_sorry_ax_ls hrel hinv) (fun _ _ _ h => by simp at h) ?_
+  rintro sa _ lst1 rfl hrel1 hinv1
+  refine LA.rust fun b hb => ?_
+  have eb := hix.first.rel.contains_eq hb
+  cases b
+  · refine LA.rust fun b1 hb1 => ?_
+    have eb1 := declares_constant_eq hcs hb1
+    simp only [← eb, ← eb1, Bool.false_or]
+    cases b1
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      have := LS.la (any_uses_sorry_loop_ls hu sa ds 0#usize hrel1 hinv1)
+      simpa [absIDeclArr, any_uses_sorry] using this
+    · simp only [↓reduceIte]
+      exact LA.accept rfl hrel1 hinv1
+  · simp only [← eb, Bool.true_or, ↓reduceIte]
+    exact LA.accept rfl hrel1 hinv1
+
 /-- **`own_holes_ok`'s accept is `ownHolesOk`'s**, from the accept of the own records'
 selection (`recs_loaded`, lane L3-H1's: `hrl`). -/
 theorem own_holes_ok_la {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} {u : U}
@@ -854,13 +967,16 @@ theorem own_holes_ok_la {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} 
     (hu : ConRon.Refine2.Frontend.UsedRel inst u used pers) {st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (pk : frontend.olean.spec.OleanPins) (m : arena.handle.NIdx)
     (x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)) {x' : Array ConRon.Arena.Frontend.Olean.ImportRec}
-    (hx : x'.size = x.val.length) (ix : frontend.olean.index.NameIndex)
-    {ix' : Arena.Frontend.Olean.NameIndex} (ds : alloc.vec.Vec arena.env.IDeclaration)
+    (hx : x'.size = x.val.length) {ix : frontend.olean.index.NameIndex}
+    {ix' : Arena.Frontend.Olean.NameIndex} (hix : NameIndexRel ix ix')
+    {cs : alloc.vec.Vec frontend.olean.lazy.CEntry}
+    {cs' : _root_.Array Arena.Frontend.Olean.CEntry} (hcs : List.Forall₂ CEntryRel cs.val cs'.toList)
+    (ds : alloc.vec.Vec arena.env.IDeclaration)
     (hrl : ∀ st lst, AStateRel₀ pers st lst → AStateInv pers st →
       LA pers (fun a b => b = absIDeclArr a) (recs_loaded pers st ix ds false) lst
         (Modular.recsLoaded ix' (absIDeclArr ds) false)) :
-    LA pers (fun _ _ => True) (own_holes_ok inst pk u pers st m x ix ds) lst
-      (Modular.ownHolesOk (absPins pk) used (absNIdx m) x' ix' (absIDeclArr ds)) := by
+    LA pers (fun _ _ => True) (own_holes_ok inst pk u pers st m x ix cs ds) lst
+      (Modular.ownHolesOk (absPins pk) used (absNIdx m) x' ix' cs' (absIDeclArr ds)) := by
   rw [own_holes_ok, Modular.ownHolesOk]
   by_cases h0 : alloc.vec.Vec.len x = 0#usize
   · have : x'.isEmpty = true := by
@@ -874,7 +990,12 @@ theorem own_holes_ok_la {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} 
       have : x'.size ≠ 0 := by omega
       simp [Array.isEmpty, this]
     simp only [h0, this, Bool.false_eq_true, ↓reduceIte]
-    refine LA.bind (hrl st lst hrel hinv) (fun _ _ _ _ h => by simp at h) ?_
+    refine LA.bind (undeclared_use_la hu hrel hinv hix hcs ds) (fun _ _ _ _ h => by simp at h) ?_
+    rintro _ b st0 lst0 rfl hrel0 hinv0
+    cases b
+    on_goal 2 => (simp only [↓reduceIte]; la_err)
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    refine LA.bind (hrl st0 lst0 hrel0 hinv0) (fun _ _ _ _ h => by simp at h) ?_
     rintro o _ st1 lst1 rfl hrel1 hinv1
     have := own_holes_ok_loop_la hu pk m o 0#usize st1 lst1 hrel1 hinv1
     simpa [absIDeclArr] using this

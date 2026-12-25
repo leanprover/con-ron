@@ -436,7 +436,7 @@ pub fn checked_codes(pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>) -> Ha
     s
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:199-208 readOtherValuesGo
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:200-209 readOtherValuesGo
 /// `read_other_values`'s walk over the references from `k` on, the cache
 /// carried along; each value read is dropped.
 pub fn read_other_values_go<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, values: &Vec<ModRef>, seen: &HashMap2<u64, bool>, c: &mut ValueCache, codes: &Vec<u64>, k: usize) -> Result<(), CheckError> {
@@ -453,7 +453,7 @@ pub fn read_other_values_go<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &P
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:210-215 readOtherValues
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:211-216 readOtherValues
 /// **The values of `codes` that no theorem's record of `checked` holds, read
 /// and dropped**: the values no check of `checked` reads.  An error where one
 /// does not decode.

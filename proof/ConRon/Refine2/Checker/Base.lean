@@ -1051,6 +1051,14 @@ operations, else among the WF-recursive ones. -/
   rw [arena.core.nat_op_name, natOpName]
   lockstep
 
+/-- `trust_axioms::computed_name` ⊑ `computedName`. -/
+@[lockstep] theorem computed_name_ls {pers st lst} {n : arena.handle.NIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    Lockstep.LS pers (fun a b => b = a) (arena.trust_axioms.computed_name st n) lst
+      (computedName (absNIdx n)) := by
+  rw [arena.trust_axioms.computed_name, computedName]
+  lockstep
+
 /-- `check_constant_val_guards_rest` is `check_constant_val_guards`'s tail past
 the operation-name test (extraction rule 5): the literal shape, then the three
 syntactic tests on the type.  One `lockstep` call. -/

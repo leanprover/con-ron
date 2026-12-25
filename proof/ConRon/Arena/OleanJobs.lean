@@ -15,6 +15,7 @@ accept over these jobs, as `PooledAccepts` (`Arena/Pooled.lean`) is over `runJob
 module
 
 public import ConRon.Arena.Checker
+public import ConRon.Arena.AxiomRule
 public import ConRon.Arena.Frontend.Olean.Records
 
 @[expose] public section
@@ -22,10 +23,10 @@ public import ConRon.Arena.Frontend.Olean.Records
 namespace ConRon.Arena
 
 open ConLeche
-open ConRon.Arena.Frontend.Olean (OleanFs OleanPins ModRef ValueCache readValue)
+open ConRon.Arena.Frontend.Olean (OleanFs OleanPins ModRef ValueCache readValue valueCode)
 open ConLeche.Frontend.Olean (Roots)
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:121-135 oleanJobRun
+/-- con-leche: ConLeche/Driver/CheckMain.lean:122-137 oleanJobRun
 **Job `t` of an `--olean` run**, from the cache `c` the worker kept: a theorem
 whose value is a reference opens the job's bracket (`enterScratch`), reads the
 value (`readValue`), checks the record with it (`recordCheck`) and closes the
@@ -63,7 +64,7 @@ def oleanJob (fs : OleanFs) (pk : OleanPins) (sp : Roots)
     | none => finish plain
   | _ => finish plain
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:121-135 oleanJobRun
+/-- con-leche: ConLeche/Driver/CheckMain.lean:122-137 oleanJobRun
 **Job `t` of an `--olean` run with the solution `J`**: `oleanJob` with every record's check at
 `J` (the cited jobs' `justify`): a compared run's challenge.  `oleanJob` is it at `none`. -/
 def oleanJobJ (fs : OleanFs) (pk : OleanPins) (sp : Roots)
@@ -135,7 +136,7 @@ theorem checkOleanJobList_eq_J (fs : OleanFs) (pk : OleanPins) (sp : Roots)
         = oleanJobJ fs pk sp values mode pins none I ds c t from rfl,
       checkOleanJobList_eq_J fs pk sp values mode pins I ds rest]
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:155-178 checkOleansG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:158-182 checkOleansG
 **The check phase of an `--olean` run, as one worker runs it**: the index of the
 records, then every record's job in fold order, from the worker's state and the
 empty cache. -/
@@ -186,7 +187,7 @@ theorem pooledOleanAccepts_eq_J (fs : OleanFs) (pk : OleanPins) (sp : Roots)
       = PooledOleanAcceptsJ fs pk sp values mode pins none ds s I s' := by
   simp only [PooledOleanAccepts, PooledOleanAcceptsJ, checkOleanJobList_eq_J]
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:155-178 checkOleansG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:158-182 checkOleansG
 **The pool's accept on an `--olean` run's jobs from position `start` on**, with the solution
 `J`: `PooledOleanAcceptsJ` with only the jobs `start ≤ t < ds.size` claimed (upstream's
 `List.range' start n`): a module's worker checks its own records, after its context's, every
@@ -202,5 +203,17 @@ def PooledOleanAcceptsFromJ (fs : OleanFs) (pk : OleanPins) (sp : Roots)
     (∀ w ∈ parts, w.Pairwise (· < ·)) ∧
     (∀ w ∈ parts, ∃ s'', checkOleanJobListJ fs pk sp values mode pins J I ds w seed s'.worker
       = .ok (.ok (), s''))
+
+/-- con-leche: ConLeche/Driver/CheckMain.lean:184-195 recordRead — **a theorem's value of an
+`--olean` run**: a reference's read from its file, any other as it stands; a failure is the
+monad's. -/
+def oleanValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef) :
+    ValueOf ValueCache := fun c v => do
+  match valueCode (← get).store v with
+  | none => pure (c, v)
+  | some code =>
+    match ← readValue fs pk sp values c code with
+    | (_, .error e) => fail e
+    | (c, .ok v') => pure (c, v')
 
 end ConRon.Arena

@@ -320,4 +320,23 @@ theorem natOpDeps_state {cn : NIdx} {ds : List NIdx} {s s' : AState}
     | (rcases AM.ite_ok w14 with ⟨-, w14⟩ | ⟨-, w14⟩)
 
 
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:70-71 reduceOpNames. -/
+theorem reduceOpNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : reduceOpNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns ConLeche.reduceOpNames := by
+  simp only [Arena.reduceOpNames] at hr
+  obtain ⟨h1, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.reduceNatName) hp rfl g1
+  rw [e1] at r1
+  obtain ⟨h2, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.reduceBoolName) hp rfl g2
+  rw [e2] at r2
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+  exact ⟨rfl, d1, d2, trivial⟩
+
+/-- con-leche: ConLeche/Cached/Config.lean:38-44 Config.installs — the flag, read off the record. -/
+theorem allowAxiomsM_run {s s' : AState} {b : Bool} (h : allowAxiomsM s = .ok (b, s')) :
+    s' = s ∧ b = s.pins.allowAxioms := by
+  cases h; exact ⟨rfl, rfl⟩
+
 end ConRon.Bridge

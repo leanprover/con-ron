@@ -236,27 +236,27 @@ theorem ownRecords_run {pk : OleanPins} {s s' : AState} (hok : StateOK s)
 /-! ## A record's names -/
 
 /-- con-leche: none — **a step of the driver's state**: the core invariant at the empty
-environment kept (`DriverOK`), the store extended, the pins and the closed scratch tier kept;
+environment kept (`ModOK`), the store extended, the pins and the closed scratch tier kept;
 what the installs' readers (`constsSpec`) keep. -/
 structure DStep (s s' : AState) : Prop where
-  ok : DriverOK s'
+  ok : ModOK s'
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   scratch : s'.store.scratchOn = false
 
-theorem DStep.refl {s : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false) : DStep s s :=
+theorem DStep.refl {s : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false) : DStep s s :=
   ⟨hok, Ext.refl _, rfl, hoff⟩
 
 theorem DStep.trans {a b c : AState} (h₁ : DStep a b) (h₂ : DStep b c) : DStep a c :=
   ⟨h₂.ok, h₁.ext.trans h₂.ext, h₂.pins.trans h₁.pins, h₂.scratch⟩
 
 /-- A parse step from a driver's state is a step of it. -/
-theorem DStep.of_parse {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem DStep.of_parse {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     (h : ParseStep s s') : DStep s s' :=
-  ⟨DriverOK.of_pstep hok ⟨h.ok, h.ext, h.cframe, h.pins⟩, h.ext, h.pins, by rw [h.scratch]; exact hoff⟩
+  ⟨ModOK.of_pstep hok ⟨h.ok, h.ext, h.cframe, h.pins⟩, h.ext, h.pins, by rw [h.scratch]; exact hoff⟩
 
 /-- con-leche: ConLeche/Modular.lean:98-99 declNames — **a record's names, upstream's**. -/
-theorem declNames_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem declNames_run {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {d : IDeclaration} {dC : Declaration} (hp : PersDecl d)
     (hd : ConRon.Arena.Frontend.denoteDecl s.store d = some dC) {ns : List NIdx}
     (h : ConRon.Arena.Modular.declNames d s = .ok (ns, s')) :
@@ -266,7 +266,8 @@ theorem declNames_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratch
   obtain ⟨hv, rfl⟩ := AM.pure_ok h
   subst hv
   obtain ⟨hok1, hx, hpins, hoff1, hL, -⟩ := constsSpec hok hoff hp hd h1
-  exact ⟨⟨hok1, hx, hpins, hoff1⟩, ciNames_denote hL⟩
+  rw [hok.noAxioms] at hL
+  exact ⟨⟨⟨hok1, by rw [hpins]; exact hok.noAxioms⟩, hx, hpins, hoff1⟩, ciNames_denote hL⟩
 
 /-! ## The context's names distinct -/
 
@@ -307,7 +308,7 @@ theorem namesNodupGo_spec' :
 
 theorem ctxNamesNodupGo_run :
     ∀ (ds : List IDeclaration) {dsC : List Declaration} (t : Std.HashSet NIdx) {s s' : AState},
-      DriverOK s → s.store.scratchOn = false → (∀ d ∈ ds, PersDecl d) →
+      ModOK s → s.store.scratchOn = false → (∀ d ∈ ds, PersDecl d) →
       denoteDecls s.store ds = some dsC →
       ConRon.Arena.Modular.ctxNamesNodupGo t ds s = .ok (true, s') →
       DStep s s' ∧ ∃ hs, ConRon.Arena.Frontend.denoteNList s'.store.ns hs =
@@ -389,7 +390,7 @@ theorem denoteNList_nodup {st : NStore} (hw : NStoreWF st) :
 /-- con-leche: ConLeche/Driver/Worker.lean:322-323 workerRead — **the context's names
 distinct**, upstream's `nodup` field: the twin's check over handles, read back through the
 store's one-to-one names. -/
-theorem ctxNamesNodup_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem ctxNamesNodup_run {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {ctx : Array IDeclaration} {ctxC : List Declaration} (hp : ∀ d ∈ ctx.toList, PersDecl d)
     (hd : denoteDecls s.store ctx.toList = some ctxC)
     (h : ConRon.Arena.Modular.ctxNamesNodup ctx s = .ok (true, s')) :
@@ -675,7 +676,7 @@ theorem anyLoaded_rel {st : EStore} (hw : NStoreWF st.ns) {first : Std.HashMap N
 
 /-- con-leche: ConLeche/Driver/Worker.lean:124-125 loadedRec — **a record some name of which a
 loaded module stores, upstream's**. -/
-theorem loadedRec_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem loadedRec_run {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {first : Std.HashMap NIdx Copy} {firstC : Std.HashMap ConLeche.Name Copy}
     (hf : HMRel (· = ·) s.store first firstC) {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} (hix1 : ix.first = first) (hix2 : ixC.first = firstC)
@@ -699,7 +700,7 @@ theorem recsLoaded_go {want : Bool} {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} :
     ∀ (l : List IDeclaration) {lC : List Declaration} (out : Array IDeclaration)
       {outC : List Declaration} {s s' : AState} {r : Array IDeclaration},
-      DriverOK s → s.store.scratchOn = false → HMRel (· = ·) s.store ix.first ixC.first →
+      ModOK s → s.store.scratchOn = false → HMRel (· = ·) s.store ix.first ixC.first →
       (∀ d ∈ l, PersDecl d) → PersDecls out →
       denoteDecls s.store l = some lC → denoteDecls s.store out.toList = some outC →
       l.foldlM (m := AM) (fun out d => do
@@ -755,7 +756,7 @@ theorem recsLoaded_go {want : Bool} {ix : ConRon.Arena.Frontend.Olean.NameIndex}
 
 /-- con-leche: ConLeche/Driver/Worker.lean:127-135 ownRecs — **the own records of a worker that
 adds the imports `x`, upstream's**. -/
-theorem ownRecs_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem ownRecs_run {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {x : Array (ConLeche.Frontend.Olean.ImportF NIdx)} {xC : Array ConLeche.Frontend.Olean.ImportRec}
     (hx : ImpsD s.store x xC) {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} (hix : HMRel (· = ·) s.store ix.first ixC.first)
@@ -783,7 +784,7 @@ theorem ownRecs_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn
 
 /-- con-leche: ConLeche/Driver/Worker.lean:300-343 workerRead — **the records checked, upstream's
 `recsOf`**: the own records hoisted (`hoistNatOpGround` at `ownUses`). -/
-theorem recsOf_run {s s₁ s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem recsOf_run {s s₁ s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {x : Array (ConLeche.Frontend.Olean.ImportF NIdx)} {xC : Array ConLeche.Frontend.Olean.ImportRec}
     (hx : ImpsD s.store x xC) {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} (hix : HMRel (· = ·) s.store ix.first ixC.first)

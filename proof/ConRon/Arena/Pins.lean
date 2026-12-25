@@ -283,7 +283,7 @@ def internReservedPins : AM Unit := do
   let s ← get
   set { s with pins :=
     { names := hs.toArray, reserved := rs, emptyLevels := us,
-      zeroLevel := z, sortOne := s1, maxNatSize := maxNatSizeDefault } }
+      zeroLevel := z, sortOne := s1, maxNatSize := maxNatSizeDefault, allowAxioms := false } }
 
 /-! ## Reading the table -/
 
@@ -325,11 +325,17 @@ def pinSortOne : AM EIdx := do
   if pinsReady s then pure s.pins.sortOne
   else fail (.internal "arena: reserved-name pins not interned")
 
-/-- con-leche: ConLeche/Cached/StateC.lean:328-332 maxNatSizeM — the run's
+/-- con-leche: ConLeche/Cached/StateC.lean:425-429 maxNatSizeM — the run's
 maximum `Nat` size, read off the record, which it leaves as it is. -/
 @[inline] def maxNatSizeM : AM Nat := do
   let s ← get
   pure s.pins.maxNatSize
+
+/-- con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs — whether the run installs the
+axioms its input declares, read off the record. -/
+@[inline] def allowAxiomsM : AM Bool := do
+  let s ← get
+  pure s.pins.allowAxioms
 
 /-! ## The sixty-three named readers, one per slot -/
 
@@ -359,76 +365,76 @@ def pinChar : AM NIdx := pinAt PIN_CHAR
 def pinCharOfNat : AM NIdx := pinAt PIN_CHAR_OF_NAT
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:156 sorryAxName — off the table. -/
 def pinSorryAx : AM NIdx := pinAt PIN_SORRY_AX
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:678 natPredName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:686 natPredName — off the table. -/
 def pinNatPred : AM NIdx := pinAt PIN_NAT_PRED
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:679 natAddName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:687 natAddName — off the table. -/
 def pinNatAdd : AM NIdx := pinAt PIN_NAT_ADD
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:680 natSubName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:688 natSubName — off the table. -/
 def pinNatSub : AM NIdx := pinAt PIN_NAT_SUB
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:681 natMulName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:689 natMulName — off the table. -/
 def pinNatMul : AM NIdx := pinAt PIN_NAT_MUL
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:682 natPowName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:690 natPowName — off the table. -/
 def pinNatPow : AM NIdx := pinAt PIN_NAT_POW
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:683 natBeqName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:691 natBeqName — off the table. -/
 def pinNatBeq : AM NIdx := pinAt PIN_NAT_BEQ
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:684 natBleName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:692 natBleName — off the table. -/
 def pinNatBle : AM NIdx := pinAt PIN_NAT_BLE
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:685 natDivName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:693 natDivName — off the table. -/
 def pinNatDiv : AM NIdx := pinAt PIN_NAT_DIV
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:686 natModName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:694 natModName — off the table. -/
 def pinNatMod : AM NIdx := pinAt PIN_NAT_MOD
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:687 natGcdName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:695 natGcdName — off the table. -/
 def pinNatGcd : AM NIdx := pinAt PIN_NAT_GCD
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:688 natLandName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:696 natLandName — off the table. -/
 def pinNatLand : AM NIdx := pinAt PIN_NAT_LAND
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:689 natLorName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:697 natLorName — off the table. -/
 def pinNatLor : AM NIdx := pinAt PIN_NAT_LOR
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:690 natXorName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:698 natXorName — off the table. -/
 def pinNatXor : AM NIdx := pinAt PIN_NAT_XOR
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:691 natShiftLeftName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:699 natShiftLeftName — off the table. -/
 def pinNatShiftLeft : AM NIdx := pinAt PIN_NAT_SHIFT_LEFT
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:692 natShiftRightName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:700 natShiftRightName — off the table. -/
 def pinNatShiftRight : AM NIdx := pinAt PIN_NAT_SHIFT_RIGHT
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:693 boolName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:701 boolName — off the table. -/
 def pinBool : AM NIdx := pinAt PIN_BOOL
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:705 boolTrueName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:713 boolTrueName — off the table. -/
 def pinBoolTrue : AM NIdx := pinAt PIN_BOOL_TRUE
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:706 boolFalseName — off the table. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:714 boolFalseName — off the table. -/
 def pinBoolFalse : AM NIdx := pinAt PIN_BOOL_FALSE
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:34 propextName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:165 propextName — off the table. -/
 def pinPropext : AM NIdx := pinAt PIN_PROPEXT
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:37 choiceName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:168 choiceName — off the table. -/
 def pinChoice : AM NIdx := pinAt PIN_CHOICE
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:40 iffName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:34 iffName — off the table. -/
 def pinIff : AM NIdx := pinAt PIN_IFF
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:43 iffIntroName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:37 iffIntroName — off the table. -/
 def pinIffIntro : AM NIdx := pinAt PIN_IFF_INTRO
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:46 iffRecName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:40 iffRecName — off the table. -/
 def pinIffRec : AM NIdx := pinAt PIN_IFF_REC
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:49 nonemptyName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:43 nonemptyName — off the table. -/
 def pinNonempty : AM NIdx := pinAt PIN_NONEMPTY
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:52 nonemptyIntroName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:46 nonemptyIntroName — off the table. -/
 def pinNonemptyIntro : AM NIdx := pinAt PIN_NONEMPTY_INTRO
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:55 nonemptyRecName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:49 nonemptyRecName — off the table. -/
 def pinNonemptyRec : AM NIdx := pinAt PIN_NONEMPTY_REC
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:50 trueName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:51 trueName — off the table. -/
 def pinTrue : AM NIdx := pinAt PIN_TRUE
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:53 trueIntroName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:54 trueIntroName — off the table. -/
 def pinTrueIntro : AM NIdx := pinAt PIN_TRUE_INTRO
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:56 trustCompilerName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:171 trustCompilerName — off the table. -/
 def pinTrustCompiler : AM NIdx := pinAt PIN_TRUST_COMPILER
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:59 reduceNatName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:57 reduceNatName — off the table. -/
 def pinReduceNat : AM NIdx := pinAt PIN_REDUCE_NAT
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:62 reduceBoolName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:60 reduceBoolName — off the table. -/
 def pinReduceBool : AM NIdx := pinAt PIN_REDUCE_BOOL
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:65 ofReduceNatName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:174 ofReduceNatName — off the table. -/
 def pinOfReduceNat : AM NIdx := pinAt PIN_OF_REDUCE_NAT
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:68 ofReduceBoolName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:177 ofReduceBoolName — off the table. -/
 def pinOfReduceBool : AM NIdx := pinAt PIN_OF_REDUCE_BOOL
 /-- con-leche: none — the arena's own pin table; `quotName`'s handle, off the
 table (task #105: the positivity check's `n == quotName`). -/
 def pinQuot : AM NIdx := pinAt PIN_QUOT
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:695-697 eagerReduceName — off the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:703-705 eagerReduceName — off the
 table (the argument check's `eagerReduce` test). -/
 def pinEagerReduce : AM NIdx := pinAt PIN_EAGER_REDUCE
 /-- con-leche: none — the arena's own pin table; `quotMkName`'s handle, off the

@@ -76,7 +76,7 @@ private def runDecls (dsCL : List Declaration) : AM IFEnv := do
 the whole outcome. -/
 private def chk (dsCL : List Declaration) : Bool :=
   match (do internReservedPins; runDecls dsCL).run (AState.init EStore.empty),
-      (ConLeche.checkDeclsPure MU OPS [] dsCL : ConLeche.CheckM ConLeche.Env) with
+      (ConLeche.checkDeclsPure MU OPS false [] dsCL : ConLeche.CheckM ConLeche.Env) with
   | .ok (fe, s'), .ok env =>
     Frontend.denoteCIList s'.store fe.env.consts == some env.consts
   | .error a, .error b => errEq a b
@@ -88,7 +88,7 @@ with the startup pin walk in front. -/
 private def runJobs (dsCL : List Declaration) :
     AM (Except (CheckError × Nat) Unit) := do
   let (_, ds) ← Frontend.internDecls ∅ dsCL
-  let pins ← internAllPins [] maxNatSizeDefault
+  let pins ← internAllPins [] {}
   checkStream MU pins ds.toArray
 
 /-- con-leche: none — the driver's jobs against con-leche's fold
@@ -96,7 +96,7 @@ private def runJobs (dsCL : List Declaration) :
 environment is not read back; `checkStream` returns none). -/
 private def chkJobs (dsCL : List Declaration) : Bool :=
   match (do internReservedPins; runJobs dsCL).run (AState.init EStore.empty),
-      (ConLeche.checkDeclsPure MU OPS [] dsCL : ConLeche.CheckM ConLeche.Env) with
+      (ConLeche.checkDeclsPure MU OPS false [] dsCL : ConLeche.CheckM ConLeche.Env) with
   | .ok (.ok (), _), .ok _ => true
   | .ok (.error (a, _), _), .error b => errEq a b
   | _, _ => false
@@ -104,17 +104,17 @@ private def chkJobs (dsCL : List Declaration) : Bool :=
 /-- con-leche: none — does con-leche accept the list?  Pins the positive
 fixtures. -/
 private def accepts (dsCL : List Declaration) : Bool :=
-  (ConLeche.checkDeclsPure MU OPS [] dsCL : ConLeche.CheckM ConLeche.Env).toOption.isSome
+  (ConLeche.checkDeclsPure MU OPS false [] dsCL : ConLeche.CheckM ConLeche.Env).toOption.isSome
 
 /-- con-leche: none — how many constants con-leche's run installs. -/
 private def installed (dsCL : List Declaration) : Nat :=
-  match (ConLeche.checkDeclsPure MU OPS [] dsCL : ConLeche.CheckM ConLeche.Env) with
+  match (ConLeche.checkDeclsPure MU OPS false [] dsCL : ConLeche.CheckM ConLeche.Env) with
   | .ok e => e.consts.length
   | .error _ => 0
 
 /-- con-leche: none — does con-leche's run install a projection TABLE? -/
 private def hasTable (dsCL : List Declaration) : Bool :=
-  match (ConLeche.checkDeclsPure MU OPS [] dsCL : ConLeche.CheckM ConLeche.Env) with
+  match (ConLeche.checkDeclsPure MU OPS false [] dsCL : ConLeche.CheckM ConLeche.Env) with
   | .ok e => !e.tables.isEmpty
   | .error _ => false
 
@@ -155,7 +155,7 @@ sides are the ones con-leche's recursor stage generates at the environment of
 private def withRules (pre : List Declaration) (nP : Nat) (block : List ConstantInfo) :
     List ConstantInfo :=
   let out? : ConLeche.CheckM (List (ConstantVal × ConLeche.TargetMajor × List ConLeche.Expr)) := do
-    let env ← ConLeche.checkDeclsPure MU OPS [] pre
+    let env ← ConLeche.checkDeclsPure MU OPS false [] pre
     match ConLeche.readBlock nP block with
     | .error e => throw e
     | .ok p₀ =>

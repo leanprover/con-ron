@@ -38,8 +38,8 @@ the snapshot, the reads are its chunks, each nonempty, then an empty one, they c
 its bytes, and the parse is `parse_source` over them. -/
 theorem read_export_ok (hfs : AnswersAs io fs) {s : S} {file : alloc.vec.Vec Std.U32}
     {q : System.FilePath} (hq : PathRel file q)
-    {pers : arena.store.PersTier} {ar ar' : arena.monad.AState} {v : Bool} {r}
-    (h : driver.compare_json.read_export io s pers ar file v = ok (.Ok r, ar')) :
+    {pers : arena.store.PersTier} {ar ar' : arena.monad.AState} {r}
+    (h : driver.compare_json.read_export io s pers ar file = ok (.Ok r, ar')) :
     ∃ b, fs.file q = some b ∧ ∃ (chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8))
       (src' : frontend.checker_io.FileChunks S),
       ReadsAs (fileSrc io) { fs := s, path := file, off := 0#u64, reads := 0#usize, err := none }
@@ -136,13 +136,14 @@ theorem parse_one_compare {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {w}
     a' = { a with compare := true } := by
   rw [driver.cli.parse_one, vec_index_some (x := w) hw0, bind_ok] at h
   simp only [lift, bind_ok] at h
-  iterate 7
+  iterate 11
     obtain ⟨bb, hbb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     rw [beq_ne hbb (by
       rw [hw]
       simp [driver.cli.W_VERIFIED, driver.cli.W_TRUSTED, driver.cli.W_PROGRESS,
         driver.cli.W_OLEAN, driver.cli.W_CHECK_GRAPH, driver.cli.W_MODULE,
-        driver.cli.W_MODULAR, Array.to_slice])] at h
+        driver.cli.W_MODULAR, driver.cli.W_LOOP_PE, driver.cli.W_NO_LOOP_PE,
+        driver.cli.W_ALLOW_AXIOMS, driver.cli.W_NO_ALLOW_AXIOMS, Array.to_slice])] at h
     simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨bb, hbb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have : bb = true := (cps_beq_val hbb).mpr (by
@@ -154,17 +155,13 @@ theorem parse_one_compare {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {w}
 files. -/
 theorem parse_args_compare {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {w d cf sf}
     (hv : argv.val = [w, d, cf, sf]) (hw : w.val = cpsCompare) (hd : d.val = [45#u32, 45#u32])
-    {a : driver.cli.Args} (h : driver.cli.parse_args argv = ok a) :
+    {cfg : arena.config.Config} {a : driver.cli.Args}
+    (h : driver.cli.parse_args_loop argv (argsFrom cfg) 0#usize = ok a) :
     a.bad = none ∧ a.check_graph = false ∧ a.olean = false ∧ a.compare = true ∧
       a.search_path.val = [] ∧ a.constants.val = [] ∧ a.module = false ∧ a.modular = false ∧
-      a.scheduled = false ∧ a.trusted_path.val = [] ∧ a.verified = true ∧
+      a.scheduled = false ∧ a.trusted_path.val = [] ∧ a.config = cfg ∧
       ∃ cf' sf', a.files.val = [cf', sf'] ∧ cf'.val = cf.val ∧
         sf'.val = sf.val := by
-  rw [driver.cli.parse_args, driver.cli.args_default] at h
-  obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
-  have ha0' := (Result.ok_injective ha0).symm
-  subst ha0'
   rw [driver.cli.parse_args_loop] at h
   have hl := alloc.vec.Vec.len_val argv
   have hlen : (alloc.vec.Vec.len argv).val = 4 := by rw [hl]; simp [alloc.vec.Vec.length, hv]
@@ -232,8 +229,8 @@ section CompareJson
 variable {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : ConLeche.FS}
 
 /-- A failed read's exit code is not 0. -/
-theorem read_export_err_ne {s : S} {pers ar file v} {c : Std.U8} {ar' : arena.monad.AState}
-    (h : driver.compare_json.read_export io s pers ar file v = ok (.Err c, ar')) : c.val ≠ 0 := by
+theorem read_export_err_ne {s : S} {pers ar file} {c : Std.U8} {ar' : arena.monad.AState}
+    (h : driver.compare_json.read_export io s pers ar file = ok (.Err c, ar')) : c.val ≠ 0 := by
   rw [driver.compare_json.read_export] at h
   obtain ⟨⟨read, ar1, src'⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨fs', path', off', reads', err'⟩ := src'
@@ -278,11 +275,23 @@ theorem compare_verdict_zero {s s' : S} {pers st ds_s prep recs sol v rc sl rs v
     exact code_ne h (exit_code_ne hc0) hc
 
 /-- The solution's failed check is never 0. -/
-theorem solution_failed_ne {s s' : S} {pers st ds e i sl ver} {c : Std.U8}
-    (h : driver.compare_json.solution_failed io s pers st ds e i sl ver = ok (c, s'))
+theorem solution_failed_ne {s s' : S} {pers st ds e i sl} {c : Std.U8}
+    (h : driver.compare_json.solution_failed io s pers st ds e i sl = ok (c, s'))
     (hc : c.val = 0) : False := by
   rw [driver.compare_json.solution_failed] at h
   obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  exact code_ne h (exit_code_ne hc0) hc
+
+/-- A challenge with an undeclared `sorryAx` is never 0. -/
+theorem undeclared_failed_ne {s s' : S} {pers st ds i} {c : Std.U8}
+    (h : driver.compare_json.undeclared_failed io s pers st ds i = ok (c, s'))
+    (hc : c.val = 0) : False := by
+  rw [driver.compare_json.undeclared_failed] at h
+  obtain ⟨e, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   exact code_ne h (exit_code_ne hc0) hc
@@ -291,16 +300,16 @@ end CompareJson
 
 /-- **What an exit 0 of `--compare -- C S` ran**: the staged lemmas' step premises, in the binary's
 order, at its start values and the embedded pins, with the challenge's chunks concatenating to
-the challenge file's bytes `bC` — every premise of `compare_json_model_of_stages`. -/
-inductive CompareJsonStages (bC : ByteArray) : Prop where
-  | intro {st1 st2 st3 st4 st5 st6 st7 st9 st10 st11 : arena.monad.AState}
+the challenge file's bytes `bC` and the solution's to `bS` — every premise of `compare_json_model_of_stages`. -/
+inductive CompareJsonStages (allow : Bool) (bC bS : ByteArray) : Prop where
+  | intro {st1 st2 st3 st4 st5 st6 st7 st7r st9 stS st10 stH st11 st12 : arena.monad.AState}
       {pre : frontend.prepare.PreludeIx}
       {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {srcC srcC' srcS srcS' : Sc}
       {chunksC chunksS : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
       {rC rS : frontend.export_c.ParseResultD} {preC : frontend.prepare.PreludeIx}
       {prepS : frontend.prepare.Prepared}
       {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {maxNatSize : ron.nat.Nat}
+      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {cfg : arena.config.Config}
       {ixS : arena.stream_index.IStreamIndex} {tierS : arena.store.PersTier}
       {frozenS : arena.store.EStore} {prepC : frontend.prepare.Prepared}
       {recsC : alloc.vec.Vec arena.env.IDeclaration} {sol : arena.justify.Solution}
@@ -310,6 +319,7 @@ inductive CompareJsonStages (bC : ByteArray) : Prop where
       (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
       (hreadsC : ReadsAs sinst srcC chunksC.val) (hreadsS : ReadsAs sinst srcS chunksS.val)
       (hbC : ConLeche.Frontend.concatBytes (absChunks chunksC) = bC)
+      (hbS : ConLeche.Frontend.concatBytes (absChunks chunksS) = bS)
       (h3 : frontend.export_c.parse_source sinst emptyTier st2 srcC = ok (.Ok rC, st3, srcC'))
       (h3S : frontend.export_c.parse_source sinst emptyTier st3 srcS = ok (.Ok rS, st4, srcS'))
       (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
@@ -317,26 +327,35 @@ inductive CompareJsonStages (bC : ByteArray) : Prop where
         frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts
         emptyTier st4 pre rS.decls () = ok (.Ok prepS, st5))
       (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
-      (h5 : arena.checker.intern_all_pins emptyTier st5 pins maxNatSize = ok (.Ok ipins, st6))
+      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
+      (hcfg : cfg.allow_axioms = allow)
       (h6S : (do
         let e ← arena.stream_index.stream_index_empty
         arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
       (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
       (h8S : ParallelAll prepS.decls.length (arena.checker.worker_state st7.pins)
         (jobStep tierS .Verified ipins prepS.decls))
+      (hruleS : arena.axiom_rule.axiom_rule
+        arena.axiom_rule.StoredValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource () emptyTier st7 cfg.allow_axioms ipins prepS.decls = ok (.Ok (), (), st7r))
       (h4 : frontend.prepare.prepare_d
         frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts
-        emptyTier st7 preC rC.decls () = ok (.Ok prepC, st9))
-      (hside : arena.justify.side_records emptyTier st9 prepC.decls 0#usize
+        emptyTier st7r preC rC.decls () = ok (.Ok prepC, st9))
+      (hsorry : driver.check_main.first_undeclared_sorry
+        frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts () emptyTier st9 prepC.decls =
+          ok (.Ok none, stS))
+      (hside : arena.justify.side_records emptyTier stS prepC.decls 0#usize
         (alloc.vec.Vec.new _) = ok (.Ok recsC, st10))
       (hsol : arena.justify.solution_of ixS recsC = ok sol)
+      (hinst : arena.checker.challenge_installs st10 = ok stH)
       (h6 : (do
         let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st10 e recsC 0#usize) = ok (.Ok ixC, st11))
+        arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
       (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
       (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
-        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
-      CompareJsonStages bC
+        (jobStepSol tierC .Verified ipins (some sol) recsC))
+      (hruleC : arena.axiom_rule.axiom_rule
+        arena.axiom_rule.StoredValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource () emptyTier st11 cfg.allow_axioms ipins recsC = ok (.Ok (), (), st12)) :
+      CompareJsonStages allow bC bS
 
 section CompareJson
 
@@ -346,13 +365,12 @@ variable {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : ConLeche.FS}
 `--verified`, the embedded pins): the challenge's file is in the snapshot, and the run's calls
 are the staged lemmas' step premises (`CompareJsonStages`). -/
 theorem compare_json_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : a.verified = true)
+    {a : driver.cli.Args} {allow : Bool} (hver : ChecksAs a.config allow)
     {chal sl : alloc.vec.Vec Std.U32} {qc qs : System.FilePath}
     (hqc : PathRel chal qc) (hqs : PathRel sl qs) {c : Std.U8}
     (h : driver.compare_json.compare_json io s a chal sl = ok (c, s')) (hc : c.val = 0) :
-    ∃ bC, fs.file qc = some bC ∧ CompareJsonStages bC := by
+    ∃ bC bS, fs.file qc = some bC ∧ fs.file qs = some bS ∧ CompareJsonStages allow bC bS := by
   rw [driver.compare_json.compare_json] at h
-  simp only [hver, ite_true, bind_ok] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r0 with
@@ -377,8 +395,10 @@ theorem compare_json_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   cases r4 with
   | Err c0 => exact (code_ne h (read_export_err_ne hrs) hc).elim
   | Ok rS =>
+  obtain ⟨⟨found, stF⟩, hfd, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨preC, hdup, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨r6, st5⟩, h4S, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [axioms_found_state hfd] at h4S
   cases r6 with
   | Err e =>
     obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -403,9 +423,11 @@ theorem compare_json_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   cases r8 with
   | Err p =>
     obtain ⟨e, i⟩ := p
+    obtain ⟨⟨e1, stE⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     exact (solution_failed_ne h hc).elim
   | Ok ixS =>
-  obtain ⟨st7, tierS, frozenS, h6S, h7S, h8S, rfl⟩ := check_phase_ok hpool hph
+  obtain ⟨st7, tierS, frozenS, h6S, h7S, h8S, hruleS⟩ := check_phase_ok hpool hph
+  rw [(Prod.mk.inj hver).1] at h8S
   obtain ⟨⟨r9, st9⟩, h4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r9 with
   | Err e =>
@@ -413,6 +435,16 @@ theorem compare_json_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     exact (code_ne h (exit_code_ne hc0) hc).elim
   | Ok prepC =>
+  obtain ⟨⟨rU, stS⟩, hsorry, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases rU with
+  | Err e =>
+    obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    exact (code_ne h (exit_code_ne hc0) hc).elim
+  | Ok oU =>
+  cases oU with
+  | some iU => exact (undeclared_failed_ne h hc).elim
+  | none =>
   have h := hoisted_bind h
   obtain ⟨⟨r10, st10⟩, hside, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r10 with
@@ -422,13 +454,17 @@ theorem compare_json_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     exact (code_ne h (exit_code_ne hc0) hc).elim
   | Ok recsC =>
   obtain ⟨sol, hsol, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨stH, hinst, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨verdict, io4, st12⟩, hph2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨verdict1, st13⟩, hst, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ixC, rfl⟩ := compare_verdict_zero h hc
-  obtain ⟨st11, tierC, frozenC, h6, h7, h8, -⟩ := check_phase_ok hpool hph2
+  cases settled_ok hst
+  obtain ⟨st11, tierC, frozenC, h6, h7, h8, hruleC⟩ := check_phase_ok hpool hph2
+  rw [(Prod.mk.inj hver).1] at h8
   obtain ⟨bC, hbC, chunksC, srcC', hreadsC, h3, hcatC⟩ := read_export_ok hfs hqc hrc
-  obtain ⟨bS, -, chunksS, srcS', hreadsS, h3S, -⟩ := read_export_ok hfs hqs hrs
-  exact ⟨bC, hbC, CompareJsonStages.intro h1 h2 hreadsC hreadsS hcatC h3 h3S hdup h4S hpins h5
-    h6S h7S h8S h4 hside hsol h6 h7 h8⟩
+  obtain ⟨bS, hbS, chunksS, srcS', hreadsS, h3S, hcatS⟩ := read_export_ok hfs hqs hrs
+  exact ⟨bC, bS, hbC, hbS, CompareJsonStages.intro h1 h2 hreadsC hreadsS hcatC hcatS h3 h3S hdup h4S hpins h5
+    (Prod.mk.inj hver).2 h6S h7S h8S hruleS h4 hsorry hside hsol hinst h6 h7 h8 hruleC⟩
 
 /-- **`compare_args` at two files and no `--olean` flag, 0**: the usage checks passed, and the
 run is `compare_json` of the two. -/
@@ -467,26 +503,31 @@ compared the two files, at `--verified` and the embedded pins; the challenge's f
 snapshot and its calls are the staged lemmas' step premises. -/
 theorem run_args_compare {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : ConLeche.FS}
     (hfs : AnswersAs io fs) (hpool : PoolSound io) {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
-    {c s : String} (hargv : ArgvOf argv ["--compare", "--", c, s]) {x x' : S} {code : Std.U8}
+    {c s : String} {allow : Bool} (hargv : ArgvOf argv (allowArg allow ["--compare", "--", c, s])) {x x' : S} {code : Std.U8}
     (h : driver.cli.run_args io x argv = ok (code, x')) (hc : code.val = 0) :
-    ∃ bC, fs.file c = some bC ∧ CompareJsonStages bC := by
-  obtain ⟨w, d, cf, sf, hv, hw, hd, hcf, hsf⟩ := argv_compare hargv
+    ∃ bC bS, fs.file c = some bC ∧ fs.file s = some bS ∧ CompareJsonStages allow bC bS := by
+  obtain ⟨rest, hfront, hrest⟩ := front_of hargv
+  obtain ⟨w, d, cf, sf, hv, hw, hd, hcf, hsf⟩ := argv_compare hrest
   rw [driver.cli.run_args] at h
   obtain ⟨hw', hhw, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [front_help hfront] at hhw
   rw [help_wanted_compare hv hw hd hhw] at h
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨hbad, hcg, hol, hcmp, hsp, hcon, hmod, hmods, hsch, htp, hver, cf', sf',
+  obtain ⟨cfg, hver, ha⟩ := front_parse hfront ha
+  obtain ⟨hbad, hcg, hol, hcmp, hsp, hcon, hmod, hmods, hsch, htp, hcfg, cf', sf',
     hfiles, hcf', hsf'⟩ := parse_args_compare hv hw hd ha
-  simp only [hbad, hcg, hol, hcmp, Bool.false_eq_true, ite_false, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hol, hcmp, Bool.false_eq_true, ite_false, ite_true] at h
   have h := compare_args_zero hsp hcon hmod hmods hsch htp hfiles h hc
-  exact compare_json_zero hfs hpool hver (pathRel_arg hcf' hcf) (pathRel_arg hsf' hsf) h hc
+  exact compare_json_zero hfs hpool (hcfg ▸ hver) (pathRel_arg hcf' hcf) (pathRel_arg hsf' hsf) h hc
 
-/-- **The run premise, unpacked**: every exit 0 of con-ron at `["--compare", "--", c, s]` read
-the file `c`, and is one of `CompareJsonStages`'s on its bytes. -/
-theorem compare_json_stages_of_canGive {c s : String} {fs : ConLeche.FS}
-    (h : CanGiveConforming ["--compare", "--", c, s] fs 0) :
-    ∃ bC, fs.file c = some bC ∧ CompareJsonStages bC := by
+/-- **The run premise, unpacked**: every exit 0 of con-ron at `["--compare", "--", c, s]`, with
+`--allow-axioms` in front or without, read both files, and is one of `CompareJsonStages`'s on their bytes. -/
+theorem compare_json_stages_of_canGive {allow : Bool} {c s : String} {fs : ConLeche.FS}
+    (h : CanGiveConforming (allowArg allow ["--compare", "--", c, s]) fs 0) :
+    ∃ bC bS, fs.file c = some bC ∧ fs.file s = some bS ∧ CompareJsonStages allow bC bS := by
   obtain ⟨S, io, x, x', argv, code, hfs, hpool, -, hargv, hrun, hc⟩ := h
   exact run_args_compare hfs hpool hargv hrun (by simpa using hc)
 

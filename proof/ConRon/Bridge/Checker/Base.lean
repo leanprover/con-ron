@@ -12,12 +12,13 @@ NOT are the memoised ones — `allLevelParamsDefined` and `constsResolveFFast`
 — which `Arena/CheckerBase.lean` carries because con-leche's own tree walks do
 not terminate on a shared DAG (con-leche's task #210 Part B).  Each is a
 memoised walk with an explicitly threaded table, so each needs its own memo
-invariant and its own fuel induction, in `Bridge/ExprOps/Walks.lean`'s shape.
+invariant and its own fuel induction, in `Bridge/ExprOps/Ranges.lean`'s shape.
 -/
 module
 
 public import ConRon.Bridge.Checker.Hyp
 import ConRon.Bridge.Checker.Names
+public import ConRon.Bridge.Checker.NatOpNames
 import ConRon.Bridge.ExprOps.Ranges
 public import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.Core.Walks.Spine
@@ -85,7 +86,7 @@ set_option experimental.vcgen true
 open Std.WP ConRon.Bridge.Core
 open scoped Lean.Order
 
-variable {eager : Bool} {env : Env} {fe : IFEnv}
+variable {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! `Bridge/Grind.lean` §6's handle inverses and the tags' values, registered
 locally, as `Core/Walks/Nat.lean` registers them (these walks compare handles
@@ -103,7 +104,7 @@ attribute [local bridge_grind =] ETag.bvar ETag.fvar ETag.sort ETag.const ETag.a
 for `natOpName`**: the fifteen pinned handles answer con-leche's membership
 test at a denoted name. -/
 theorem natOpName_run (s₀ : AState) (n : NIdx) (nm : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm) :
+    (hok : CheckOK knot env fe s₀) (hn : denoteN s₀.store.ns n = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natOpName n
     ⦃fun b s' => s' = s₀ ∧ b = ConLeche.natOpName nm; ⊤⦄ := by
   -- `gen := 22`: twenty chained pin reads, each a split of the membership test
@@ -135,34 +136,34 @@ theorem natOpName_run (s₀ : AState) (n : NIdx) (nm : ConLeche.Name)
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:208-212 natZeroOk — at an optional
 record related by `OptCI`. -/
 theorem natZeroOk_optRun (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natZeroOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.natZeroOk oc'; ⊤⦄ := by
   sym only [bridge_grind] =>
     vcgen [ConRon.Arena.natZeroOk, ConRon.Arena.pinNat,
-      constE_spec (eager := eager) (env := env) (fe := fe) (nm := ConLeche.natName),
+      constE_spec (knot := knot) (env := env) (fe := fe) (nm := ConLeche.natName),
       pinAt_specE] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:214-223 natSuccOk — at an optional
 record related by `OptCI`. -/
 theorem natSuccOk_optRun (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natSuccOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.natSuccOk oc'; ⊤⦄ := by
   sym only [bridge_grind] =>
     vcgen [ConRon.Arena.natSuccOk, ConRon.Arena.pinNat,
-      constE_spec (eager := eager) (env := env) (fe := fe) (nm := ConLeche.natName),
+      constE_spec (knot := knot) (env := env) (fe := fe) (nm := ConLeche.natName),
       pinAt_specE] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:202-206 natIndOk — at the inductive
 record `litShapeOk` builds from a denoted constant (any capabilities: the test
 reads none). -/
 theorem natIndOk_cvRun (s₀ : AState) (cv : IConstantVal) (cvP : ConstantVal)
-    (caps : IIndCaps) (capsP : IndCaps) (hok : CheckOK eager env fe s₀)
+    (caps : IIndCaps) (capsP : IndCaps) (hok : CheckOK knot env fe s₀)
     (hcv : Frontend.denoteCV s₀.store cv = some cvP) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natIndOk (some (.indInfo cv caps))
     ⦃fun b s' => s' = s₀ ∧ b = ConLeche.natIndOk (some (.indInfo cvP capsP)); ⊤⦄ := by
@@ -173,10 +174,10 @@ theorem natIndOk_cvRun (s₀ : AState) (cv : IConstantVal) (cvP : ConstantVal)
 constructor record `litShapeOk` builds from a denoted constant. -/
 theorem natZeroOk_cvRun (s₀ : AState) (cv : IConstantVal) (cvP : ConstantVal) (a b : Nat)
     (T : NIdx) (TP : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hcv : Frontend.denoteCV s₀.store cv = some cvP)
+    (hok : CheckOK knot env fe s₀) (hcv : Frontend.denoteCV s₀.store cv = some cvP)
     (hT : denoteN s₀.store.ns T = some TP) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natZeroOk (some (.ctorInfo cv a b T))
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.natZeroOk (some (.ctorInfo cvP a b TP)); ⊤⦄ :=
   natZeroOk_optRun s₀ _ _ hok ⟨.ctorInfo cvP a b TP, by simp [Frontend.denoteCI, hcv, hT], rfl⟩
 
@@ -184,10 +185,10 @@ theorem natZeroOk_cvRun (s₀ : AState) (cv : IConstantVal) (cvP : ConstantVal) 
 constructor record `litShapeOk` builds from a denoted constant. -/
 theorem natSuccOk_cvRun (s₀ : AState) (cv : IConstantVal) (cvP : ConstantVal) (a b : Nat)
     (T : NIdx) (TP : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hcv : Frontend.denoteCV s₀.store cv = some cvP)
+    (hok : CheckOK knot env fe s₀) (hcv : Frontend.denoteCV s₀.store cv = some cvP)
     (hT : denoteN s₀.store.ns T = some TP) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natSuccOk (some (.ctorInfo cv a b T))
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.natSuccOk (some (.ctorInfo cvP a b TP)); ⊤⦄ :=
   natSuccOk_optRun s₀ _ _ hok ⟨.ctorInfo cvP a b TP, by simp [Frontend.denoteCI, hcv, hT], rfl⟩
 
@@ -195,9 +196,9 @@ theorem natSuccOk_cvRun (s₀ : AState) (cv : IConstantVal) (cvP : ConstantVal) 
 for `litShapeOk`**: the ten-way pinned-name chain, each arm the shape walk of
 its name (the three `Nat` arms at the kinds their guards ask for). -/
 theorem litShapeOk_run (s₀ : AState) (ci : IConstantInfo) (c : ConstantInfo)
-    (hok : CheckOK eager env fe s₀) (hci : Frontend.denoteCI s₀.store ci = some c) :
+    (hok : CheckOK knot env fe s₀) (hci : Frontend.denoteCI s₀.store ci = some c) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.litShapeOk ci
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.litShapeOk c; ⊤⦄ := by
   have hrel : OptCI s₀.store (some ci) (some c) := ⟨c, hci, rfl⟩
   have hn : denoteN s₀.store.ns ci.name = some c.name := denoteCI_name hci
@@ -209,42 +210,28 @@ theorem litShapeOk_run (s₀ : AState) (ci : IConstantInfo) (c : ConstantInfo)
       ConRon.Arena.pinList, ConRon.Arena.pinListNil, ConRon.Arena.pinListCons,
       ConRon.Arena.pinByteArray, ConRon.Arena.pinByteArrayMk, ConRon.Arena.pinArray,
       ConRon.Arena.pinArrayMk, ConRon.Arena.pinUInt8, ConRon.Arena.pinUInt8OfNat, pinAt_specE,
-      natIndOk_cvRun (eager := eager) (env := env) (fe := fe) (cvP := c.toConstantVal)
+      natIndOk_cvRun (knot := knot) (env := env) (fe := fe) (cvP := c.toConstantVal)
         (capsP := {}),
-      natZeroOk_cvRun (eager := eager) (env := env) (fe := fe) (cvP := c.toConstantVal)
+      natZeroOk_cvRun (knot := knot) (env := env) (fe := fe) (cvP := c.toConstantVal)
         (TP := ConLeche.natName),
-      natSuccOk_cvRun (eager := eager) (env := env) (fe := fe) (cvP := c.toConstantVal)
+      natSuccOk_cvRun (knot := knot) (env := env) (fe := fe) (cvP := c.toConstantVal)
         (TP := ConLeche.natName),
-      stringTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      stringOfByteArrayTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      listTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      listNilTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      listConsTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      byteArrayTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      byteArrayMkTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      arrayTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      arrayMkTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      uint8TyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
-      uint8OfNatTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c)] <;>
+      stringTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      stringOfByteArrayTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      listTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      listNilTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      listConsTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      byteArrayTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      byteArrayMkTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      arrayTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      arrayMkTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      uint8TyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c),
+      uint8OfNatTyOk_spec (knot := knot) (env := env) (fe := fe) (oc' := some c)] <;>
       finish
 
 end Walks
 
 /-! ## The per-declaration constant check -/
-
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:70-71 reduceOpNames. -/
-theorem reduceOpNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
-    (hr : reduceOpNames s = .ok (ns, s')) :
-    s' = s ∧ denoteNL s.store ns ConLeche.reduceOpNames := by
-  simp only [Arena.reduceOpNames] at hr
-  obtain ⟨h1, t1, g1, r1⟩ := AM.bind_ok hr
-  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.reduceNatName) hp rfl g1
-  rw [e1] at r1
-  obtain ⟨h2, t2, g2, r2⟩ := AM.bind_ok r1
-  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.reduceBoolName) hp rfl g2
-  rw [e2] at r2
-  obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
-  exact ⟨rfl, d1, d2, trivial⟩
 
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:95-119 checkConstantVal —
 **THE declaration front door**, and what every arm of
@@ -259,7 +246,7 @@ because the arena's acceptance has to imply con-leche's.
 
 Proved: the guards (`fe.find?` through `IFEnvOK`, the certified operations'
 names, the literal shapes, `nameNodup`,
-`looseBVarsBoundedFast` and `hasFvarFast` through `Bridge/ExprOps/Walks.lean`),
+`looseBVarsBoundedFast` and `hasFvarFast` through `Bridge/ExprOps/Ranges.lean`),
 then `allLevelParamsDefined_run`,
 `constsResolveFFast_run`, `KnotSpec.infer` and
 `EnsureSortSpec.ensureSort`, in that order.  All seven arms rest on it.

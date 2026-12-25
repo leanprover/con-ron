@@ -30,6 +30,7 @@
 //! `export_c::ChunkSource` over `(&F, path, offset)`, so the stream parse
 //! (`export_c::parse_source`) and its Theorem 2 stay as they are.
 
+use crate::arena::config::Config;
 use crate::arena::env::IDeclaration;
 use crate::arena::handle::NIdx;
 use crate::arena::justify::Solution;
@@ -48,25 +49,25 @@ use crate::frontend::pace::Pace;
 use crate::kernel::core_types::CheckError;
 use crate::kernel::name::Name;
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
 /// **The checker's file operations**: the class's operations a run reads files
 /// with, and the `.olean` read's heartbeat, two of the `liftIO` actions upstream
 /// hands the class (notifications: they change nothing a read returns).  A
 /// failure is the operation's message, rendered by the instance.
 pub trait CheckerFs {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// whether the path names something (a file, a directory)
     fn path_exists(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>>;
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// whether the path names a directory (through symbolic links)
     fn is_dir(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>>;
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// the path with every symbolic link resolved, absolute
     fn real_path(&self, p: &Vec<u32>) -> Result<Vec<u32>, Vec<u32>>;
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// a regular file's bytes
     fn read_bin_file(&self, p: &Vec<u32>) -> Result<Vec<u8>, Vec<u32>>;
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// A positional read: the bytes of the file at `p` from `off` up to
     /// `off + len` or the end of the file, whichever comes first.  Deviation:
     /// the class opens a handle (`openRead`) and reads it forward (`read`),
@@ -74,7 +75,7 @@ pub trait CheckerFs {
     /// keeps no state, and the reads `foldReads` makes, at `0, csz, 2·csz, …`,
     /// are the handle's in order.
     fn read_range(&self, p: &Vec<u32>, off: u64, len: u64) -> Result<Vec<u8>, Vec<u32>>;
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// the size of a regular file in bytes
     fn file_size(&self, p: &Vec<u32>) -> Result<u64, Vec<u32>>;
     /// con-leche: ConLeche/Frontend/Olean/Progress.lean:42-48 ReadNotes.say
@@ -87,83 +88,82 @@ pub trait CheckerFs {
     fn read_notes_module_loaded(&self, total: u64, size: u64);
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
 /// **A job of the worker map** (`parMapWorkers`'s `init` and `f`): a worker's
 /// first state, and one step at a position, from the worker's state, which it
 /// may read files through.  `view` is for the instance's per-job heartbeat
 /// line and is in no contract.
 pub trait Step<F: CheckerFs, S> {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// A worker's state before its first job.
     fn init(&self) -> S;
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// The job at position `k`, on the worker's state.
     fn step(&self, fs: &F, s: &mut S, k: usize) -> Result<(), (CheckError, u64)>;
-    /// con-leche: ConLeche/Driver/CheckPool.lean:101-111 jobLabel
+    /// con-leche: ConLeche/Driver/CheckPool.lean:103-107 jobLabel
     /// What the heartbeat reads a job's label off: the tier, the worker's
     /// store, the records, and the position of job 0 among them.
     fn view<'a>(&'a self, s: &'a S) -> (&'a PersTier, &'a EStore, &'a Vec<IDeclaration>, usize);
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:74-80 modularStep
+/// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
 /// **A job of the code map** (`parMapWorkers` at a stateless step that never
 /// fails, as `--olean --modular`'s): the exit code of the job at position `k`,
 /// which may read files and notify through the instance.
 pub trait CodeStep<F> {
-    /// con-leche: ConLeche/Driver/Modular.lean:74-80 modularStep
+    /// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
     /// The job at position `k`, to its exit code.
     fn code(&self, fs: &F, k: usize) -> u8;
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+/// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
 /// **A module worker's lines** (`checkModuleG`'s `diagLine`s and `outLine`s), as
 /// structured events: the notifications of a worker that may run inside the
 /// code map, where it has the instance's file operations and these, nothing
 /// else.  The instance renders each in the binary's words.
 pub trait WorkerNotes {
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// A line of the worker that reads no store.
     fn worker_note(&self, n: &WorkerNote);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// A module's worker, the run's one check, starts: the heartbeat at `pace`.
     fn module_starts(&self, pace: &Pace, m: &Name);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// A module's worker, the run's one check, has read what it checks: the
     /// heartbeat's lines about it, at `pace`.
     fn worker_read_done(&self, pace: &Pace, m: &Name, w: &WorkerRead);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// The ground hoist's receipt, the module named unless it is the run's one
     /// check (`who`).
     fn worker_hoisted(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// The failure line, the module named unless it is the run's one check.
-    fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64);
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
     /// After a compare worker's accept: its copies (`copyRecs` over the imports
     /// `x` the run added), one line each (`copyLine`), the module named unless
     /// it is the run's one check; the error that kept the lines from being made.
     fn worker_copies(&self, who: &Option<Name>, m: &Name, pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, w: &WorkerRead) -> Option<CheckError>;
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// **A worker's line that reads no store**; `bool` is the mode (`true`:
-/// `--verified`).
+/// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+/// **A worker's line that reads no store.**
 pub enum WorkerNote {
     /// a step of the worker failed: the module, the error
-    Failed(Name, CheckError, bool),
+    Failed(Name, CheckError),
     /// the embedded pin text did not decode
     EmbeddedPins(CheckError),
     /// the accept line: the module unless it is the run's one check, the own
-    /// records' count
+    /// records' count, and whether they declare non-standard axioms
     Accepted(Option<Name>, u64, bool),
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
 /// **The checker's IO**: the file operations, the worker map and the escapes.
 /// What a run prints goes through the notifications as structured events, and
 /// the instance renders them.
 pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// **The worker map** (`parMapWorkers`): `st`'s jobs at `0..n` on `workers`
     /// workers, each from `st.init()` and stepping through the jobs it claims in
     /// increasing order; the first failure in position order, or `Ok`.  Its
@@ -175,17 +175,17 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
         n: usize,
         workers: usize,
     ) -> Result<(), (CheckError, u64)>;
-    /// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+    /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
     /// **The code map** (`parMapWorkers` at `modularStep`): `st`'s jobs at
     /// `0..n` on up to `threads` threads, every one run, and their exit codes
     /// in position order; a failure to run them, its message.  Its contract is
     /// `CodesSound` (`proof/ConRon/MainTheorem/Driver.lean`): each answer is the
     /// step's at its position.
     fn par_map_codes<St: CodeStep<Self> + Sync>(&mut self, st: &St, n: usize, threads: usize) -> Result<Vec<u8>, Vec<u32>>;
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
     /// `--help`: the help text on stdout; the exit code (3 when the write fails).
     fn print_help(&mut self) -> u8;
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
     /// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
     /// **`--olean --schedule`** (con-leche's `liftIO`): the scheduler's run of
     /// `root`'s closure, one worker process per module, a compared run's
@@ -193,7 +193,7 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// checks; the settings (`a.schedule`, `a.worker_stack`) are the scheduler's
     /// to read.
     fn run_schedule(&mut self, a: &Args, root: &Name, sol: Option<&Name>) -> u8;
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
     /// The `--jobs` default: one worker per hardware thread, capped
     /// (`System.Platform.Internal.getHardwareConcurrency`).
     fn hardware_jobs(&mut self) -> u64;
@@ -204,34 +204,39 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// what a compared run builds besides its store: the solution's records, the
     /// challenge's as prepared, and the solution.
     fn keep_solution(&mut self, ds_s: Vec<IDeclaration>, ds_c: Vec<IDeclaration>, sol: Solution);
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
     /// A usage error's two lines.
     fn usage(&self, b: &Bad);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:71-76 diagLine
+    /// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+    /// **The configuration of the run that starts**, which every verdict line
+    /// names (`Config.tag`, `axiomNote`): told once, before anything is checked,
+    /// where con-leche hands the text to every line.
+    fn run_config(&self, cfg: &Config);
+    /// con-leche: ConLeche/Driver/CheckMain.lean:70-75 diagLine
     /// A diagnostic or a verdict line that reads no store.
     fn note(&self, n: &Note);
-    /// con-leche: ConLeche/Driver/Run.lean:33-36 readStarts
+    /// con-leche: ConLeche/Driver/Run.lean:32-34 readStarts
     /// The heartbeat at `pace` starts, with what the run reads.
     fn read_starts(&self, pace: &Pace, path: &Vec<u32>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
     /// The ground hoist's receipt: the records moved ahead of the pinned `Nat`
     /// operations they ground.
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
     /// The index build is about to start (`tIndex`).
     fn index_starts(&self);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
     /// The parse and the index are done: `fold` records, `file` of them the
     /// file's, `synthesised` the prelude's.
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64);
-    /// con-leche: ConLeche/Driver/Run.lean:49-55 checkStarts
+    /// con-leche: ConLeche/Driver/Run.lean:48-52 checkStarts
     /// The check phase starts: `m` jobs on `workers` workers.
     fn check_starts(&self, m: usize, workers: usize);
-    /// con-leche: ConLeche/Driver/Run.lean:57-83 checkDone
+    /// con-leche: ConLeche/Driver/Run.lean:54-72 checkDone
     /// The check phase ended, at the first failure's position or with every
     /// job passed.
     fn check_done(&self, m: usize, failure: &Option<u64>);
-    /// con-leche: ConLeche/Driver/Run.lean:33-36 readStarts
+    /// con-leche: ConLeche/Driver/Run.lean:32-34 readStarts
     /// An `.olean` run starts: the heartbeat at `pace`, with the roots it reads.
     fn oleans_read_starts(&self, pace: &Pace, roots: &Vec<Name>);
     /// con-leche: ConLeche/Frontend/Olean/Progress.lean:27-28 ReadNotes.new
@@ -244,10 +249,10 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// con-leche: ConLeche/Driver/Graph.lean:240-251 checkGraphG
     /// The graph check's accept line: the graph's modules and import edges.
     fn graph_accepted(&self, c: &Vec<(NIdx, Vec<ImportRec>)>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
-    /// The failure line: the error, the record at its fold position, the mode.
-    fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool);
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
+    /// The failure line: the error, the record at its fold position.
+    fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64);
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
     /// A compared run's solution failed its check: the failure line, as the
     /// solution's (the file `solution`).
     fn solution_failure(
@@ -257,13 +262,13 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
         ds: &Vec<IDeclaration>,
         e: &CheckError,
         i: u64,
-        verified: bool,
         solution: &Vec<u32>,
     );
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
     /// A compared run's accept: the challenge's `records` and the solution's
     /// `records_s`, and one line per justified record, `ds[k]` for each `k` of
-    /// `holes`, labelled as the challenge declares it.
+    /// `holes`, labelled as the challenge declares it; `found`: whether the
+    /// solution declares non-standard axioms.
     fn compare_accepted(
         &self,
         pers: &PersTier,
@@ -273,11 +278,11 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
         records: usize,
         solution: &Vec<u32>,
         records_s: usize,
-        verified: bool,
+        found: bool,
     );
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:232-240 foldChunks
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
 /// **The stream's reads over the file operations**: positional reads of the
 /// file at `path`, `CHUNK_SIZE` bytes each, each at the offset the last one
 /// ended, to the first empty one.  A failed read ends the input the same way
@@ -298,9 +303,9 @@ pub struct FileChunks<'a, F: CheckerFs> {
     pub err: Option<Vec<u32>>,
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:232-240 foldChunks
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
 impl<'a, F: CheckerFs> ChunkSource for FileChunks<'a, F> {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:232-240 foldChunks
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
     /// One read of up to `CHUNK_SIZE` bytes at the offset; empty at the end or
     /// on a failure, and empty for good after a failure.
     fn next_chunk(&mut self) -> Vec<u8> {

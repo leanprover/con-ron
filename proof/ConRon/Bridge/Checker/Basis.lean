@@ -425,8 +425,8 @@ structure ReadOK (s : AState) : Prop where
   readLs : ReadLsCacheOK s.caches.readLsC s.store
 
 /-- con-leche: none — `CheckOK` carries the three readback invariants. -/
-theorem CheckOK.readOK {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK eager env fe s) : ReadOK s :=
+theorem CheckOK.readOK {knot : KnotInv} {env : Env} {fe : IFEnv} {s : AState}
+    (h : CheckOK knot env fe s) : ReadOK s :=
   ⟨h.caches.readN, h.caches.readL, h.caches.readLs⟩
 
 /-- con-leche: none — **the frame of a run that renames level parameters**. -/
@@ -466,8 +466,8 @@ theorem RStep.frame {s s' : AState} (h : RStep s s') : CacheFrame s s' where
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — `CheckOK` past a renaming
 step. -/
-theorem RStep.checkOK {eager : Bool} {env : Env} {fe : IFEnv} {s s' : AState}
-    (h : RStep s s') (hc : CheckOK eager env fe s) : CheckOK eager env fe s' where
+theorem RStep.checkOK {knot : KnotInv} {env : Env} {fe : IFEnv} {s s' : AState}
+    (h : RStep s s') (hc : CheckOK knot env fe s) : CheckOK knot env fe s' where
   state := h.ok
   caches := hc.caches.monoF h.ext h.frame
   pins := hc.pins.mono h.ext h.pins

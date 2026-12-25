@@ -435,10 +435,6 @@ theorem viewBind_of_view {st : EStore} {i ty b : EIdx} {v : ENodeView}
     · simp only [Bool.not_eq_true] at hon
       rw [hon] at h; simp at h
 
-theorem viewBind_of_view_lam {st : EStore} {i ty b : EIdx}
-    (h : st.view i = some (.lam ty b)) : st.viewBind i = some (ty, b) :=
-  viewBind_of_view h (Or.inl rfl)
-
 /-! ### The same eight, in the form the twins' tag dispatch produces
 
 A twin tests `h.tag == ETag.C` (a `Bool`) and then takes the projection, so
@@ -920,29 +916,6 @@ theorem denoteProjTable_fields {st : EStore} {t : IProjTable} {p : ProjTable}
           rw [hb] at h
           obtain rfl := Option.some.inj h
           exact ⟨rfl, rfl⟩
-
-/-- con-leche: none — a denoting projection table's constructor handle denotes
-the table's constructor. -/
-theorem denoteProjTable_ctor {st : EStore} {t : IProjTable} {p : ProjTable}
-    (h : Frontend.denoteProjTable st t = some p) :
-    denoteN st.ns t.ctor = some p.ctor := by
-  simp only [Frontend.denoteProjTable] at h
-  cases hs : denoteN st.ns t.structName with
-  | none => rw [hs] at h; simp at h
-  | some sn =>
-    cases hl : Frontend.denoteNList st.ns t.levelParams with
-    | none => rw [hs, hl] at h; simp at h
-    | some lps =>
-      cases hc : denoteN st.ns t.ctor with
-      | none => rw [hs, hl, hc] at h; simp at h
-      | some ct =>
-        rw [hs, hl, hc] at h
-        cases hb : Frontend.denoteEArray st t.bodies with
-        | none => rw [hb] at h; simp at h
-        | some bs =>
-          rw [hb] at h
-          obtain rfl := Option.some.inj h
-          rfl
 
 /-- con-leche: none — a denoting constructor record: its record and its family
 handle denote, and the denotation is the constructor at both. -/

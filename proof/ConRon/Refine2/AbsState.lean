@@ -32,6 +32,7 @@ indexed `IFEnv`.
    worker reads, the twin's in its `IFEnv.base`; a layer carries its two bounds
    (`base_below`, `base_below_rec`) where the twin's base carries them.
 -/
+import ConLeche.Cached.Config
 import ConRon.Refine2.Inv
 import ConRon.Arena.Env
 import ConRon.Arena.WFProofs
@@ -316,6 +317,14 @@ structure PinsRel (rp : arena.pins.Pins) (lp : Pins) : Prop where
   normalising whatever it is handed. -/
   maxNatSize : lp.maxNatSize = ConRon.Refine.Nat.toNat rp.max_nat_size
   maxNatSizeWF : ConRon.Refine.Nat.NatWF rp.max_nat_size
+  allowAxioms : lp.allowAxioms = rp.allow_axioms
+
+/-- **The Rust's configuration as con-leche's**: this port has no partial evaluation of loops. -/
+def absConfig (c : arena.config.Config) : ConLeche.Cached.Config where
+  mode := ConRon.Refine.absMode c.mode
+  maxNatSize := ConRon.Refine.Nat.toNat c.max_nat_size
+  loopPartialEval := false
+  allowAxioms := c.allow_axioms
 
 /-! ## The whole state -/
 

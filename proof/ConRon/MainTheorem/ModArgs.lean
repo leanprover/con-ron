@@ -29,12 +29,15 @@ theorem parse_args_graph {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
     (h : driver.cli.parse_args argv = ok a) :
     a.bad = none ∧ a.check_graph = true ∧ a.olean = false ∧ a.compare = false ∧
       a.scheduled = false ∧ a.modular = false ∧ a.module = false ∧
-      a.verified = true ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
+      ChecksAs a.config false ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) w1 14#usize = ok a.search_path ∧
       a.files.val.map (·.val) = [w3.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  rw [arena.config.config_default] at hcfg0
+  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  cases Result.ok_injective hcfg0
   cases Result.ok_injective ha0
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
   have g1 : argv.val[(1#usize : Std.Usize).val]? = some w1 := by simp [hv]
@@ -82,12 +85,15 @@ theorem parse_args_module {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
     (h : driver.cli.parse_args argv = ok a) :
     a.bad = none ∧ a.check_graph = false ∧ a.olean = true ∧ a.compare = false ∧
       a.scheduled = false ∧ a.modular = false ∧ a.module = true ∧
-      a.verified = true ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
+      ChecksAs a.config false ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) w1 14#usize = ok a.search_path ∧
       a.files.val.map (·.val) = [w3.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  rw [arena.config.config_default] at hcfg0
+  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  cases Result.ok_injective hcfg0
   cases Result.ok_injective ha0
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
   have gm : argv.val[(1#usize : Std.Usize).val]? = some wm := by simp [hv]
@@ -138,12 +144,15 @@ theorem parse_args_modular {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
     (h : driver.cli.parse_args argv = ok a) :
     a.bad = none ∧ a.check_graph = false ∧ a.olean = true ∧ a.compare = false ∧
       a.scheduled = false ∧ a.modular = true ∧ a.module = false ∧
-      a.verified = true ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
+      ChecksAs a.config false ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) w1 14#usize = ok a.search_path ∧
       a.files.val.map (·.val) = [w3.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  rw [arena.config.config_default] at hcfg0
+  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  cases Result.ok_injective hcfg0
   cases Result.ok_injective ha0
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
   have gm : argv.val[(1#usize : Std.Usize).val]? = some wm := by simp [hv]

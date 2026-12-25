@@ -23,7 +23,7 @@ public import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.Core.Walks.ProjLit
 public import ConRon.Bridge.Core.Walks.PropRead
 import ConRon.Bridge.Core.Walks.IotaLeaves
-import ConRon.Bridge.Core.Walks.Former
+import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Memo
@@ -42,50 +42,54 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {eager : Bool} {env : Env} {fe : IFEnv}
+variable {knot : KnotInv} {env : Env} {fe : IFEnv}
+
+-- the fvar nodes of the recurrences' variables, by their type handle's denotation
+attribute [local bridge_grind =] denoteEView_fvar_eq optFVar_some
+attribute [local bridge_grind ←] viewOK_fvar
 
 /-! ## 1. The recurrences' terms -/
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1002-1005 byteNat — **THEOREM 1 for
 `byteNat`**: three projections. -/
 theorem byteNat_spec (s₀ : AState) (x : EIdx)
-    (hok : CheckOK eager env fe s₀) (hx : (denoteE s₀.store x).isSome = true) :
+    (hok : CheckOK knot env fe s₀) (hx : (denoteE s₀.store x).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteNat x
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store h = (denoteE s₀.store x).map ConLeche.byteNat; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.byteNat] =>
     vcgen [ConRon.Arena.byteNat, ConRon.Arena.pinUInt8, ConRon.Arena.pinBitVec,
       ConRon.Arena.pinFin, pinAt_specE,
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1127-1129 charCode — **THEOREM 1 for
 `charCode`**: four projections. -/
 theorem charCode_spec (s₀ : AState) (c : EIdx)
-    (hok : CheckOK eager env fe s₀) (hc : (denoteE s₀.store c).isSome = true) :
+    (hok : CheckOK knot env fe s₀) (hc : (denoteE s₀.store c).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.charCode c
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store h = (denoteE s₀.store c).map ConLeche.charCode; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.charCode] =>
     vcgen [ConRon.Arena.charCode, ConRon.Arena.pinChar, ConRon.Arena.pinUInt32,
       ConRon.Arena.pinBitVec, ConRon.Arena.pinFin, pinAt_specE,
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: four interns, the code point's handle's denotation carried
     -- along the extension chain to the last store
     finish (gen := 16) (ematch := 10)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:999-1000 byteListNil — **THEOREM 1 for
 `byteListNil`**. -/
-theorem byteListNil_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+theorem byteListNil_spec (s₀ : AState) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteListNil
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store h = some ConLeche.byteListNil; ⊤⦄ := by
   sym only [bridge_grind, denoteLsView_eq, ConRon.Arena.denoteLList, ← lsViewOK_single,
       viewOK_const_of_denote, ConLeche.byteListNil] =>
     vcgen [ConRon.Arena.byteListNil, ConRon.Arena.pinListNil, ConRon.Arena.pinUInt8,
       ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the spine's nodes' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -93,18 +97,18 @@ theorem byteListNil_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:995-997 byteListCons — **THEOREM 1 for
 `byteListCons`**. -/
 theorem byteListCons_spec (s₀ : AState) (x l : EIdx)
-    (hok : CheckOK eager env fe s₀) (hx : (denoteE s₀.store x).isSome = true)
+    (hok : CheckOK knot env fe s₀) (hx : (denoteE s₀.store x).isSome = true)
     (hl : (denoteE s₀.store l).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteListCons x l
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store h = opt2 ConLeche.byteListCons (denoteE s₀.store x) (denoteE s₀.store l); ⊤⦄ := by
   sym only [bridge_grind, denoteLsView_eq, ConRon.Arena.denoteLList, ← lsViewOK_single,
       viewOK_const_of_denote, ConLeche.byteListCons] =>
     vcgen [ConRon.Arena.byteListCons, ConRon.Arena.pinListCons, ConRon.Arena.pinUInt8,
       ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the spine's nodes' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -112,18 +116,18 @@ theorem byteListCons_spec (s₀ : AState) (x l : EIdx)
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:990-993 byteArrayOfList — **THEOREM 1 for
 `byteArrayOfList`**. -/
 theorem byteArrayOfList_spec (s₀ : AState) (l : EIdx)
-    (hok : CheckOK eager env fe s₀) (hl : (denoteE s₀.store l).isSome = true) :
+    (hok : CheckOK knot env fe s₀) (hl : (denoteE s₀.store l).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteArrayOfList l
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store h = (denoteE s₀.store l).map ConLeche.byteArrayOfList; ⊤⦄ := by
   sym only [bridge_grind, denoteLsView_eq, ConRon.Arena.denoteLList, ← lsViewOK_single,
       viewOK_const_of_denote, ConLeche.byteArrayOfList] =>
     vcgen [ConRon.Arena.byteArrayOfList, ConRon.Arena.pinArrayMk, ConRon.Arena.pinUInt8,
       ConRon.Arena.pinByteArrayMk,
       ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the spine's nodes' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -254,42 +258,42 @@ theorem byteOpEquations_split (d : Nat) (c : NIdx) :
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations — the first stage
 denotes `x` and `l`. -/
-theorem byteEqXL_spec (s₀ : AState) (d : Nat) (hok : CheckOK eager env fe s₀) :
+theorem byteEqXL_spec (s₀ : AState) (d : Nat) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ byteEqXL d
-    ⦃fun p s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun p s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         denoteE s'.store p.1 = some (byteX d) ∧ denoteE s'.store p.2 = some (byteL d); ⊤⦄ := by
   sym only [bridge_grind, denoteLsView_eq, ConRon.Arena.denoteLList, ← lsViewOK_single,
       viewOK_const_of_denote, byteX, byteL] =>
     vcgen [byteEqXL, ConRon.Arena.pinUInt8, ConRon.Arena.pinList,
       ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the two variables' denotations carried along the
     -- interns' extension chain to the last store
     finish (gen := 16) (ematch := 10)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations — the second stage
 denotes `i`, `Nat.zero` and `Nat.succ`. -/
-theorem byteEqIZ_spec (s₀ : AState) (d : Nat) (hok : CheckOK eager env fe s₀) :
+theorem byteEqIZ_spec (s₀ : AState) (d : Nat) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ byteEqIZ d
-    ⦃fun p s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun p s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         denoteE s'.store p.1 = some (byteI d) ∧
         denoteE s'.store p.2.1 = some (.const ConLeche.natZeroName []) ∧
         denoteN s'.store.ns p.2.2 = some ConLeche.natSuccName; ⊤⦄ := by
   sym only [bridge_grind, byteI] =>
     vcgen [byteEqIZ, ConRon.Arena.pinNat, ConRon.Arena.pinNatZero, ConRon.Arena.pinNatSucc,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      pinAt_specE, constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the variable's denotation carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations — the `let` prefix
 denotes the cited one. -/
-theorem byteEqCtx_spec (s₀ : AState) (d : Nat) (hok : CheckOK eager env fe s₀) :
+theorem byteEqCtx_spec (s₀ : AState) (d : Nat) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ byteEqCtx d
-    ⦃fun cx s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun cx s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         denoteE s'.store cx.x = some (byteX d) ∧ denoteE s'.store cx.i = some (byteI d) ∧
         denoteE s'.store cx.z = some (.const ConLeche.natZeroName []) ∧
         denoteN s'.store.ns cx.sN = some ConLeche.natSuccName ∧
@@ -299,11 +303,11 @@ theorem byteEqCtx_spec (s₀ : AState) (d : Nat) (hok : CheckOK eager env fe s�
         denoteE s'.store cx.baL = some (ConLeche.byteArrayOfList (byteL d)); ⊤⦄ := by
   sym only [bridge_grind] =>
     vcgen [byteEqCtx,
-      byteEqXL_spec (eager := eager) (env := env) (fe := fe),
-      byteEqIZ_spec (eager := eager) (env := env) (fe := fe),
-      byteListNil_spec (eager := eager) (env := env) (fe := fe),
-      byteListCons_spec (eager := eager) (env := env) (fe := fe),
-      byteArrayOfList_spec (eager := eager) (env := env) (fe := fe)] <;>
+      byteEqXL_spec (knot := knot) (env := env) (fe := fe),
+      byteEqIZ_spec (knot := knot) (env := env) (fe := fe),
+      byteListNil_spec (knot := knot) (env := env) (fe := fe),
+      byteListCons_spec (knot := knot) (env := env) (fe := fe),
+      byteArrayOfList_spec (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the stages' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -312,18 +316,18 @@ theorem byteEqCtx_spec (s₀ : AState) (d : Nat) (hok : CheckOK eager env fe s�
 `byteOpEquations`**: the `let` prefix (`byteEqCtx_spec`), then the three-way choice on the
 operation's name. -/
 theorem byteOpEquations_spec (s₀ : AState) (d : Nat) (c : NIdx) (nm : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
+    (hok : CheckOK knot env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpEquations d c
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ EqPairsDenote s'.store r (ConLeche.byteOpEquations d nm); ⊤⦄ := by
   sym only [bridge_grind, byteOpEquations_eq, eqPairsDenote_nil, eqPairsDenote_cons] =>
     vcgen [byteOpEquations_split, ConRon.Arena.pinByteArraySize, ConRon.Arena.pinByteArrayGetAsNat,
       ConRon.Arena.pinUInt8OfNat, ConRon.Arena.natModName, ConRon.Arena.pinNatMod,
       ConRon.Arena.natAp1, ConRon.Arena.natAp2, pinAt_specE,
-      byteEqCtx_spec (eager := eager) (env := env) (fe := fe),
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe),
-      byteNat_spec (eager := eager) (env := env) (fe := fe)] <;>
+      byteEqCtx_spec (knot := knot) (env := env) (fe := fe),
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe),
+      byteNat_spec (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the equations' nodes' denotations carried along the
     -- interns' extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -357,7 +361,7 @@ theorem appOfConst_eq (n : ConLeche.Name) (e : Expr) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1085-1088 appOfConst — **THEOREM 1 for
 `appOfConst`**: an application of the level-free constant `n`. -/
 theorem appOfConst_spec (s₀ : AState) (n : NIdx) (e : EIdx) (nm : ConLeche.Name) (x : Expr)
-    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
+    (hok : CheckOK knot env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
     (hx : denoteE s₀.store e = some x) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.appOfConst n e
     ⦃fun r s' => s' = s₀ ∧ r = ConLeche.appOfConst nm x; ⊤⦄ := by
@@ -388,39 +392,39 @@ theorem structTypeValued_eq (env : Env) (T : ConLeche.Name) :
 `structTypeValued`**: the stored structure is an inductive whose type ends in a sort that is
 not zero at every valuation. -/
 theorem structTypeValued_spec (s₀ : AState) (t : NIdx) (T : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (ht : denoteN s₀.store.ns t = some T) :
+    (hok : CheckOK knot env fe s₀) (ht : denoteN s₀.store.ns t = some T) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.structTypeValued fe t
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.structTypeValued env T; ⊤⦄ := by
   sym only [bridge_grind, structTypeValued_eq] =>
     vcgen [ConRon.Arena.structTypeValued,
-      formerResSort_spec (eager := eager) (env := env) (fe := fe)
+      formerResSort_spec (knot := knot) (env := env) (fe := fe)
         (tyP := (cIndVal (env.find? T)).type),
-      readLevelM_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+      readLevelM_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — the `appOfConst n`
 body. -/
 theorem fieldBodyOk_appOf_spec (s₀ : AState) (n : NIdx) (e : EIdx) (nm : ConLeche.Name)
-    (x : Expr) (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
+    (x : Expr) (hok : CheckOK knot env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
     (hx : denoteE s₀.store e = some x) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.fieldBodyOk (.appOf n) e
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.appOfConst nm x; ⊤⦄ := by
   sym only [bridge_grind] =>
     vcgen [ConRon.Arena.fieldBodyOk,
-      appOfConst_spec (eager := eager) (env := env) (fe := fe) (nm := nm) (x := x)] <;> finish
+      appOfConst_spec (knot := knot) (env := env) (fe := fe) (nm := nm) (x := x)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — the
 `(· == .const n [])` body. -/
 theorem fieldBodyOk_isConst_spec (s₀ : AState) (n : NIdx) (e : EIdx) (nm : ConLeche.Name)
-    (x : Expr) (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
+    (x : Expr) (hok : CheckOK knot env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
     (hx : denoteE s₀.store e = some x) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.fieldBodyOk (.isConst n) e
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = (x == .const nm []); ⊤⦄ := by
   sym only [bridge_grind] =>
     vcgen [ConRon.Arena.fieldBodyOk,
-      constE_specA (eager := eager) (env := env) (fe := fe)] <;> finish
+      constE_specA (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — the function as ONE
 equation over the table lookup's projections. -/
@@ -439,16 +443,16 @@ local grind_pattern [bridge_grind] isEmpty_of_denoteNList =>
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — **THEOREM 1 for
 `byteFieldOk`** at the `appOfConst n` body. -/
 theorem byteFieldOk_appOf_spec (s₀ : AState) (t n : NIdx) (T N : ConLeche.Name) (nP : Nat)
-    (hok : CheckOK eager env fe s₀) (ht : denoteN s₀.store.ns t = some T)
+    (hok : CheckOK knot env fe s₀) (ht : denoteN s₀.store.ns t = some T)
     (hn : denoteN s₀.store.ns n = some N) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteFieldOk fe t nP (.appOf n)
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteFieldOk env T nP (ConLeche.appOfConst N); ⊤⦄ := by
   sym only [bridge_grind, byteFieldOk_eq] =>
     vcgen [ConRon.Arena.byteFieldOk,
-      fieldBodyOk_appOf_spec (eager := eager) (env := env) (fe := fe) (nm := N)
+      fieldBodyOk_appOf_spec (knot := knot) (env := env) (fe := fe) (nm := N)
         (x := (projOf (env.findProj? T 0)).body),
-      structTypeValued_spec (eager := eager) (env := env) (fe := fe) (T := T)] <;>
+      structTypeValued_spec (knot := knot) (env := env) (fe := fe) (T := T)] <;>
     -- `ematch := 10`: the table entry's level parameters reach their emptiness through the
     -- entry's denotation, then its field list
     finish (ematch := 10)
@@ -456,16 +460,16 @@ theorem byteFieldOk_appOf_spec (s₀ : AState) (t n : NIdx) (T N : ConLeche.Name
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — **THEOREM 1 for
 `byteFieldOk`** at the `(· == .const n [])` body. -/
 theorem byteFieldOk_isConst_spec (s₀ : AState) (t n : NIdx) (T N : ConLeche.Name) (nP : Nat)
-    (hok : CheckOK eager env fe s₀) (ht : denoteN s₀.store.ns t = some T)
+    (hok : CheckOK knot env fe s₀) (ht : denoteN s₀.store.ns t = some T)
     (hn : denoteN s₀.store.ns n = some N) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteFieldOk fe t nP (.isConst n)
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteFieldOk env T nP (· == .const N []); ⊤⦄ := by
   sym only [bridge_grind, byteFieldOk_eq] =>
     vcgen [ConRon.Arena.byteFieldOk,
-      fieldBodyOk_isConst_spec (eager := eager) (env := env) (fe := fe) (nm := N)
+      fieldBodyOk_isConst_spec (knot := knot) (env := env) (fe := fe) (nm := N)
         (x := (projOf (env.findProj? T 0)).body),
-      structTypeValued_spec (eager := eager) (env := env) (fe := fe) (T := T)] <;>
+      structTypeValued_spec (knot := knot) (env := env) (fe := fe) (T := T)] <;>
     -- `ematch := 10`: the table entry's level parameters reach their emptiness through the
     -- entry's denotation, then its field list
     finish (ematch := 10)
@@ -495,55 +499,55 @@ theorem charTowerOk_eq (env : Env) :
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1125 byteTowerOk, charTowerOk — **THEOREM 1
 for the twin's `bitVecFinOk`**. -/
-theorem bitVecFinOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+theorem bitVecFinOk_spec (s₀ : AState) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.bitVecFinOk fe
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = bitVecFinOkP env; ⊤⦄ := by
   sym only [bridge_grind, bitVecFinOkP] =>
     vcgen [ConRon.Arena.bitVecFinOk, ConRon.Arena.pinBitVec, ConRon.Arena.pinFin,
       ConRon.Arena.pinNat, pinAt_specE,
-      byteFieldOk_appOf_spec (eager := eager) (env := env) (fe := fe)
+      byteFieldOk_appOf_spec (knot := knot) (env := env) (fe := fe)
         (T := ConLeche.bitVecName) (N := ConLeche.finName),
-      byteFieldOk_isConst_spec (eager := eager) (env := env) (fe := fe)
+      byteFieldOk_isConst_spec (knot := knot) (env := env) (fe := fe)
         (T := ConLeche.finName) (N := ConLeche.natName)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk — **THEOREM 1 for
 `byteTowerOk`**. -/
-theorem byteTowerOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+theorem byteTowerOk_spec (s₀ : AState) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteTowerOk fe
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteTowerOk env; ⊤⦄ := by
   sym only [bridge_grind, byteTowerOk_eq] =>
     vcgen [ConRon.Arena.byteTowerOk, ConRon.Arena.pinUInt8, ConRon.Arena.pinBitVec, pinAt_specE,
-      byteFieldOk_appOf_spec (eager := eager) (env := env) (fe := fe)
+      byteFieldOk_appOf_spec (knot := knot) (env := env) (fe := fe)
         (T := ConLeche.uint8Name) (N := ConLeche.bitVecName),
-      bitVecFinOk_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+      bitVecFinOk_spec (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk — **THEOREM 1 for
 `charTowerOk`**. -/
-theorem charTowerOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+theorem charTowerOk_spec (s₀ : AState) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.charTowerOk fe
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.charTowerOk env; ⊤⦄ := by
   sym only [bridge_grind, charTowerOk_eq] =>
     vcgen [ConRon.Arena.charTowerOk, ConRon.Arena.pinChar, ConRon.Arena.pinUInt32,
       ConRon.Arena.pinBitVec, pinAt_specE,
-      byteFieldOk_appOf_spec (eager := eager) (env := env) (fe := fe)
+      byteFieldOk_appOf_spec (knot := knot) (env := env) (fe := fe)
         (T := ConLeche.uint32Name) (N := ConLeche.bitVecName),
-      byteFieldOk_isConst_spec (eager := eager) (env := env) (fe := fe)
+      byteFieldOk_isConst_spec (knot := knot) (env := env) (fe := fe)
         (T := ConLeche.charName) (N := ConLeche.uint32Name),
-      bitVecFinOk_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+      bitVecFinOk_spec (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1131-1133 byteOpTowerOk — **THEOREM 1 for
 `byteOpTowerOk`**: all but `ByteArray.size` read the byte tower. -/
 theorem byteOpTowerOk_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
+    (hok : CheckOK knot env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpTowerOk fe c
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteOpTowerOk env nm; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.byteOpTowerOk] =>
     vcgen [ConRon.Arena.byteOpTowerOk, ConRon.Arena.pinByteArraySize, pinAt_specE,
-      byteTowerOk_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+      byteTowerOk_spec (knot := knot) (env := env) (fe := fe)] <;> finish
 
 end Towers
 
@@ -587,10 +591,10 @@ local grind_pattern [bridge_grind] isSome_findI =>
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:225-233 natLitSupported — **THEOREM 1 for
 `natLitSupported`** at an index known through `IFEnvOK` (`natLitSupported_run`). -/
-theorem natLitSupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
+theorem natLitSupported_specI (s₀ : AState) (hok : CheckOK knot env fe s₀)
     (hie : IFEnvOK env2 fe2 s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natLitSupported fe2
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.natLitSupported env2; ⊤⦄ :=
   AM.triple_of_run_at fun r s' h => by
     obtain ⟨hs, rfl⟩ := natLitSupported_run hok.state hok.pins hie r s' h
@@ -598,32 +602,32 @@ theorem natLitSupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported — **THEOREM 1 for
 `byteArraySupported`**: the cited `&&` chain, short-circuiting. -/
-theorem byteArraySupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
+theorem byteArraySupported_specI (s₀ : AState) (hok : CheckOK knot env fe s₀)
     (hie : IFEnvOK env2 fe2 s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteArraySupported fe2
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteArraySupported env2; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.byteArraySupported] =>
     vcgen [ConRon.Arena.byteArraySupported, ConRon.Arena.pinByteArray,
       ConRon.Arena.pinByteArrayMk, ConRon.Arena.pinArray, ConRon.Arena.pinArrayMk,
       ConRon.Arena.pinUInt8, ConRon.Arena.pinList, ConRon.Arena.pinListNil,
       ConRon.Arena.pinListCons, pinAt_specE,
-      natLitSupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
-      byteArrayTyOk_spec (eager := eager) (env := env) (fe := fe)
+      natLitSupported_specI (knot := knot) (env := env) (fe := fe) (hie := hie),
+      byteArrayTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.byteArrayName),
-      byteArrayMkTyOk_spec (eager := eager) (env := env) (fe := fe)
+      byteArrayMkTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.byteArrayMkName),
-      arrayTyOk_spec (eager := eager) (env := env) (fe := fe)
+      arrayTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.arrayName),
-      arrayMkTyOk_spec (eager := eager) (env := env) (fe := fe)
+      arrayMkTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.arrayMkName),
-      uint8TyOk_spec (eager := eager) (env := env) (fe := fe)
+      uint8TyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.uint8Name),
-      listTyOk_spec (eager := eager) (env := env) (fe := fe)
+      listTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.listName),
-      listNilTyOk_spec (eager := eager) (env := env) (fe := fe)
+      listNilTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.listNilName),
-      listConsTyOk_spec (eager := eager) (env := env) (fe := fe)
+      listConsTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.listConsName)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — as
@@ -639,33 +643,33 @@ theorem byteLitSupported_eq (env : Env) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1056-1067 byteOpGuard — **THEOREM 1 for
 `byteOpGuard`**: the three operations' support constants. -/
 theorem byteOpGuard_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hie : IFEnvOK env2 fe2 s₀)
+    (hok : CheckOK knot env fe s₀) (hie : IFEnvOK env2 fe2 s₀)
     (hn : denoteN s₀.store.ns c = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpGuard fe2 c
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteOpGuard env2 nm; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.byteOpGuard] =>
     vcgen [ConRon.Arena.byteOpGuard, ConRon.Arena.pinByteArraySize,
       ConRon.Arena.pinByteArrayGetAsNat, ConRon.Arena.pinBitVec, ConRon.Arena.pinFin,
       ConRon.Arena.pinUInt8, ConRon.Arena.natModName, ConRon.Arena.pinNatMod, pinAt_specE,
-      byteArraySupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
-      natLitSupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
-      uint8TyOk_spec (eager := eager) (env := env) (fe := fe)
+      byteArraySupported_specI (knot := knot) (env := env) (fe := fe) (hie := hie),
+      natLitSupported_specI (knot := knot) (env := env) (fe := fe) (hie := hie),
+      uint8TyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.uint8Name)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy — **THEOREM 1 for
 `byteOpTy`**: the pinned type, interned. -/
 theorem byteOpTy_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
+    (hok : CheckOK knot env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpTy c
-    ⦃fun t s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun t s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store t = some (ConLeche.byteOpTy nm); ⊤⦄ := by
   sym only [bridge_grind, ConLeche.byteOpTy] =>
     vcgen [ConRon.Arena.byteOpTy, ConRon.Arena.pinByteArraySize,
       ConRon.Arena.pinByteArrayGetAsNat, ConRon.Arena.pinByteArray, ConRon.Arena.pinNat,
       ConRon.Arena.pinUInt8, ConRon.Arena.arrowConsts, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the type's nodes' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -683,10 +687,10 @@ theorem byteOpStoredOk_eq (env : Env) (n : ConLeche.Name) :
 `byteOpStoredOk`**: the pinned type interned (`byteOpTy_spec`), then one comparison with the
 stored definition's (`defnLpFreeTyIs_rel`). -/
 theorem byteOpStoredOk_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hie : IFEnvOK env2 fe2 s₀)
+    (hok : CheckOK knot env fe s₀) (hie : IFEnvOK env2 fe2 s₀)
     (hn : denoteN s₀.store.ns c = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpStoredOk fe2 c
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteOpStoredOk env2 nm; ⊤⦄ := by
   simp only [ConRon.Arena.byteOpStoredOk]
   refine triple_seq (byteOpTy_spec s₀ c nm hok hn) ?_

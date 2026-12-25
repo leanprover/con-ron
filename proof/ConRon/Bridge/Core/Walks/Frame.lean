@@ -26,8 +26,8 @@ implications in the same structure, which is what makes `.trans` compose.
 
 The equation is a conjunct of `Bridge/Specs.lean`'s three readback specs, so
 the frame is read off the spec a walk already uses, with no body copy of the
-readback and no unfolding past its spec.  `ReadbackFrame.ofReadL` /
-`.ofReadN` / `.ofReadLs` below are one constructor per readback, taking the
+readback and no unfolding past its spec.  `ReadbackFrame.ofReadL` and
+`.ofReadLs` below are one constructor per readback, taking the
 spec's own conjuncts.
 -/
 module
@@ -73,15 +73,9 @@ structure ReadbackFrame (s₀ s' : AState) : Prop where
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:51 CSOK.insertWhnfCoreC (the
 frame half) — **the ten clauses that did not move**, recovered from the
 one equation, plus the three that did, carried by the frame itself. -/
-theorem CacheOK.ofReadbackFrame {eager : Bool} {env : Env} {s s' : AState}
-    (h : CacheOK eager env s) (hf : ReadbackFrame s s') : CacheOK eager env s'
+theorem CacheOK.ofReadbackFrame {knot : KnotInv} {env : Env} {s s' : AState}
+    (h : CacheOK knot env s) (hf : ReadbackFrame s s') : CacheOK knot env s'
     where
-  whnfCore := by rw [hf.caches, hf.store]; exact h.whnfCore
-  whnfCoreCheap := by rw [hf.caches, hf.store]; exact h.whnfCoreCheap
-  whnf := by rw [hf.caches, hf.store]; exact h.whnf
-  infer := by rw [hf.caches, hf.store]; exact h.infer
-  inferIO := by rw [hf.caches, hf.store]; exact h.inferIO
-  defeq := by rw [hf.caches, hf.store]; exact h.defeq
   lvlEq := by rw [hf.caches, hf.store]; exact h.lvlEq
   lvlsEq := by rw [hf.caches, hf.store]; exact h.lvlsEq
   constTy := by rw [hf.caches, hf.store]; exact h.constTy
@@ -90,14 +84,14 @@ theorem CacheOK.ofReadbackFrame {eager : Bool} {env : Env} {s s' : AState}
   readL := hf.readL h.readL
   readN := hf.readN h.readN
   readLs := hf.readLs h.readLs
-  eager := by rw [hf.caches, hf.store]; exact h.eager
+  knot := by rw [hf.caches, hf.store]; exact h.knot
 
 /-- con-leche: none — **`CheckOK` across a readback frame**: the store, the
 pins and the environment index did not move, so only the cache clause has
 content.  This is the theorem every non-slot walk of the tier ends on. -/
-theorem CheckOK.ofReadbackFrame {eager : Bool} {env : Env} {fe : IFEnv}
-    {s s' : AState} (h : CheckOK eager env fe s) (hf : ReadbackFrame s s') :
-    CheckOK eager env fe s' :=
+theorem CheckOK.ofReadbackFrame {knot : KnotInv} {env : Env} {fe : IFEnv}
+    {s s' : AState} (h : CheckOK knot env fe s) (hf : ReadbackFrame s s') :
+    CheckOK knot env fe s' :=
   CheckOK.ofCache h (CacheOK.ofReadbackFrame h.caches hf) hf.store hf.pins
 
 /-! ## 3. The frame from `Bridge/Specs.lean`'s three readback specs
@@ -123,27 +117,6 @@ theorem ReadbackFrame.ofReadL {s0 s1 : AState}
   readN := fun hn => by
     have hN : s1.caches.readNC = s0.caches.readNC := by rw [hc]
     rw [hN, hst]; exact hn
-  readLs := fun hn => by
-    have hLs : s1.caches.readLsC = s0.caches.readLsC := by rw [hc]
-    rw [hLs, hst]; exact hn
-
-/-- con-leche: none — the frame of a `readNameM` call. -/
-theorem ReadbackFrame.ofReadN {s0 s1 : AState}
-    (hst : s1.store = s0.store) (hm : s1.memos = s0.memos)
-    (hp : s1.pins = s0.pins)
-    (hc : s1.caches = { s0.caches with readNC := s1.caches.readNC })
-    (hN : ReadNCacheOK s1.caches.readNC s1.store) : ReadbackFrame s0 s1 where
-  store := hst
-  memos := hm
-  pins := hp
-  caches := by
-    have hL : s1.caches.readLC = s0.caches.readLC := by rw [hc]
-    have hLs : s1.caches.readLsC = s0.caches.readLsC := by rw [hc]
-    rw [hL, hLs]; exact hc
-  readL := fun hl => by
-    have hL : s1.caches.readLC = s0.caches.readLC := by rw [hc]
-    rw [hL, hst]; exact hl
-  readN := fun _ => hN
   readLs := fun hn => by
     have hLs : s1.caches.readLsC = s0.caches.readLsC := by rw [hc]
     rw [hLs, hst]; exact hn

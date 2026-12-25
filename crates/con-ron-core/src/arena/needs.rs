@@ -270,7 +270,7 @@ pub fn needs_rules(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:106-111 strFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:109-114 strFootprint
 /// **What a string literal's meaning reads**, beyond `String` (task #657),
 /// pushed onto `xs`: the byte array literal's constants (`str_lit_names`' first
 /// `BYTE_LIT_COUNT`), `String.ofByteArray` and `ByteArray.IsValidUTF8`.
@@ -292,7 +292,7 @@ pub fn str_footprint(st: &mut AState, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckE
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:116-126 ofListFootprint
 /// **What a certificate of the old string-literal rule reads** (task #662), at
 /// `String.ofList` or `Char.ofNat`, pushed onto `xs`: `Char` and the projections
 /// of its code point (`Char`, `UInt32`, `BitVec`, `Fin`), the `Nat` basis,
@@ -325,7 +325,7 @@ pub fn of_list_footprint(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:116-126 ofListFootprint
 /// The footprint's `Nat.ble`, `Eq`, `Bool`, `Bool.true`, then the
 /// `String.ofList` part.
 pub fn of_list_footprint_rest(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
@@ -358,7 +358,7 @@ pub fn of_list_footprint_rest(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Resul
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:116-126 ofListFootprint
 /// The `String.ofList` part: `String`, `str_footprint`, `Nat.add`, `Nat.div`,
 /// `Nat.mod`, `List.utf8Encode`.
 pub fn of_list_footprint_string(st: &mut AState, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
@@ -394,7 +394,7 @@ pub fn of_list_footprint_string(st: &mut AState, xs: Vec<NIdx>) -> Result<Vec<NI
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:203-215 pinFootprint` — **the names a
 /// pinned constant's fast path reads**: a certified `Nat` operation's
 /// dependencies and the `Nat` basis (and `Bool` for the comparisons and the
@@ -426,7 +426,7 @@ pub fn pin_footprint(st: &mut AState, n: &NIdx) -> Result<Vec<NIdx>, CheckError>
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint
 /// The last three summands, pushed onto `xs`: a byte array operation's reads,
 /// `String`'s footprint, the old string-literal rule's names' footprints.
 pub fn pin_footprint_lits(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
@@ -474,7 +474,7 @@ pub fn pin_footprint_lits(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Ve
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:203-215 pinFootprint` — the first
 /// summand: the operation's dependencies, the `Nat` basis, and `Bool` for
 /// `Nat.beq`, `Nat.ble` and the division (`dms`, the cited
@@ -519,7 +519,7 @@ pub fn pin_footprint_nat(st: &mut AState, n: &NIdx, dms: &Vec<NIdx>) -> Result<V
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:203-215 pinFootprint` — the second
 /// summand, pushed onto `xs`: a compiler-trust operation's element type.
 pub fn pin_footprint_reduce(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {

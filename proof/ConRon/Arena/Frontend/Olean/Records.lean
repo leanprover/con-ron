@@ -199,7 +199,7 @@ def checkedCodes (st : EStore) (ds : Array IDeclaration) : Std.HashSet Nat :=
     | some code => s.insert code
     | none => s) {}
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:199-208 readOtherValuesGo
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:200-209 readOtherValuesGo
 `readOtherValues`'s walk over the references, the cache carried along; each value read is
 dropped. -/
 def readOtherValuesGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)
@@ -212,7 +212,7 @@ def readOtherValuesGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Arr
       | (_, .error e) => pure (.error e)
       | (c, .ok _) => readOtherValuesGo fs pk sp values seen c codes
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:210-215 readOtherValues
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:211-216 readOtherValues
 **The values of `codes` that no theorem's record of `checked` holds, read and dropped**: the
 values no check of `checked` reads.  `.error` where one does not decode. -/
 def readOtherValues (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)

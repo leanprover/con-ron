@@ -69,7 +69,7 @@ answering it under every flag inference that accepts them. -/
     {wr : ConRon.Arena.Frontend.Olean.WorkerReads} {wrC : ConLeche.Frontend.Olean.WorkerReads}
     {own : Std.HashSet NIdx} {ownC : Std.HashSet ConLeche.Name}
     {roots : Array NIdx} {rootsC : Array ConLeche.Name} {r : ConRon.Arena.Modular.Reach},
-    sp.bare = sp → DriverOK s → s.store.scratchOn = false → PinsRel s.store pk →
+    sp.bare = sp → ModOK s → s.store.scratchOn = false → PinsRel s.store pk →
     denoteN s.store.ns m = some mC → WorkerReadsRel s.store wr wrC → LoadsKeys wr.loads wrC.loads →
     SetRel s.store own ownC → ListRel (NR s.store) roots.toList rootsC.toList →
     ConRon.Arena.Modular.reach (modelFs F) pk sp m wr own roots s = .ok (r, s') →
@@ -133,7 +133,7 @@ statements. -/
 theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     {pins : List INatOpPinSet} {pinsC : List NatOpPinSet} {m : NIdx} {mC : ConLeche.Name}
     {x : Array (ImportF NIdx)} {xC : Array ImportRec} {w : ConRon.Arena.Modular.WorkerRead}
-    {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+    {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     (hpins : PinsDenote s.store pins pinsC) (hm : denoteN s.store.ns m = some mC)
     (hx : ImpsD s.store x xC)
     (h : ConRon.Arena.Modular.workerRead (modelFs F) sp pins m x s = .ok (.ok w, s')) :
@@ -142,7 +142,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   -- the reader's pins
   obtain ⟨pk, s₁, h1, h⟩ := AM.bind_ok h
   obtain ⟨hst1, hpk⟩ := oleanPins_run hok.state hoff h1
-  have hok1 := DriverOK.of_parse hok hst1
+  have hok1 := ModOK.of_parse hok hst1
   have hoff1 : s₁.store.scratchOn = false := by rw [hst1.scratch]; exact hoff
   have hm1 := denoteN_ext hm hst1.ext
   -- the private files
@@ -157,7 +157,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   obtain ⟨l, expo⟩ := le
   have hctx1 : Ctx pk s₁ := ⟨hok1.state, hoff1, hpk.nulls⟩
   obtain ⟨hst4, lC, expoC, hgf, hload, hviews, hexp, hat, hl, hfront⟩ := hH hsp hctx1 hpk hm1 h3 h4
-  have hok4 := DriverOK.of_parse hok1 hst4
+  have hok4 := ModOK.of_parse hok1 hst4
   have hoff4 : s₄.store.scratchOn = false := by rw [hst4.scratch]; exact hoff1
   have hpk4 := hpk.ext hst4.ext
   -- the reads
@@ -165,7 +165,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   obtain ⟨hst5, wrC, hgr, hwr, hkeys⟩ :=
     workerReads_run hsp ⟨hok4.state, hoff4, hpk4.nulls⟩ (denoteN_ext hm1 hst4.ext)
       (hx.ext (hst1.ext.trans hst4.ext)) h5
-  have hok5 := DriverOK.of_parse hok4 hst5
+  have hok5 := ModOK.of_parse hok4 hst5
   have hoff5 : s₅.store.scratchOn = false := by rw [hst5.scratch]; exact hoff4
   -- the solution's closure does not hold the challenge
   dsimp only at h
@@ -184,7 +184,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   have hl5 := hl.ext hst5.ext
   obtain ⟨hst7, hpds, dsC, hrecC, hds⟩ :=
     ownRecords_run hok5.state hoff5 hok5.pins (hpk4.ext hst5.ext) hl5 h7
-  have hok7 := DriverOK.of_parse hok5 hst7
+  have hok7 := ModOK.of_parse hok5 hst7
   have hoff7 : s₇.store.scratchOn = false := by rw [hst7.scratch]; exact hoff5
   have hw7 := nsWF_of_StateOK hok7.state
   have hx7 : ImpsD s₇.store x xC := hx.ext (((hst1.ext.trans hst4.ext).trans hst5.ext).trans hst7.ext)
@@ -203,7 +203,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   unfold ConRon.Arena.Modular.workerReach at h8
   -- the holes
   obtain ⟨u, s₉, h9, h⟩ := AM.bind_ok h8
-  obtain ⟨hst9, -⟩ := ownHolesOk_run (mC := mC) hok7 hoff7 (usedRel_ownUses hl7) hx7
+  have hst9 := ownHolesOk_run hok7 hoff7 (usedRel_ownUses hl7) hx7
     hwr7.index.first hpds hds h9
   have hx9 := hx7.ext hst9.ext
   have hw9 := nsWF_of_StateOK hst9.ok.state
@@ -284,7 +284,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
 
 /-- The names of a list of records, as the consts of their records. -/
 theorem recsConsts_names (ds : List Declaration) :
-    (ConLeche.Cached.recsConsts ds).map (·.name) = ds.flatMap ConLeche.Modular.declNames := by
+    (ConLeche.Cached.recsConsts false ds).map (·.name) = ds.flatMap ConLeche.Modular.declNames := by
   simp only [ConLeche.Cached.recsConsts, List.map_flatMap]
   rfl
 
@@ -301,7 +301,7 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
     (hR : ReachRunHyp) {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     {pins : List INatOpPinSet} {pinsC : List NatOpPinSet} {m : NIdx} {mC : ConLeche.Name}
     {x : Array (ImportF NIdx)} {xC : Array ImportRec} {w : ConRon.Arena.Modular.WorkerRead}
-    {s s' sO sE w₁ : AState} {I : IStreamIndex} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+    {s s' sO sE w₁ : AState} {I : IStreamIndex} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     (hpp : PersPins s) (hpps : PersPinSets pins) (hpins : PinsDenote s.store pins pinsC)
     (hm : denoteN s.store.ns m = some mC) (hx : ImpsD s.store x xC)
     (h : ConRon.Arena.Modular.workerRead (modelFs F) sp pins m x s = .ok (.ok w, s'))
@@ -318,7 +318,7 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
   -- the home's values no own job reads
   obtain ⟨hstO, hother⟩ := Frontend.Olean.readOtherValues_run hsp hst'.ok.state hw.nulls hvals'
     hw.cache hown' hO
-  have hst : DStep s sO := hst'.trans ⟨DriverOK.of_parse hst'.ok hstO, hstO.ext, hstO.pins,
+  have hst : DStep s sO := hst'.trans ⟨ModOK.of_parse hst'.ok hstO, hstO.ext, hstO.pins,
     by rw [hstO.scratch]; exact hst'.scratch⟩
   have hpp' : PersPins sO := hpp.mono hst.pins
   have hpins' : PinsDenote sO.store pins pinsC := hpins.mono hst.ext
@@ -339,23 +339,25 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
   -- the context, from the reach under any inference (the trivial one)
   obtain ⟨_, _, hr0⟩ := hw.reach (fun _ _ => .ok ()) rfl
   obtain ⟨hord, -, -, hwfC, -⟩ := ConLeche.Driver.reach_ok hr0
-  have hndC : ((ConLeche.Cached.recsConsts wC.reach.ctx.toList).map (·.name)).Nodup := by
+  have hndC : ((ConLeche.Cached.recsConsts false wC.reach.ctx.toList).map (·.name)).Nodup := by
     rw [recsConsts_names]; exact hw.nodup
   -- the inferred flags, at the frozen index
   have hP' := hP
   obtain ⟨parts, hbuild, -⟩ := hP
   obtain ⟨hokE, hxE, hpinsE, hoffE, hIE, hpIE⟩ :=
     buildIndex_run constsSpec tablesSpec hst.ok hpp' hst.scratch hpd hden hbuild
+  rw [hst.ok.noAxioms] at hIE
   have hpre : ∀ k ≤ wC.reach.ctx.toList.length,
       ConLeche.EnvWF (ConLeche.streamEnv (wC.reach.ctx.toList.take k)) ∧
-        ((ConLeche.Cached.recsConsts (wC.reach.ctx.toList.take k)).map (·.name)).Nodup := by
+        ((ConLeche.Cached.recsConsts false (wC.reach.ctx.toList.take k)).map (·.name)).Nodup := by
     intro k _
     refine ⟨ConLeche.Driver.envWF_prefix hord hwfC, ?_⟩
     rw [recsConsts_names]
     have hn := hw.nodup
     rw [← List.take_append_drop k wC.reach.ctx.toList, List.flatMap_append] at hn
     exact (List.nodup_append.mp hn).1
-  obtain ⟨-, hfl⟩ := inferFlags_run hk hokE.pins (hpp'.mono hpinsE) hokE.state.wf hoffE hIE hpIE hpre
+  obtain ⟨-, hfl⟩ := inferFlags_run hk hokE.pins (hpp'.mono hpinsE)
+    (by rw [hpinsE]; exact hst.ok.noAxioms) hokE.state.wf hoffE hIE hpIE hpre
     hw.persCtx (denoteDecls_ext hxE _ _ hctx)
     (listRel_ext (fun _ _ hq => ⟨denoteN_ext hq.1 (hstO.ext.trans hxE),
       denoteStmt_ext (hstO.ext.trans hxE) hq.2⟩) hw.pend)
@@ -365,7 +367,9 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
   rw [hstart] at hP'
   obtain ⟨hpure, hjobv⟩ := Arena.pooledOleanAcceptsFrom_bridge (ctxC := wC.reach.ctx.toList)
     (ownC := wC.own.toList) (s₀ := s') hk hind hst.ok hst.scratch hpp' hpps hpins' hpd hden
-    hst'.ok.state.wf hst'.scratch (PExt.of_ext hstO.ext) hvals' hw.nulls hsp hwfC hndC hw.cache hP'
+    hst'.ok.state.wf hst'.scratch (PExt.of_ext hstO.ext) hvals' hw.nulls hsp
+    (by rw [hst.ok.noAxioms]; exact hwfC) (by rw [hst.ok.noAxioms]; exact hndC) hw.cache hP'
+  rw [hst.ok.noAxioms] at hpure
   -- every theorem's value of the home read: by its own job, or by the pass over the others
   have hhv : ConLeche.Driver.HomeValues sp F mC wC := fun code hcode => by
     rcases hother code (Frontend.Olean.loadedValueCodes_rel hst'.ok.state.wf hw.homeRel hcode)
@@ -385,13 +389,14 @@ from `start` and the inferred flags.
 theorem workerStage_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH : HomeHyp)
     (hR : ReachRunHyp) {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     {names : List ConLeche.Name} {hs : List NIdx} {m : NIdx} {mC : ConLeche.Name}
-    {pinsC : List NatOpPinSet} {maxNatSize : Nat} {pins : List INatOpPinSet}
+    {pinsC : List NatOpPinSet} {cfg : ConLeche.Cached.Config} {pins : List INatOpPinSet}
     {x : Array (ImportF NIdx)} {xC : Array ImportRec} {w : ConRon.Arena.Modular.WorkerRead}
     {sA sB sC sD sO sE w₁ : AState} {I : IStreamIndex}
     (hA : internReservedPins (AState.init EStore.empty) = .ok ((), sA))
     (hN : (mC :: names).mapM ConRon.Arena.internName sA = .ok (m :: hs, sB))
     (hx : ListRel (NR sB.store) (m :: hs) (mC :: names) → ImpsD sB.store x xC)
-    (hE : internAllPins pinsC maxNatSize sB = .ok (pins, sC))
+    (hE : internAllPins pinsC cfg sB = .ok (pins, sC))
+    (hcfg : cfg.allowAxioms = false)
     (hW : ConRon.Arena.Modular.workerRead (modelFs F) sp pins m x sC = .ok (.ok w, sD))
     (hO : ConRon.Arena.Frontend.Olean.readOtherValues (modelFs F) w.pins sp w.values w.cache w.own
       (ConRon.Arena.Frontend.Olean.loadedValueCodes sD.store w.home #[]) sD = .ok (.ok (), sO))
@@ -404,11 +409,11 @@ theorem workerStage_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH : H
   obtain ⟨hokA, -, hpinsA, hppA, hoffA, -, hcachesA⟩ := internReservedPins_run hok0 rfl hA
   obtain ⟨hstB, hnr⟩ := internNames_run hokA hoffA (mC :: names) hN
   have hoffB : sB.store.scratchOn = false := by rw [hstB.scratch]; exact hoffA
-  obtain ⟨hokC, hxC, hpinsC, hppC, hipins, hpps, hoffC, hcachesC, -⟩ :=
+  obtain ⟨hokC, hxC, hpinsC, hppC, hipins, hpps, hoffC, hcachesC, -, halC⟩ :=
     internAllPins_run hstB.ok (hpinsA.mono hstB.ext hstB.pins) (hppA.mono hstB.pins) hoffB hE
-  have hdC : DriverOK sC := DriverOK.start hokC hpinsC
+  have hdC : ModOK sC := ⟨DriverOK.start hokC hpinsC
     (((CacheOK.of_empty (s := sA) (by rw [hcachesA]; exact hc0)).monoF hstB.ext hstB.cframe).mono
-      hxC hcachesC)
+      hxC hcachesC), by rw [halC, hcfg]⟩
   have hm : denoteN sC.store.ns m = some mC := by
     cases hnr with
     | cons h1 _ => exact denoteN_ext h1 hxC

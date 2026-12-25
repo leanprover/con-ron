@@ -53,6 +53,8 @@ import ConRon.Bridge.Frontend.Chunks
 public import ConRon.Arena.Frontend.Prelude
 public import ConLeche.Frontend.NatOpGround
 import ConRon.Bridge.Checker.NatOpNames
+import ConRon.Bridge.Checker.BuiltinNames
+public import ConLeche.Kernel.Install
 import ConRon.Bridge.Frontend.Shared
 import Std.Data.HashSet.Lemmas
 public import Init.Internal.Order.While
@@ -84,6 +86,57 @@ def PersPreludeIx (pre : PreludeIx) : Prop := PersDecls pre.decls
 
 /-! ## The prelude's own parse -/
 
+/-- con-leche: none — a handle of a denoting list denotes a name of the list denoted. -/
+theorem denoteNList_mem_handle {st : NStore} :
+    ∀ {hs : List NIdx} {xs : List ConLeche.Name},
+      ConRon.Arena.Frontend.denoteNList st hs = some xs →
+      ∀ n ∈ hs, ∃ x ∈ xs, denoteN st n = some x
+  | [], _, _, n, hn => by cases hn
+  | a :: hs, xs, h, n, hn => by
+    simp only [ConRon.Arena.Frontend.denoteNList] at h
+    split at h
+    · rename_i x xs' hx hxs
+      cases h
+      rcases List.mem_cons.1 hn with rfl | hn
+      · exact ⟨x, List.mem_cons_self .., hx⟩
+      · obtain ⟨y, hy, hd⟩ := denoteNList_mem_handle hxs n hn
+        exact ⟨y, List.mem_cons_of_mem _ hy, hd⟩
+    · cases h
+
+/-- con-leche: ConLeche/Frontend/Prelude.lean:71-87 builtinPreludeE_names — **the check of the
+prelude's names**: every record of a denoted stream that passes it is of a constant the checker
+knows. -/
+theorem allBuiltin_run {s : AState} (hok : StateOK s) {known : List NIdx}
+    (hkn : denoteNL s.store known ConLeche.builtinNames) {ds : Array IDeclaration}
+    {dsC : Array Declaration} (hd : denoteDeclArray s.store ds = some dsC)
+    (h : allBuiltin known ds.toList = true) :
+    ∀ d ∈ dsC.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames := by
+  rw [denoteDeclArray_iff] at hd
+  revert hd h
+  generalize ds.toList = l
+  generalize dsC.toList = lC
+  intro hd h
+  induction l generalizing lC with
+  | nil =>
+    simp only [denoteDecls, Option.some.injEq] at hd
+    subst hd
+    intro d hd; cases hd
+  | cons a l ih =>
+    simp only [denoteDecls] at hd
+    split at hd
+    case h_2 => cases hd
+    rename_i x xs ha hl
+    cases hd
+    simp only [allBuiltin, List.all_cons, Bool.and_eq_true, List.any_eq_true] at h
+    obtain ⟨⟨n, hn, hc⟩, h⟩ := h
+    intro d hdm
+    rcases List.mem_cons.mp hdm with rfl | hdm
+    · obtain ⟨nm, hnm, hdn⟩ := denoteNList_mem_handle (declNames_denote ha) n hn
+      refine ⟨nm, hnm, ?_⟩
+      rw [denoteNList_contains hok.wf _ _ (denoteNL_toList _ _ hkn) _ _ hdn] at hc
+      exact List.contains_iff_mem.mp hc
+    · exact ih _ hl h d hdm
+
 /-- con-leche: ConLeche/Frontend/Prelude.lean:67 builtinPreludeE — **the
 built-in prelude parses to a con-leche prelude index**, parametrically in the
 bytes: whatever `preludeText` is, `parseBytes_run` gives the con-leche parse
@@ -100,7 +153,8 @@ theorem builtinPreludeE_run
     (hpins : PinsOK s)
     {pre : PreludeIx} (hrun : builtinPreludeE s = .ok (.ok pre, s')) :
     ParseStep s s' ∧ PersPreludeIx pre ∧
-      ∃ preC, PreludeIxRel s'.store pre preC := by
+      ∃ preC, PreludeIxRel s'.store pre preC ∧
+        ∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames := by
   rw [builtinPreludeE] at hrun
   obtain ⟨x, s₁, hpb, hrest⟩ := AM.bind_ok hrun
   cases x with
@@ -109,11 +163,16 @@ theorem builtinPreludeE_run
     exact absurd (AM.pure_ok hrest).1 (by simp)
   | ok r =>
     simp only [] at hrest
-    obtain ⟨hv, hs⟩ := AM.pure_ok hrest
-    simp only [Except.ok.injEq] at hv
-    subst hv; subst hs
     obtain ⟨hstep, hpers, rc, -, hrel⟩ := parseBytes_run hok hoff hpins hpb
-    exact ⟨hstep, hpers, ⟨rc.decls⟩, hrel.decls⟩
+    obtain ⟨known, s₂, hk, hrest⟩ := AM.bind_ok hrest
+    obtain ⟨hstep', hkn⟩ := builtinNames_run hstep.ok (by rw [hstep.scratch]; exact hoff)
+      (hpins.mono hstep.ext hstep.pins) hk
+    rcases AM.ite_ok hrest with ⟨hall, hrest⟩ | ⟨-, hrest⟩
+    · obtain ⟨hv, rfl⟩ := AM.pure_ok hrest
+      cases hv
+      have hd := denoteDeclArray_ext hstep'.ext hrel.decls
+      exact ⟨hstep.trans hstep', hpers, ⟨rc.decls⟩, hd, allBuiltin_run hstep'.ok hkn hd hall⟩
+    · exact absurd (AM.pure_ok hrest).1 (by simp)
 
 /-! ## The prelude's front -/
 

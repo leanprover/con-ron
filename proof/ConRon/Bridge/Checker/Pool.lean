@@ -42,19 +42,19 @@ open ConLeche ConRon.Arena
 
 /-- con-leche: ConLeche/Verify/Cached/DeclPushes.lean:710 checkDeclStepC_pushes — the pure
 kernel's pushes and freshness, as `Pooled.lean` takes them. -/
-theorem kernelPushes (pinsP : List NatOpPinSet) : KernelPushes pinsP :=
+theorem kernelPushes (allow : Bool) (pinsP : List NatOpPinSet) : KernelPushes allow pinsP :=
   fun h => ⟨ConLeche.Cached.checkDecl_pushes h, ConLeche.Cached.checkDecl_fresh h⟩
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob — **a record's check at its view
 is con-leche's step**: the per-declaration bridge. -/
-theorem recordSpec {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
-    (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) : RecordSpec pins pinsP := by
-  intro env I k pd d s s' hok hpins hd hrun
+theorem recordSpec {allow : Bool} {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
+    (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) : RecordSpec allow pins pinsP := by
+  intro env I k pd d s s' hok hal hpins hd hrun
   simp only [recordCheck, checkRecord] at hrun
   obtain ⟨fe', s₂, hc, k3⟩ := AM.bind_ok hrun
   obtain ⟨-, rfl⟩ := AM.pure_ok k3
   obtain ⟨hst₂, hx₂, hp₂, hrun₂⟩ := Arena.checkDecl_bridge hk hind hok hpins hd hc
-  exact ⟨hst₂, hx₂, hp₂, hrun₂⟩
+  exact ⟨hst₂, hx₂, hp₂, hal ▸ hrun₂⟩
 
 /-- con-leche: none — a stream's denotation, record by record. -/
 theorem denoteDecls_getElem {st : EStore} :
@@ -97,8 +97,8 @@ theorem Arena.pooledAccepts_bridge
     (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
     (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
     (hrun : Arena.PooledAccepts .verified pins ds s I s') :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
-      = .ok (ConLeche.streamEnv dsP) := by
+    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) s.pins.allowAxioms pinsP dsP
+      = .ok (ConLeche.streamEnv dsP (allowAxioms := s.pins.allowAxioms)) := by
   obtain ⟨parts, hidx, hcov, -, hinc, hacc⟩ := hrun
   obtain ⟨hst', hx, hp', -, hI, hpI⟩ := buildIndex_run constsSpec tablesSpec hst hpersPins hoff hpd hden hidx
   have hx' := PExt.of_ext hx
@@ -107,8 +107,8 @@ theorem Arena.pooledAccepts_bridge
       Frontend.denoteDecl s'.store ds[i] = some dsP[i] := fun i hi => by
     obtain ⟨hi', h⟩ := hget i (by simpa using hi)
     exact ⟨hi', Frontend.denoteDecl_ext hx (by simpa using h)⟩
-  exact pooled_fold_records (recordSpec hk hind) (kernelPushes pinsP) hpp hst'.state
-    (hst.pins.pmono hpersPins hx' hp') (hpersPins.mono hp') (PinsDenote.mono hx pins pinsP hpins)
+  exact pooled_fold_records (recordSpec hk hind) (kernelPushes _ pinsP) hpp hst'.state
+    (hst.pins.pmono hpersPins hx' hp') (hpersPins.mono hp') (by rw [hp']) (PinsDenote.mono hx pins pinsP hpins)
     hpd (by simpa using hlen) hden' hI hpI parts hcov hinc hacc
 
 open ConRon.Arena.Frontend.Olean (OleanPins ModRef) in
@@ -134,9 +134,9 @@ theorem Arena.pooledOleanAccepts_bridge
     (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
     (hrun : Arena.PooledOleanAccepts (Frontend.Olean.modelFs F) pk sp values .verified pins ds s
       I s') :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP
+    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) s.pins.allowAxioms pinsP
       (fillStream sp F valuesP dsP) =
-        .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) ∧
+        .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP) (allowAxioms := s.pins.allowAxioms)) ∧
       ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
   obtain ⟨parts, hidx, hcov, -, hinc, hacc⟩ := hrun
   obtain ⟨hst', hx, hp', -, hI, hpI⟩ := buildIndex_run constsSpec tablesSpec hst hpersPins hoff hpd hden hidx
@@ -146,8 +146,8 @@ theorem Arena.pooledOleanAccepts_bridge
       Frontend.denoteDecl s'.store ds[i] = some dsP[i] := fun i hi => by
     obtain ⟨hi', h⟩ := hget i (by simpa using hi)
     exact ⟨hi', Frontend.denoteDecl_ext hx (by simpa using h)⟩
-  exact pooled_fold_oleans (recordSpec hk hind) (kernelPushes pinsP) hpp hst'.state
-    (hst.pins.pmono hpersPins hx' hp') (hpersPins.mono hp') (PinsDenote.mono hx pins pinsP hpins)
+  exact pooled_fold_oleans (recordSpec hk hind) (kernelPushes _ pinsP) hpp hst'.state
+    (hst.pins.pmono hpersPins hx' hp') (hpersPins.mono hp') (by rw [hp']) (PinsDenote.mono hx pins pinsP hpins)
     hpd (by simpa using hlen) hden' hI hpI hwf₀ hoff₀ (hx₀.trans hx') hv₀ hnu₀ hsp parts hcov hinc
     hacc
 

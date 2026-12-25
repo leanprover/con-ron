@@ -243,7 +243,7 @@ def oracleNotes : frontend.checker_io.WorkerNotes Tape where
   module_starts _ _ _ := ok ()
   worker_read_done _ _ _ _ := ok ()
   worker_hoisted _ _ _ _ _ := ok ()
-  worker_verdict_failure _ _ _ _ _ _ _ _ := ok ()
+  worker_verdict_failure _ _ _ _ _ _ _ := ok ()
   worker_copies o who m pers st x w := ok (o.oracle.copies who m pers st x w)
 
 /-- **The model instance**: `fs`'s file operations, the oracle's escapes, the two maps as their
@@ -265,6 +265,7 @@ noncomputable def snapshotIo (fs : ConLeche.FS) : frontend.checker_io.CheckerIo 
   keep_heap o _ _ _ := ok o
   keep_solution o _ _ _ := ok o
   usage _ _ := ok ()
+  run_config _ _ := ok ()
   note _ _ := ok ()
   read_starts _ _ _ := ok ()
   hoisted _ _ _ _ := ok ()
@@ -276,8 +277,8 @@ noncomputable def snapshotIo (fs : ConLeche.FS) : frontend.checker_io.CheckerIo 
   read_notes_begin _ _ := ok ()
   read_notes_end _ := ok ()
   graph_accepted _ _ := ok ()
-  verdict_failure _ _ _ _ _ _ _ := ok ()
-  solution_failure _ _ _ _ _ _ _ _ := ok ()
+  verdict_failure _ _ _ _ _ _ := ok ()
+  solution_failure _ _ _ _ _ _ _ := ok ()
   compare_accepted _ _ _ _ _ _ _ _ _ := ok ()
 
 /-! ## The model meets the walks' premises -/

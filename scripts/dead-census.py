@@ -130,6 +130,10 @@ CAPSTONES = [
     "ConRon.MainTheorem.main_modular_compare",
     "ConRon.MainTheorem.main_modular_compare_one",
     "ConRon.MainTheorem.main_modular_compare_no_False",
+    "ConRon.MainTheorem.main_json_withAxioms",
+    "ConRon.MainTheorem.main_oleans_withAxioms",
+    "ConRon.MainTheorem.main_compare_json_solved",
+    "ConRon.MainTheorem.main_compare_solved",
 ]
 # executable roots: each declares `main`, so each is a pass of its own
 EXE_ROOTS = ["ConRon.Arena.Exe", "ConRon.Arena.OleanCompareExe", "ConRon.Arena.Bench",

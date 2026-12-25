@@ -388,36 +388,22 @@ open Lockstep in
   lockstep
 
 open Lockstep in
-@[lockstep] theorem ann_witness_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) {fe : arena.env.IFEnv} {lfe : IFEnv} (hctx : CoreCtx pers fe lfe)
-    (d : arena.handle.EIdx) :
-    LS pers (fun a b => b = a)
-      (arena.inductives.iota_read.ann_witness pers st fe d) lst
-      (annWitness lfe (absEIdx d)) := by
-  rw [arena.inductives.iota_read.ann_witness, annWitness]
-  lockstep
-  refine LS.pure ?_ ‹_› ‹_›
-  simp only [List.length_map]
-  rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff]
-  constructor <;> intro h <;> scalar_tac
-
-open Lockstep in
 @[lockstep] theorem ann_ident_body_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) {fe : arena.env.IFEnv} {lfe : IFEnv} (hctx : CoreCtx pers fe lfe)
+    (hinv : AStateInv pers st)
     (p p2 : arena.handle.NIdx) (arity : Std.U64) (b : arena.handle.EIdx) :
     LS pers (fun a b => b = a)
-      (arena.inductives.iota_read.ann_ident_body pers st fe p p2 arity b) lst
-      (annIdentBody lfe (absNIdx p) (absNIdx p2) (absU arity) (absEIdx b)) := by
+      (arena.inductives.iota_read.ann_ident_body pers st p p2 arity b) lst
+      (annIdentBody (absNIdx p) (absNIdx p2) (absU arity) (absEIdx b)) := by
   rw [arena.inductives.iota_read.ann_ident_body, annIdentBody]
   lockstep
 
 open Lockstep in
 @[lockstep] theorem ann_ident_val_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) {fe : arena.env.IFEnv} {lfe : IFEnv} (hctx : CoreCtx pers fe lfe)
+    (hinv : AStateInv pers st)
     (lps : alloc.vec.Vec arena.handle.NIdx) (arity : Std.U64) (v : arena.handle.EIdx) :
     LS pers (fun a b => b = a)
-      (arena.inductives.iota_read.ann_ident_val pers st fe lps arity v) lst
-      (annIdentVal lfe (absNIdxL lps) (absU arity) (absEIdx v)) := by
+      (arena.inductives.iota_read.ann_ident_val pers st lps arity v) lst
+      (annIdentVal (absNIdxL lps) (absU arity) (absEIdx v)) := by
   rw [arena.inductives.iota_read.ann_ident_val, annIdentVal]
   lockstep
   rw [show (List.map absNIdx lps.val).getD 0 default = absNIdx lps.val[0] by

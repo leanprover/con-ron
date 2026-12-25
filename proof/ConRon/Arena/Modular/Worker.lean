@@ -11,6 +11,7 @@ against one layer of every context constant (`ctxLayer`, upstream's `ctxConst`).
 -/
 module
 
+public import ConRon.Arena.Undeclared
 public import ConRon.Arena.Modular.Reach
 public import ConRon.Arena.Frontend.NatOpGround
 public import ConRon.Arena.Frontend.Olean.Records
@@ -174,7 +175,7 @@ def namesNodupGo (s : Std.HashSet NIdx) : List NIdx → Bool × Std.HashSet NIdx
   | [] => (true, s)
   | n :: ns => if s.contains n then (false, s) else namesNodupGo (s.insert n) ns
 
-/-- con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
+/-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
 `namesNodupGo {} (r.ctx.toList.flatMap Modular.declNames)`, record by record. -/
 def ctxNamesNodupGo (s : Std.HashSet NIdx) : List IDeclaration → AM Bool
   | [] => pure true
@@ -182,49 +183,49 @@ def ctxNamesNodupGo (s : Std.HashSet NIdx) : List IDeclaration → AM Bool
     let (ok, s) := namesNodupGo s (← declNames d)
     if ok then ctxNamesNodupGo s ds else pure false
 
-/-- con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
+/-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
 The context's names distinct. -/
 def ctxNamesNodup (ctx : Array IDeclaration) : AM Bool := ctxNamesNodupGo {} ctx.toList
 
-/-- con-leche: ConLeche/Driver/Worker.lean:128-129 loadedRec
+/-- con-leche: ConLeche/Driver/Worker.lean:128-130 loadedRec
 `ns.any ix.first.contains`. -/
 def anyLoaded (ix : NameIndex) (ns : List NIdx) : Bool := ns.any ix.first.contains
 
-/-- con-leche: ConLeche/Driver/Worker.lean:128-129 loadedRec
+/-- con-leche: ConLeche/Driver/Worker.lean:128-130 loadedRec
 **A record some name of which a loaded module stores.** -/
 def loadedRec (ix : NameIndex) (d : IDeclaration) : AM Bool := do
   pure (anyLoaded ix (← declNames d))
 
-/-- con-leche: ConLeche/Driver/Worker.lean:131-139 ownRecs
+/-- con-leche: ConLeche/Driver/Worker.lean:132-136 ownRecs
 The emitted records some name of which is loaded (`want`), or none is. -/
 def recsLoaded (ix : NameIndex) (ds : Array IDeclaration) (want : Bool) : AM (Array IDeclaration) :=
   ds.foldlM (fun out d => do if (← loadedRec ix d) == want then pure (out.push d) else pure out) #[]
 
-/-- con-leche: ConLeche/Driver/Worker.lean:131-134 ownRecs
+/-- con-leche: ConLeche/Driver/Worker.lean:132-136 ownRecs
 **The own records** of a worker that adds the imports `x`, before the hoist. -/
 def ownRecs (x : Array ImportRec) (ix : NameIndex) (ds : Array IDeclaration) :
     AM (Array IDeclaration) :=
   if x.isEmpty then pure ds else recsLoaded ix ds false
 
-/-- con-leche: ConLeche/Driver/Worker.lean:136-139 copyRecs
+/-- con-leche: ConLeche/Driver/Worker.lean:138-142 copyRecs
 **The copies**: none, but at a compared challenge, the emitted records some name of which is
 loaded. -/
 def copyRecs (x : Array ImportRec) (ix : NameIndex) (ds : Array IDeclaration) :
     AM (Array IDeclaration) :=
   if x.isEmpty then pure #[] else recsLoaded ix ds true
 
-/-- con-leche: ConLeche/Driver/Worker.lean:141-145 ownNamesOf
+/-- con-leche: ConLeche/Driver/Worker.lean:144-148 ownNamesOf
 **The own names** of a worker that adds the imports `x`. -/
 def ownNamesOf (x : Array ImportRec) (ix : NameIndex) (cs : Array CEntry) : Std.HashSet NIdx :=
   if x.isEmpty then ownNames cs
   else cs.foldl (fun s c => if ix.first.contains c.c.name then s else s.insert c.c.name) {}
 
-/-- con-leche: ConLeche/Driver/Worker.lean:147-157 rootsAt
+/-- con-leche: ConLeche/Driver/Worker.lean:150-160 rootsAt
 `l.constants.filter (!ix.first.contains ·.name)`. -/
 def unloadedConstants (ix : NameIndex) (cs : Array CEntry) : Array CEntry :=
   cs.filter fun c => !ix.first.contains c.c.name
 
-/-- con-leche: ConLeche/Driver/Worker.lean:147-157 rootsAt
+/-- con-leche: ConLeche/Driver/Worker.lean:150-160 rootsAt
 **The reach's roots** of a worker that adds the imports `x`. -/
 def rootsAt (pins : List INatOpPinSet) (x : Array ImportRec) (ix : NameIndex) (cs : Array CEntry)
     (ds : Array IDeclaration) : AM (Array NIdx) := do
@@ -234,12 +235,12 @@ def rootsAt (pins : List INatOpPinSet) (x : Array ImportRec) (ix : NameIndex) (c
   let copies ← recsLoaded ix ds true
   copies.foldlM (fun out d => do pure (out ++ (← declNames d).toArray)) out
 
-/-- con-leche: ConLeche/Driver/Worker.lean:159-166 copyStmt?
+/-- con-leche: ConLeche/Driver/Worker.lean:162-169 copyStmt?
 `Expr.mentionsAnyConstC [sorryAxName] v`. -/
 def usesSorry (v : EIdx) : AM Bool := do
   mentionsAnyConst [← pinSorryAx] v
 
-/-- con-leche: ConLeche/Driver/Worker.lean:159-166 copyStmt?
+/-- con-leche: ConLeche/Driver/Worker.lean:162-169 copyStmt?
 **The statement a copy may be read by.** -/
 def copyStmt : IDeclaration → AM (Option IConstantVal)
   | .axiomDecl cv => pure (some cv)
@@ -248,7 +249,7 @@ def copyStmt : IDeclaration → AM (Option IConstantVal)
   | .thmDecl cv _ => pure (some cv)
   | _ => pure none
 
-/-- con-leche: ConLeche/Driver/Worker.lean:168-173 sameDefUpToLevels
+/-- con-leche: ConLeche/Driver/Worker.lean:171-176 sameDefUpToLevels
 **A definition of the challenge, the loaded one** up to the names of its level parameters. -/
 def sameDefUpToLevels (c c' : IConstantInfo) : AM Bool := do
   let ps := c.toConstantVal.levelParams
@@ -257,13 +258,13 @@ def sameDefUpToLevels (c c' : IConstantInfo) : AM Bool := do
   else if levelsRenaming ps ps' then pure ((← c'.atLps ps) == c)
   else pure false
 
-/-- con-leche: ConLeche/Driver/Worker.lean:175-178 copyRecEq
+/-- con-leche: ConLeche/Driver/Worker.lean:178-181 copyRecEq
 **Two blocks, the same record.** -/
 def copyRecEq : IDeclaration → IDeclaration → Bool
   | .indDecl b n, .indDecl b' n' => n == n' && b == b'
   | _, _ => false
 
-/-- con-leche: ConLeche/Driver/Worker.lean:180-192 blockReadB
+/-- con-leche: ConLeche/Driver/Worker.lean:183-195 blockReadB
 **A block the kernel's reader reads**, its constructors' names distinct and in the block's
 order; true for any other record. -/
 def blockReadB : IDeclaration → AM Bool
@@ -278,14 +279,14 @@ def blockReadB : IDeclaration → AM Bool
       | none => pure true
   | _ => pure true
 
-/-- con-leche: ConLeche/Driver/Worker.lean:194-198 ctxConst
+/-- con-leche: ConLeche/Driver/Worker.lean:197-202 ctxConst
 **The context's constants, one layer**: every constant of every context record pushed, in
 order, over the empty base. -/
 def ctxLayer (ctx : Array IDeclaration) : AM IFEnv :=
   ctx.foldlM (fun fe d => do pure ((← declConstants d).foldl IFEnv.push fe))
     ⟨⟨[], []⟩, {}, {}, {}, false, false⟩
 
-/-- con-leche: ConLeche/Driver/Worker.lean:200-210 copyReadsB
+/-- con-leche: ConLeche/Driver/Worker.lean:204-216 copyReadsB
 **A copied block's recursors read their ι equations off their own types**, against the
 context's constants `fe`; true for any other record. -/
 def copyReadsB (fe : IFEnv) : IDeclaration → AM Bool
@@ -295,23 +296,23 @@ def copyReadsB (fe : IFEnv) : IDeclaration → AM Bool
     | .ok p => recsRead fe (← blockRecs p p.recs)
   | _ => pure true
 
-/-- con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
+/-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
 `cs.find? (·.toConstantVal.name == n)`. -/
 def findNamed (cs : List IConstantInfo) (n : NIdx) : Option IConstantInfo := cs.find? (·.name == n)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
+/-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
 `(declConstants e).find? (·.toConstantVal.name == n)`. -/
 def findConstant (e : IDeclaration) (n : NIdx) : AM (Option IConstantInfo) := do
   pure (findNamed (← declConstants e) n)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
+/-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
 A copied block: the same record, read by the kernel's reader, its recursors reading. -/
 def copyIndOk (fe : IFEnv) (d e : IDeclaration) : AM Bool := do
   if !copyRecEq d e then return false
   if !(← blockReadB d) then return false
   copyReadsB fe d
 
-/-- con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
+/-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
 The comparison of a copy with the context's record `e` (at home `h`) that holds its name `n`. -/
 def copyAgainst (fe : IFEnv) (m src n : NIdx) (e : IDeclaration) (h : NIdx) (d : IDeclaration) :
     AM Unit := do
@@ -344,7 +345,7 @@ def copyAgainst (fe : IFEnv) (m src n : NIdx) (e : IDeclaration) (h : NIdx) (d :
       | some _ => fail (.invalid s!"module {← readName m} declares {← readName n}, which the \
           module {← readName src} it loads stores")
 
-/-- con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
+/-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
 **A copy against the loaded constants of its names.** -/
 def copyCheck (pk : OleanPins) (m : NIdx) (ld : HeaderLoads) (ix : NameIndex) (r : Reach)
     (owner : Std.HashMap NIdx Nat) (fe : IFEnv) (d : IDeclaration) : AM Unit := do
@@ -354,7 +355,8 @@ def copyCheck (pk : OleanPins) (m : NIdx) (ld : HeaderLoads) (ix : NameIndex) (r
     | none => pk.anon
   let qs ← pinQuotSound
   let sa ← pinSorryAx
-  if n == qs || n == sa then
+  let allow ← allowAxiomsM
+  if n == qs || (n == sa && !allow) then
     let what := if n == qs then "the quotient's axiom" else "the placeholder axiom"
     fail (.notImplemented s!"{← readName n}: a hole at {what}, which installs no axiom of its \
       own; con-leche cannot fill it")
@@ -367,7 +369,7 @@ def copyCheck (pk : OleanPins) (m : NIdx) (ld : HeaderLoads) (ix : NameIndex) (r
     | some e => copyAgainst fe m src n e (r.homes.getD k pk.anon) d
     | none => fail (.internal s!"{← readName n}: the context does not hold the loaded constant")
 
-/-- con-leche: ConLeche/Driver/Worker.lean:246-252 isHoleRec
+/-- con-leche: ConLeche/Driver/Worker.lean:253-259 isHoleRec
 **A hole** (`uses`, what a theorem's value read off the file). -/
 def isHoleRec (uses : IDeclaration → AM (Array NIdx)) : IDeclaration → AM Bool
   | .axiomDecl cv => do pure !(← builtinAxiomName cv.name)
@@ -378,7 +380,7 @@ def isHoleRec (uses : IDeclaration → AM (Array NIdx)) : IDeclaration → AM Bo
     pure (us.contains (← pinSorryAx))
   | _ => pure false
 
-/-- con-leche: ConLeche/Driver/Worker.lean:254-261 ownHoleOk
+/-- con-leche: ConLeche/Driver/Worker.lean:261-268 ownHoleOk
 **A hole of the challenge's own records**: the solution does not fill it. -/
 def ownHoleOk (pk : OleanPins) (uses : IDeclaration → AM (Array NIdx)) (m : NIdx)
     (d : IDeclaration) : AM Unit := do
@@ -386,14 +388,14 @@ def ownHoleOk (pk : OleanPins) (uses : IDeclaration → AM (Array NIdx)) (m : NI
     fail (.invalid s!"{← readName ((recKey d).getD pk.anon)}: a hole of {← readName m} no loaded \
       module fills (the solution has no constant of this name)")
 
-/-- con-leche: ConLeche/Driver/Worker.lean:263-267 copiesOk
+/-- con-leche: ConLeche/Driver/Worker.lean:270-275 copiesOk
 Some record an inductive block. -/
 def anyInd (ds : Array IDeclaration) : Bool :=
   ds.any fun d => match d with
     | .indDecl .. => true
     | _ => false
 
-/-- con-leche: ConLeche/Driver/Worker.lean:263-267 copiesOk
+/-- con-leche: ConLeche/Driver/Worker.lean:270-275 copiesOk
 **Every copy against the loaded constants of its names**; the context's layer built only where
 a copy is an inductive block. -/
 def copiesOk (pk : OleanPins) (m : NIdx) (x : Array ImportRec) (wr : WorkerReads) (r : Reach)
@@ -403,14 +405,33 @@ def copiesOk (pk : OleanPins) (m : NIdx) (x : Array ImportRec) (wr : WorkerReads
   let fe ← if anyInd cs then ctxLayer r.ctx else pure ⟨⟨[], []⟩, {}, {}, {}, false, false⟩
   cs.toList.forM (copyCheck pk m wr.loads wr.index r owner fe)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:269-273 ownHolesOk
-**No hole among the own records** of a compared challenge. -/
+/-- con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+Whether a record of `ds` uses a `sorryAx` (`sa`): the cited `ds.any`. -/
+def anyUsesSorry (uses : IDeclaration → AM (Array NIdx)) (sa : NIdx) : List IDeclaration → AM Bool
+  | [] => pure false
+  | d :: ds => do
+    if ← usesSorryAx uses sa d then pure true else anyUsesSorry uses sa ds
+
+/-- con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+Whether a record of `ds` uses a `sorryAx` that neither the module's constants `cs` nor a loaded
+module declares. -/
+def undeclaredUse (uses : IDeclaration → AM (Array NIdx)) (ix : NameIndex) (cs : Array CEntry)
+    (ds : Array IDeclaration) : AM Bool := do
+  let sa ← pinSorryAx
+  if ix.first.contains sa || cs.toList.any (·.c.name == sa) then pure false
+  else anyUsesSorry uses sa ds.toList
+
+/-- con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+**No hole among the own records** of a compared challenge, and no record at all that uses a `sorryAx`
+neither it nor a loaded module declares. -/
 def ownHolesOk (pk : OleanPins) (uses : IDeclaration → AM (Array NIdx)) (m : NIdx)
-    (x : Array ImportRec) (ix : NameIndex) (ds : Array IDeclaration) : AM Unit := do
+    (x : Array ImportRec) (ix : NameIndex) (cs : Array CEntry) (ds : Array IDeclaration) :
+    AM Unit := do
   if x.isEmpty then return
+  if ← undeclaredUse uses ix cs ds then fail (.invalid "unknown constant sorryAx")
   (← recsLoaded ix ds false).toList.forM (ownHoleOk pk uses m)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:275-293 WorkerRead
+/-- con-leche: ConLeche/Driver/Worker.lean:288-306 WorkerRead
 **What a worker has read and checked before its jobs.** -/
 structure WorkerRead where
   home : Loaded
@@ -427,13 +448,13 @@ structure WorkerRead where
   cache : ValueCache
   start : Nat
 
-/-- con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
+/-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
 Phase 4 and the hoist, over the load's constants `cs` and the emitted records `ds`. -/
 def workerReach (fs : OleanFs) (pk : OleanPins) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
     (x : Array ImportRec) (wr : WorkerReads) (cs : Array CEntry) (ds : Array IDeclaration) :
     AM (Reach × Array IDeclaration × Array NIdx) := do
   let uses := ownUsesOf cs (ownUsesAt cs)
-  ownHolesOk pk uses m x wr.index ds
+  ownHolesOk pk uses m x wr.index cs ds
   let roots ← rootsAt pins x wr.index cs ds
   let r ← reach fs pk sp m wr (ownNamesOf x wr.index cs) roots
   if !(← ctxNamesNodup r.ctx) then
@@ -443,7 +464,7 @@ def workerReach (fs : OleanFs) (pk : OleanPins) (sp : Roots) (pins : List INatOp
   let (own, hoisted) ← ConRon.Arena.Frontend.hoistNatOpGround uses recs
   pure (r, own, hoisted)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
+/-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
 **Phases 1–4 of the worker at module `m`**; `x` the imports a run adds to its header; `pins`
 the run's interned pin variants.  A failure carries the position of the record it names. -/
 def workerRead (fs : OleanFs) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
@@ -467,7 +488,7 @@ def workerRead (fs : OleanFs) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
                 reach := r, hoisted, pins := pk, values := #[⟨m, l.frontier⟩], cache,
                 start := r.ctx.size })
 
-/-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+/-- con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
 **The jobs' records**: the context's, then the own records. -/
 def workerDecls (w : WorkerRead) : Array IDeclaration := w.reach.ctx ++ w.own
 

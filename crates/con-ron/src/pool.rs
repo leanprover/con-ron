@@ -213,8 +213,8 @@ pub fn merge_results<E>(
     tab
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:136-152 collectFrom
-/// con-leche: ConLeche/Driver/CheckPool.lean:154-157 collect
+/// con-leche: ConLeche/Driver/CheckPool.lean:140-157 collectFrom
+/// con-leche: ConLeche/Driver/CheckPool.lean:159-163 collect
 /// **The results, walked in index order.**  Slot `k` holds index `k`'s
 /// result; the walk stops at the first failure, so its answer is the
 /// sequential fold's whatever order the results were produced in.  (The
@@ -233,7 +233,7 @@ pub fn first_failure<E>(tab: Vec<Option<Result<(), E>>>) -> Result<(), ParallelE
 }
 
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:532-558 parMapWorkersIO
-/// con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool
+/// con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool
 /// **`step` at every index of `0..n`, on a pool of `workers` threads** — the
 /// module note's trusted claim is this function's contract:
 ///

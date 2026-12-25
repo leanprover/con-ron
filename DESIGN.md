@@ -77421,3 +77421,118 @@ each, 61 002 accepted by both): master `9cadf631` 178 131 011 477; this branch (
 
 **For con-agua.**  The sixth pin variant (con-agua's scripts that hard-code the variant count
 need 6, as after #214).
+
+### Task #223 — Theorem 1 of the core against con-leche's cached core; con-leche sync 2605918cd → (its #682–#689) (2026-12-24)
+
+**Why.**  `Bridge/Core` proved the twin's type checker against con-leche's PURE checker.  So every
+change of con-leche's cached core was proved twice: there, and here on handles.  Con-leche's cached
+core is a least fixed point without fuel now (its #684), so the twin can be proved against it, in
+step, state against state, and con-leche's own theorem about its cached core (`ssimC`) gives the
+rest.  The spike (`spike/cached-tier-2`) proved the knot from five open statements with a sixth of the lines.
+
+**Decisions (maintainer, 2026-12-24).**
+
+* `KnotSpec` stays: it is what the rest of `Bridge` reads, and it speaks of the pure checker.  How it is
+  proved changes.
+* con-ron runs without the partial evaluation of loops (con-leche's #682) until its own task: the
+  relation is to con-leche at `loopPartialEval := false`; `--no-loop-partial-evaluation` is accepted
+  and `--loop-partial-evaluation` is a usage error.  `--allow-axioms` (con-leche's #683) is ported.
+* The configuration is one record in the twin and in the Rust, as in con-leche.
+
+**Steps**, each building what it says and committed on its own:
+
+1. the cache clause of `CacheOK` about the knot's memos becomes "in step with a con-leche state"
+   (`Bridge/InStep.lean`, `KnotInv`); the leaf theorems under `Core/Walks` keep their statements;
+2. the simulation: the judgement, the tactic `sim`, the arms, the knot (`Bridge/Core/*`), the five
+   open leaves included; `knot_spec` from it; the old arms and walks deleted;
+3. the sync, Rust first: the configuration record, `annIdent` without its witness, the check of the
+   prelude's names, the command line; extraction; twin; Theorem 1; Theorem 2;
+4. `--allow-axioms`: Rust, twin, theorems, command line, fixtures;
+5. provenance, OVERVIEW, measurement, pin, gates, landing.
+
+**Theorem 1 of the core.**  `knot_spec` is proved from con-leche's cached core, with no
+hypothesis left, and no statement above `Bridge/Core` changed.  `Bridge/Core` went from 26,421
+lines to 12,409.
+
+* **The holes of a compared `--olean` challenge** (con-leche's #683) are read: `readHoles` finds the
+  references of the values that use `sorryAx`, after the solution's check and the reading of its
+  other values, and `holeRecord` takes that set.  `challengeRecords_run` is the part of the pipeline
+  between the two check phases.
+* `mixed_model` rests on con-leche's `solvedRun_model` (`MixedRun.solved`), not on a copy of the
+  fold's proof.
+* `ownHolesOk_run` says only that the state moves as a step does; no theorem read more.
+
+**The configuration.**  `arena::config::Config` is mode, maximum `Nat` size and `allow_axioms`.
+`intern_all_pins` takes it and stores the last two in the pin record, which the workers copy, so no
+signature of the checker changed: `declConstants`, `checkDeclKind` and what is built on them read
+the flag off the state.  `challenge_installs` clears it before a challenge's check phase
+(con-leche's `Config.installs`), after the challenge's side records, because the holes are read
+with the run's own flag.
+
+**An undeclared `sorryAx`.**  Con-ron accepted two compared challenges that con-leche rejects.  The
+reason: `side_records` and `read_holes` take every value that mentions `sorryAx` for a hole, and the
+solution then justified the hole's statement, so that nobody ever looked the name up.  A
+`sorryAx` that no earlier record declares is an unknown constant, not a hole.  This was a difference
+in the verdict, not in soundness: the hole's axiom was justified, so the model was there.  Now a
+challenge is searched first (`first_undeclared_sorry`), and in a flat run a decline at such
+a record is a reject (`check_failure`).  The fixtures are con-leche's own, which con-ron runs: the
+`sorry_*` streams and pairs of `tests/e2e-expected.txt` (`diff-e2e.sh`) and the `sorryAx:` cases of
+`tests/olean.sh` (`diff-olean.sh`).
+
+**Differences from con-leche**, all in what is printed or read twice, none in a verdict:
+
+* the I/O instance is told the configuration once (`run_config`) instead of a tag with every line;
+* `axiom_rule` walks breadth first, con-leche's depth first: where several axioms are behind an
+  operation, the message can name another one;
+* the note about axioms of `--modular` reads each module's names again;
+* `check_failure` of an `.olean` run reads one value again.
+
+**Theorem 2** covers all of the new Rust, `axiom_rule` included.  **Theorem 1 and the capstones** are
+at `allow_axioms = false` (`hcfg`): their statements are unchanged.  The staged premises of a
+compared run got two: the search for an undeclared `sorryAx` (`hsorry`) and `challenge_installs`
+(`hinst`).
+
+**What failed first.**  `diff-olean.sh` agreed on 768 of 801 at the first run (the flag did not reach
+the workers, and the modular worker did not know the undeclared `sorryAx`), and four cases about the
+scheduler's log were counted as failures although con-ron does not write that log (NOT PORTED now).
+
+**con-leche's #688** is a change this sync asked for: `CState.lnzC` and `Level.isNonZero`, which nothing
+used, are gone (nothing here had ported them), and its theorems about runs that allow axioms are stated
+from the pure run, which is what Theorem 1 gives.
+
+**Tests and numbers**.  `diff-e2e.sh`: 917 of 917 agree, at one worker and at four, the
+display gate 7/7 and the command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the
+scheduler's log, its stack verdict and its memory limit).  Speed, `instructions:u`, `--jobs=1`, one run each: `Init` 178.60 G
+before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after; with con-leche's #689 (below) 178.04 G
+(−0.31 %) and 7.0096 G (−1.0 %).
+
+**Runs that allow axioms** (the second landing).  Four capstones with con-leche's statements:
+`main_json_withAxioms`, `main_oleans_withAxioms` (`IsModelWithAxioms`), `main_compare_json_solved`,
+`main_compare_solved` (`IsModelOfSolved`).  As in con-leche, none covers the flag with the modular modes.
+
+* **The axioms' check** (`Bridge/Compare/AxiomRule.lean`).  The twin's walk visits the constants in another
+  order than con-leche's, so no step-by-step relation is stated.  `WalkInv` says what the walk has read: a set
+  of names closed under what their records mention, none a non-standard axiom's.  con-leche's
+  `not_axiomOf_of_closed` turns it into `NoAxiomBehind`, the conclusion of its own `axiomRule_sound`.  One proof
+  for both sources of values (`ValueSpec`: the record's, or the file's).
+* **The pure run and the check together** are con-leche's `RuledRun` and `RuledChallenge` (`Bridge/Ruled.lean`),
+  from which its theorems follow (`MainTheorem/AxiomStored.lean`).
+* **The reader.**  con-leche's theorems for `.olean` runs need more of a read than those without axioms: that
+  every merged constant is one of the closure (`source_of_loads`, `ClosureRead`), and that a hole's value uses
+  `sorryAx` (`readHoles_run`).
+* **The walks of the driver** are those of the runs without the flag, with a parameter `allow`: an argument list
+  with `--allow-axioms` in front parses as its rest from a configuration that allows axioms (`front_parse`,
+  `parse_loop_tail`).  The premises got the axioms' check after each check phase (`hrule`; `hruleS` and `hruleC` in
+  a comparison).  `OleanStages.twin` and `CmpOleanStages.twin` are Theorem 2 for both, in place of
+  `oleans_model_of_stages_dec` and `compare_model_of_stages_dec`.
+
+**One landing.**  The gates of the first part were green but for the census of unused declarations: 158, of which
+33 are Theorem 2 of the axioms' check, whose first use is the second part.  So the two land together.  About a
+hundred lemmas that only the old proofs of the core used are gone (1,100 lines, `Core/Walks/Guards.lean` and
+`ExprOps/Walks.lean` as a whole); 21 rewriting lemmas of `sim` hold by `rfl`, leave no trace in a proof term, and
+are on the census's allowlist.  Lines before and after the task: `Bridge` 123,898 → 110,490, of which `Core`
+26,421 → 11,612; `Refine2` 150,373 → 151,936; `MainTheorem` 10,715 → 11,707; the twin 40,636 → 41,155; the Rust 154,333 → 155,922.
+
+**con-leche's #689**, landed there while this task was in its gates, is ported too: a recursor with two rules or
+more has no proof as a major premise, so `rules_never_zero` looks nothing up.  The two commits after it change its
+whitepaper only.

@@ -310,7 +310,7 @@ theorem tableOfC_miss {envC : ConLeche.Driver.ReachEnv ModelIO} {cC : ConLeche.D
 /-- con-leche: none — **the reach's reading context**: the driver's invariant, no scratch tier
 open, the reader's pins denoted. -/
 structure RCtx (pk : OleanPins) (s : AState) : Prop where
-  ok : DriverOK s
+  ok : ModOK s
   off : s.store.scratchOn = false
   nulls : NullsRel s.store pk
 

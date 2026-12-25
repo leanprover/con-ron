@@ -480,15 +480,6 @@ theorem pinFootprintNat_run {n : NIdx} {nm : ConLeche.Name} {dms r : List NIdx}
 
 /-! ### The literal summands of `pinFootprint` (task #210) -/
 
-/-- con-leche: none — a denoted list of handles extends by a denoted list. -/
-theorem denoteNL_append {st : EStore} {b : List NIdx} {y : List ConLeche.Name}
-    (hb : denoteNL st b y) :
-    ∀ {a : List NIdx} {x : List ConLeche.Name}, denoteNL st a x → denoteNL st (a ++ b) (x ++ y)
-  | [], [], _ => hb
-  | _ :: _, _ :: _, ⟨h1, h2⟩ => ⟨h1, denoteNL_append hb h2⟩
-  | [], _ :: _, h => h.elim
-  | _ :: _, [], h => h.elim
-
 /-- con-leche: ConLeche/Kernel/Install.lean:108-111 strFootprint — **what a string literal's
 meaning reads**, pushed onto `xs`. -/
 theorem strFootprint_run {xs r : List NIdx} {s s' : AState} (hp : PinsOK s)

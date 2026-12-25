@@ -3,7 +3,7 @@
 
 `Arena/Install.lean`'s `declConstants` and `declTables` read what a record installs off the record,
 with no environment: a value record its own constant, an axiom itself (or `Quot.sound`'s pin, or
-nothing for `sorryAx`), a quotient record its slot's pin at its names, a block `readBlock` reads
+nothing for `sorryAx`, unless the run allows axioms), a quotient record its slot's pin at its names, a block `readBlock` reads
 (a pinned basis block included) its formers, constructors, recursors and tables, any other block
 nothing.  `constsSpec` and
 `tablesSpec`: on the driver's state they denote con-leche's `declConstants`/`declTables` of the
@@ -22,6 +22,7 @@ public import ConRon.Bridge.Checker.Basis
 public import ConRon.Bridge.Inductives.Install
 import ConRon.Bridge.Inductives.BlockShape
 import ConRon.Bridge.Checker.Names
+import ConRon.Bridge.Checker.NatOpNames
 import ConRon.Bridge.Frontend.Rel
 
 public section
@@ -86,7 +87,7 @@ theorem constsSpec : ConstsSpec := by
       simp only [Arena.declConstants] at hrun
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
       have h : Frontend.denoteCIList s'.store [.defnInfo v e hint] =
-          some (ConLeche.declConstants (.defnDecl cv x hint)) := by
+          some (ConLeche.declConstants (.defnDecl cv x hint) s'.pins.allowAxioms) := by
         simp [Frontend.denoteCIList, Frontend.denoteCI, hcv, hx, ConLeche.declConstants]
       exact ⟨hok, Ext.refl _, rfl, hoff, h, persCIList_of hwf hoff h⟩
     · cases hd
@@ -98,7 +99,7 @@ theorem constsSpec : ConstsSpec := by
       simp only [Arena.declConstants] at hrun
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
       have h : Frontend.denoteCIList s'.store [.thmInfo v] =
-          some (ConLeche.declConstants (.thmDecl cv x)) := by
+          some (ConLeche.declConstants (.thmDecl cv x) s'.pins.allowAxioms) := by
         simp [Frontend.denoteCIList, Frontend.denoteCI, hcv, ConLeche.declConstants]
       exact ⟨hok, Ext.refl _, rfl, hoff, h, persCIList_of hwf hoff h⟩
     · cases hd
@@ -110,7 +111,7 @@ theorem constsSpec : ConstsSpec := by
       simp only [Arena.declConstants] at hrun
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
       have h : Frontend.denoteCIList s'.store [.axiomInfo v] =
-          some (ConLeche.declConstants (.opaqueDecl cv x)) := by
+          some (ConLeche.declConstants (.opaqueDecl cv x) s'.pins.allowAxioms) := by
         simp [Frontend.denoteCIList, Frontend.denoteCI, hcv, ConLeche.declConstants]
       exact ⟨hok, Ext.refl _, rfl, hoff, h, persCIList_of hwf hoff h⟩
     · cases hd
@@ -128,7 +129,7 @@ theorem constsSpec : ConstsSpec := by
       obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
       obtain ⟨hr, hci⟩ := quotAt_run hok.state hok.readOK hcv g2
       have h : Frontend.denoteCIList s'.store [ci] =
-          some (ConLeche.declConstants (.axiomDecl cv)) := by
+          some (ConLeche.declConstants (.axiomDecl cv) s1.pins.allowAxioms) := by
         simp [Frontend.denoteCIList, hci, ConLeche.declConstants, hqs.mp hyes]
       exact ⟨hok.of_rstep hr, hr.ext, hr.pins, by rw [hr.scratch, hoff], h,
         persCIList_of hr.ok.wf (by rw [hr.scratch, hoff]) h⟩
@@ -137,18 +138,25 @@ theorem constsSpec : ConstsSpec := by
       have hsa : (v.name == sa) = true ↔ cv.name = ConLeche.sorryAxName :=
         beq_handle_iff hwf hnm d2
       have hq : ¬ cv.name = ConLeche.quotSoundName := fun h => hno (hqs.mpr h)
-      rcases AM.ite_ok r2 with ⟨hy2, k3⟩ | ⟨hn2, k3⟩
+      obtain ⟨al, s3, g3, r3⟩ := AM.bind_ok r2
+      obtain ⟨rfl, rfl⟩ := allowAxiomsM_run g3
+      rcases AM.ite_ok r3 with ⟨hy, k3⟩ | ⟨hn, k3⟩
       · obtain ⟨rfl, rfl⟩ := AM.pure_ok k3
+        obtain ⟨hy2, hal⟩ := Bool.and_eq_true_iff.mp hy
         have h : Frontend.denoteCIList s'.store [] =
-            some (ConLeche.declConstants (.axiomDecl cv)) := by
+            some (ConLeche.declConstants (.axiomDecl cv) s'.pins.allowAxioms) := by
           have hq' : ¬ ConLeche.sorryAxName = ConLeche.quotSoundName := hsa.mp hy2 ▸ hq
-          simp [Frontend.denoteCIList, ConLeche.declConstants, hsa.mp hy2, hq']
+          simp [Frontend.denoteCIList, ConLeche.declConstants, hsa.mp hy2, hq',
+            show s'.pins.allowAxioms = false by simpa using hal]
         exact ⟨hok, Ext.refl _, rfl, hoff, h, persCIList_of hwf hoff h⟩
       · obtain ⟨rfl, rfl⟩ := AM.pure_ok k3
-        have hs : ¬ cv.name = ConLeche.sorryAxName := fun h => hn2 (hsa.mpr h)
         have h : Frontend.denoteCIList s'.store [.axiomInfo v] =
-            some (ConLeche.declConstants (.axiomDecl cv)) := by
-          simp [Frontend.denoteCIList, Frontend.denoteCI, hcv, ConLeche.declConstants, hq, hs]
+            some (ConLeche.declConstants (.axiomDecl cv) s'.pins.allowAxioms) := by
+          by_cases hs : cv.name = ConLeche.sorryAxName
+          · have hal : s'.pins.allowAxioms = true := by simpa [hsa.mpr hs] using hn
+            have hq' : ¬ ConLeche.sorryAxName = ConLeche.quotSoundName := hs ▸ hq
+            simp [Frontend.denoteCIList, Frontend.denoteCI, hcv, ConLeche.declConstants, hs, hq', hal]
+          · simp [Frontend.denoteCIList, Frontend.denoteCI, hcv, ConLeche.declConstants, hq, hs]
         exact ⟨hok, Ext.refl _, rfl, hoff, h, persCIList_of hwf hoff h⟩
   | quotDecl k v =>
     simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
@@ -158,7 +166,7 @@ theorem constsSpec : ConstsSpec := by
     obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
     obtain ⟨hr, hci⟩ := quotAt_run hok.state hok.readOK hcv g2
     have h : Frontend.denoteCIList s'.store [ci] =
-        some (ConLeche.declConstants (.quotDecl k cv)) := by
+        some (ConLeche.declConstants (.quotDecl k cv) s.pins.allowAxioms) := by
       simp [Frontend.denoteCIList, hci, ConLeche.declConstants]
     exact ⟨hok.of_rstep hr, hr.ext, hr.pins, by rw [hr.scratch, hoff], h,
       persCIList_of hr.ok.wf (by rw [hr.scratch, hoff]) h⟩
@@ -175,7 +183,7 @@ theorem constsSpec : ConstsSpec := by
       simp only [ROp, Except.toOption] at hq
       obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
       have h : Frontend.denoteCIList s'.store [] =
-          some (ConLeche.declConstants (.indDecl b nP)) := by
+          some (ConLeche.declConstants (.indDecl b nP) s.pins.allowAxioms) := by
         obtain ⟨e', he'⟩ := Inductives.toOption_eq_none hq
         simp [Frontend.denoteCIList, ConLeche.declConstants, he']
       exact ⟨hok2, hp2.ext, hp2.pins, hoff2, h, persCIList_of hp2.ok.wf hoff2 h⟩
@@ -184,7 +192,7 @@ theorem constsSpec : ConstsSpec := by
       obtain ⟨pP, hpP, hdp⟩ := hq
       obtain ⟨hp3, hsc3, hL⟩ := blockConstants_run hok2.state hok2.pins hok2.readOK.readL hdp k2
       have h : Frontend.denoteCIList s'.store L =
-          some (ConLeche.declConstants (.indDecl b nP)) := by
+          some (ConLeche.declConstants (.indDecl b nP) s.pins.allowAxioms) := by
         simp [ConLeche.declConstants, Inductives.toOption_eq_some hpP, hL]
       have hoff' : s'.store.scratchOn = false := by rw [hsc3, hoff2]
       exact ⟨hok2.of_pstep hp3, hp2.ext.trans hp3.ext, hp3.pins.trans hp2.pins, hoff', h,

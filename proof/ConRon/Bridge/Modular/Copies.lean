@@ -20,6 +20,7 @@ public import ConRon.Bridge.Inductives.IotaRead
 public import ConRon.Bridge.Inductives.BlockShape
 public import ConRon.Bridge.Inductives.XFreeIota
 import ConRon.Bridge.Checker.Names
+import ConRon.Bridge.Checker.NatOpNames
 import ConLeche.Verify.Cached.IndWalksC
 import ConLeche.Verify.Cached.IotaReadC
 import ConLeche.Verify.Cached.DeclNames
@@ -53,7 +54,7 @@ open ConLeche.Frontend.Olean (Copy CKindF)
 /-- con-leche: none — **a step of the copies' check**: the driver's invariant kept, the store
 extended, the pins unmoved. -/
 structure CStepW (s s' : AState) : Prop where
-  ok : DriverOK s'
+  ok : ModOK s'
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
 
@@ -61,20 +62,20 @@ structure CStepW (s s' : AState) : Prop where
 structure CStep (s s' : AState) : Prop extends CStepW s s' where
   scr : s'.store.scratchOn = s.store.scratchOn
 
-theorem CStepW.refl {s : AState} (hok : DriverOK s) : CStepW s s := ⟨hok, Ext.refl _, rfl⟩
+theorem CStepW.refl {s : AState} (hok : ModOK s) : CStepW s s := ⟨hok, Ext.refl _, rfl⟩
 
 theorem CStepW.trans {a b c : AState} (h₁ : CStepW a b) (h₂ : CStepW b c) : CStepW a c :=
   ⟨h₂.ok, h₁.ext.trans h₂.ext, by rw [h₂.pins, h₁.pins]⟩
 
-theorem CStep.refl {s : AState} (hok : DriverOK s) : CStep s s := ⟨CStepW.refl hok, rfl⟩
+theorem CStep.refl {s : AState} (hok : ModOK s) : CStep s s := ⟨CStepW.refl hok, rfl⟩
 
 theorem CStep.trans {a b c : AState} (h₁ : CStep a b) (h₂ : CStep b c) : CStep a c :=
   ⟨h₁.toCStepW.trans h₂.toCStepW, by rw [h₂.scr, h₁.scr]⟩
 
-theorem CStep.of_rstep {s s' : AState} (hok : DriverOK s) (h : RStep s s') : CStep s s' :=
+theorem CStep.of_rstep {s s' : AState} (hok : ModOK s) (h : RStep s s') : CStep s s' :=
   ⟨⟨hok.of_rstep h, h.ext, h.pins⟩, h.scratch⟩
 
-theorem CStep.of_pstep {s s' : AState} (hok : DriverOK s) (h : Inductives.PStep s s')
+theorem CStep.of_pstep {s s' : AState} (hok : ModOK s) (h : Inductives.PStep s s')
     (hsc : s'.store.scratchOn = s.store.scratchOn) : CStep s s' :=
   ⟨⟨hok.of_pstep h, h.ext, h.pins⟩, hsc⟩
 
@@ -99,7 +100,7 @@ theorem notInd_den {st : EStore} {d : IDeclaration} {dC : Declaration}
 denoted** (`constsSpec`, the scratch flag kept rather than asked off, and nothing asked of the
 record's persistence). -/
 theorem constsD_run {s s' : AState} {pd : IDeclaration} {d : Declaration} {L : List IConstantInfo}
-    (hok : DriverOK s) (hd : Frontend.denoteDecl s.store pd = some d)
+    (hok : ModOK s) (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : declConstants pd s = .ok (L, s')) :
     CStep s s' ∧ Frontend.denoteCIList s'.store L = some (ConLeche.declConstants d) := by
   have hwf := hok.state.wf
@@ -154,7 +155,10 @@ theorem constsD_run {s s' : AState} {pd : IDeclaration} {d : Declaration} {L : L
       have hsa : (v.name == sa) = true ↔ cv.name = ConLeche.sorryAxName :=
         beq_handle_iff hwf hnm d2
       have hq : ¬ cv.name = ConLeche.quotSoundName := fun h => hno (hqs.mpr h)
-      rcases AM.ite_ok r2 with ⟨hy2, k3⟩ | ⟨hn2, k3⟩
+      obtain ⟨al, s3, g3, r3⟩ := AM.bind_ok r2
+      obtain ⟨rfl, rfl⟩ := allowAxiomsM_run g3
+      rw [hok.noAxioms, Bool.not_false, Bool.and_true] at r3
+      rcases AM.ite_ok r3 with ⟨hy2, k3⟩ | ⟨hn2, k3⟩
       · obtain ⟨rfl, rfl⟩ := AM.pure_ok k3
         have hq' : ¬ ConLeche.sorryAxName = ConLeche.quotSoundName := hsa.mp hy2 ▸ hq
         exact ⟨CStep.refl hok, by
@@ -176,7 +180,7 @@ theorem constsD_run {s s' : AState} {pd : IDeclaration} {d : Declaration} {L : L
     obtain ⟨b, hb, rfl⟩ := hd
     simp only [Arena.declConstants] at hrun
     obtain ⟨q, s2, g2, k2⟩ := AM.bind_ok hrun
-    obtain ⟨hp2, hsc2, hq⟩ := readBlock_installS hok hb g2
+    obtain ⟨hp2, hsc2, hq⟩ := readBlock_installS hok.toCheckOK hb g2
     have c2 := CStep.of_pstep hok hp2 hsc2
     cases q with
     | error e =>
@@ -215,7 +219,7 @@ theorem denoteCIList_names {st : EStore} :
 
 /-- con-leche: ConLeche/Modular.lean:98-99 declNames — **a record's names denote upstream's**. -/
 theorem declNames_cstep {s s' : AState} {d : IDeclaration} {dC : Declaration} {ns : List NIdx}
-    (hok : DriverOK s) (hd : Frontend.denoteDecl s.store d = some dC)
+    (hok : ModOK s) (hd : Frontend.denoteDecl s.store d = some dC)
     (h : ConRon.Arena.Modular.declNames d s = .ok (ns, s')) :
     CStep s s' ∧ Frontend.denoteNList s'.store.ns ns = some (ConLeche.Modular.declNames dC) := by
   simp only [ConRon.Arena.Modular.declNames] at h
@@ -289,7 +293,7 @@ theorem ownerMapGo_run :
     ∀ (ds : List IDeclaration) (dsC : List Declaration) (j : Nat)
       (M : Std.HashMap NIdx Nat) (MC : Std.HashMap ConLeche.Name Nat)
       {s s' : AState} {r : Std.HashMap NIdx Nat × Nat},
-      DriverOK s →
+      ModOK s →
       denoteDecls s.store ds = some dsC → HMRel (· = ·) s.store M MC →
       ds.foldlM (m := AM) (fun (acc : Std.HashMap NIdx Nat × Nat) d => do
         let ns ← ConRon.Arena.Modular.declNames d
@@ -324,7 +328,7 @@ theorem ownerMapGo_run :
 
 theorem ownerMap_run {s s' : AState} {ds : List IDeclaration} {dsC : Array Declaration}
     {M : Std.HashMap NIdx Nat}
-    (hok : DriverOK s)
+    (hok : ModOK s)
     (hd : denoteDecls s.store ds = some dsC.toList)
     (h : ConRon.Arena.Modular.ownerMap ds s = .ok (M, s')) :
     CStep s s' ∧ HMRel (· = ·) s'.store M (ConLeche.Driver.ownerMap dsC) := by
@@ -384,7 +388,7 @@ theorem anyLoaded_eq {st : EStore} (hw : NStoreWF st.ns)
 /-- con-leche: ConLeche/Driver/Worker.lean:124-125 loadedRec — **a copy test is upstream's**. -/
 theorem loadedRec_cstep {s s' : AState} {d : IDeclaration} {dC : Declaration} {b : Bool}
     {ix : ConRon.Arena.Frontend.Olean.NameIndex} {ixC : ConLeche.Frontend.Olean.NameIndex}
-    (hok : DriverOK s)
+    (hok : ModOK s)
     (hd : Frontend.denoteDecl s.store d = some dC) (hix : HMRel (· = ·) s.store ix.first ixC.first)
     (h : ConRon.Arena.Modular.loadedRec ix d s = .ok (b, s')) :
     CStep s s' ∧ b = ConLeche.Driver.loadedRec ixC dC := by
@@ -417,7 +421,7 @@ theorem recsLoadedGo_run {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} (want : Bool) :
     ∀ (ds : List IDeclaration) (dsC : List Declaration) (out : Array IDeclaration)
       (outC : List Declaration) {s s' : AState} {r : Array IDeclaration},
-      DriverOK s →
+      ModOK s →
       denoteDecls s.store ds = some dsC → denoteDecls s.store out.toList = some outC →
       HMRel (· = ·) s.store ix.first ixC.first →
       ds.foldlM (m := AM) (fun out d => do
@@ -468,7 +472,7 @@ theorem recsLoadedGo_run {ix : ConRon.Arena.Frontend.Olean.NameIndex}
 theorem recsLoaded_run {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} (want : Bool) {ds : Array IDeclaration}
     {dsC : Array Declaration} {s s' : AState} {r : Array IDeclaration}
-    (hok : DriverOK s)
+    (hok : ModOK s)
     (hd : denoteDeclArray s.store ds = some dsC) (hix : HMRel (· = ·) s.store ix.first ixC.first)
     (h : ConRon.Arena.Modular.recsLoaded ix ds want s = .ok (r, s')) :
     CStep s s' ∧ denoteDeclArray s'.store r =
@@ -486,7 +490,7 @@ theorem copyRecs_run {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} {x : Array (ConLeche.Frontend.Olean.ImportF NIdx)}
     {xC : Array ConLeche.Frontend.Olean.ImportRec} {ds : Array IDeclaration}
     {dsC : Array Declaration} {s s' : AState} {r : Array IDeclaration}
-    (hok : DriverOK s)
+    (hok : ModOK s)
     (hx : ImpsD s.store x xC)
     (hd : denoteDeclArray s.store ds = some dsC) (hix : HMRel (· = ·) s.store ix.first ixC.first)
     (h : ConRon.Arena.Modular.copyRecs x ix ds s = .ok (r, s')) :
@@ -614,7 +618,7 @@ theorem ctors3_names {st : EStore} :
 /-- con-leche: ConLeche/Driver/Worker.lean:176-188 blockReadB — **an accepting twin test is
 upstream's**. -/
 theorem blockReadB_run {s s' : AState} {d : IDeclaration} {dC : Declaration} {b : Bool}
-    (hok : DriverOK s)
+    (hok : ModOK s)
     (hd : Frontend.denoteDecl s.store d = some dC)
     (h : ConRon.Arena.Modular.blockReadB d s = .ok (b, s')) :
     CStep s s' ∧ (b = true → ConLeche.Driver.blockReadB dC = true) := by
@@ -624,7 +628,7 @@ theorem blockReadB_run {s s' : AState} {d : IDeclaration} {dC : Declaration} {b 
     obtain ⟨bC, hbC, rfl⟩ := hd
     simp only [ConRon.Arena.Modular.blockReadB] at h
     obtain ⟨r, s₁, h1, h2⟩ := AM.bind_ok h
-    obtain ⟨hp1, hsc1, hro⟩ := readBlock_installS hok hbC h1
+    obtain ⟨hp1, hsc1, hro⟩ := readBlock_installS hok.toCheckOK hbC h1
     have c1 := CStep.of_pstep hok hp1 hsc1
     cases r with
     | error e =>
@@ -702,19 +706,8 @@ section Congr
 variable {fe fe' : IFEnv} (hf : ∀ n, fe.find? n = fe'.find? n)
 include hf
 
-theorem annWitness_congr (D : EIdx) : ConRon.Arena.annWitness fe D = ConRon.Arena.annWitness fe' D := by
-  simp only [ConRon.Arena.annWitness, hf]
-
-theorem annIdentBody_congr (p p' : NIdx) (arity : Nat) (b : EIdx) :
-    ConRon.Arena.annIdentBody fe p p' arity b = ConRon.Arena.annIdentBody fe' p p' arity b := by
-  simp only [ConRon.Arena.annIdentBody, annWitness_congr hf]
-
-theorem annIdentVal_congr (lps : List NIdx) (arity : Nat) (v : EIdx) :
-    ConRon.Arena.annIdentVal fe lps arity v = ConRon.Arena.annIdentVal fe' lps arity v := by
-  simp only [ConRon.Arena.annIdentVal, annIdentBody_congr hf]
-
 theorem annIdent_congr (n : NIdx) (arity : Nat) : ConRon.Arena.annIdent fe n arity = ConRon.Arena.annIdent fe' n arity := by
-  simp only [ConRon.Arena.annIdent, hf, annIdentVal_congr hf]
+  simp only [ConRon.Arena.annIdent, hf]
 
 theorem annEq_congr : ∀ (fuel : Nat) (a b : EIdx), ConRon.Arena.annEq fe fuel a b = ConRon.Arena.annEq fe' fuel a b
   | 0, _, _ => rfl
@@ -858,7 +851,7 @@ theorem LayerOK.pushAll {st : EStore} (hw : NStoreWF st.ns) :
 theorem ctxLayerGo_run :
     ∀ (ds : List IDeclaration) (dsC : List Declaration) (fe : IFEnv) (Cs : List ConstantInfo)
       {s s' : AState} {r : IFEnv},
-      DriverOK s →
+      ModOK s →
       denoteDecls s.store ds = some dsC → LayerOK s.store fe Cs →
       ds.foldlM (m := AM) (fun fe d => do pure ((← declConstants d).foldl IFEnv.push fe)) fe s = .ok (r, s') →
       CStep s s' ∧ LayerOK s'.store r ((dsC.flatMap ConLeche.declConstants).reverse ++ Cs)
@@ -891,7 +884,7 @@ theorem ctxLayerGo_run :
 /-- con-leche: ConLeche/Driver/Worker.lean:190-194 ctxConst — **the context's layer** answers
 the environment of the context's constants. -/
 theorem ctxLayer_run {s s' : AState} {ctx : Array IDeclaration} {ctxC : List Declaration}
-    {fe : IFEnv} (hok : DriverOK s)
+    {fe : IFEnv} (hok : ModOK s)
     (hd : denoteDecls s.store ctx.toList = some ctxC)
     (h : ConRon.Arena.Modular.ctxLayer ctx s = .ok (fe, s')) :
     CStep s s' ∧ LayerOK s'.store fe (ctxC.flatMap ConLeche.declConstants).reverse := by
@@ -1082,7 +1075,7 @@ layer with the driver's literal names, `layerFix_ok`), upstream's against `ctxCo
 lookup at a context whose names are distinct (`ctxConst_eq`). -/
 theorem copyReadsB_run {s s' : AState} {d : IDeclaration} {dC : Declaration} {b : Bool}
     {fe : IFEnv} {rC : ConLeche.Driver.Reach}
-    (hok : DriverOK s)
+    (hok : ModOK s)
     (hd : Frontend.denoteDecl s.store d = some dC)
     (hl : LayerOK s.store fe (rC.ctx.toList.flatMap ConLeche.declConstants).reverse)
     (hnd : (rC.ctx.toList.flatMap ConLeche.Modular.declNames).Nodup)
@@ -1095,7 +1088,7 @@ theorem copyReadsB_run {s s' : AState} {d : IDeclaration} {dC : Declaration} {b 
     obtain ⟨bC, hbC, rfl⟩ := hd
     simp only [ConRon.Arena.Modular.copyReadsB] at h
     obtain ⟨r, s₁, h1, h2⟩ := AM.bind_ok h
-    obtain ⟨hp1, hsc1, hro⟩ := readBlock_installS hok hbC h1
+    obtain ⟨hp1, hsc1, hro⟩ := readBlock_installS hok.toCheckOK hbC h1
     have c1 := CStep.of_pstep hok hp1 hsc1
     cases r with
     | error e =>
@@ -1118,8 +1111,8 @@ theorem copyReadsB_run {s s' : AState} {d : IDeclaration} {dC : Declaration} {b 
       rw [recsRead_congr (layerFix_find hl₂ hb0)] at h4
       have hE := layerFix_ok hl₂ (driverFE_lits c2.ok.pins) hb0 ht0
       have hsc3 := XFree.recsRead _ _ _ _ _ h4
-      obtain ⟨c3o, c3x, c3p, hres⟩ := recsRead_bridge c2.ok hE hL h4
-      have c3 : CStep s₂ s' := ⟨⟨DriverOK.of_check c3o c3p, c3x, c3p⟩, hsc3⟩
+      obtain ⟨c3o, c3x, c3p, hres⟩ := recsRead_bridge c2.ok.toCheckOK hE hL h4
+      have c3 : CStep s₂ s' := ⟨⟨ModOK.of_check c3o c3p c2.ok.noAxioms, c3x, c3p⟩, hsc3⟩
       refine ⟨c1.trans (c2.trans c3), fun hb => ?_⟩
       have key := hres hb
       have hf : ConLeche.Driver.ctxConst (ConLeche.Driver.ownerMap rC.ctx) rC =
@@ -1218,7 +1211,7 @@ theorem findNamed_den {st : EStore} (hw : NStoreWF st.ns) {n : NIdx} {nC : ConLe
 a name, read back. -/
 theorem findConstant_run {s s' : AState} {e : IDeclaration} {eC : Declaration} {n : NIdx}
     {nC : ConLeche.Name} {o : Option IConstantInfo}
-    (hok : DriverOK s) (he : Frontend.denoteDecl s.store e = some eC)
+    (hok : ModOK s) (he : Frontend.denoteDecl s.store e = some eC)
     (hn : denoteN s.store.ns n = some nC)
     (h : ConRon.Arena.Modular.findConstant e n s = .ok (o, s')) :
     CStep s s' ∧ Option.Rel (fun ci c => Frontend.denoteCI s'.store ci = some c) o
@@ -1232,7 +1225,7 @@ theorem findConstant_run {s s' : AState} {e : IDeclaration} {eC : Declaration} {
 /-- con-leche: ConLeche/Driver/Worker.lean:155-162 copyStmt? — **the statement a copy may be read
 by, read back**. -/
 theorem copyStmt_run {s s' : AState} {d : IDeclaration} {dC : Declaration}
-    {o : Option IConstantVal} (hok : DriverOK s) (hd : Frontend.denoteDecl s.store d = some dC)
+    {o : Option IConstantVal} (hok : ModOK s) (hd : Frontend.denoteDecl s.store d = some dC)
     (h : ConRon.Arena.Modular.copyStmt d s = .ok (o, s')) :
     CStep s s' ∧ Option.Rel (fun cv c => Frontend.denoteCV s'.store cv = some c) o
       (ConLeche.Driver.copyStmt? dC) := by
@@ -1341,7 +1334,7 @@ theorem sameDefUpToLevels_run {ci ci' : IConstantInfo} {c c' : ConstantInfo} {r 
 upstream's. -/
 theorem copyIndOk_run {s s' : AState} {d e : IDeclaration} {dC eC : Declaration} {b : Bool}
     {fe : IFEnv} {rC : ConLeche.Driver.Reach}
-    (hok : DriverOK s) (hd : Frontend.denoteDecl s.store d = some dC)
+    (hok : ModOK s) (hd : Frontend.denoteDecl s.store d = some dC)
     (he : Frontend.denoteDecl s.store e = some eC)
     (hl : LayerOK s.store fe (rC.ctx.toList.flatMap ConLeche.declConstants).reverse)
     (hnd : (rC.ctx.toList.flatMap ConLeche.Modular.declNames).Nodup)
@@ -1403,7 +1396,7 @@ theorem copyCheck_run {s s' : AState} {pk : ConRon.Arena.Frontend.Olean.OleanPin
     {ix : ConRon.Arena.Frontend.Olean.NameIndex} {ixC : ConLeche.Frontend.Olean.NameIndex}
     {r : ConRon.Arena.Modular.Reach} {rC : ConLeche.Driver.Reach}
     {owner : Std.HashMap NIdx Nat} {fe : IFEnv} {d : IDeclaration} {dC : Declaration}
-    (hok : DriverOK s) (hnu : NullsRel s.store pk)
+    (hok : ModOK s) (hnu : NullsRel s.store pk)
     (hd : Frontend.denoteDecl s.store d = some dC) (hr : ReachRel s.store r rC)
     (how : HMRel (· = ·) s.store owner (ConLeche.Driver.ownerMap rC.ctx))
     (hl : ¬ NotInd dC → LayerOK s.store fe (rC.ctx.toList.flatMap ConLeche.declConstants).reverse)
@@ -1418,6 +1411,9 @@ theorem copyCheck_run {s s' : AState} {pk : ConRon.Arena.Frontend.Olean.OleanPin
   obtain ⟨rfl, dq⟩ := pinAt_run (x := ConLeche.quotSoundName) hok.pins rfl g1
   have hb := AM.bind_ok h; clear h; obtain ⟨sa, s₂, g2, h⟩ := hb
   obtain ⟨rfl, ds⟩ := pinAt_run (i := PIN_SORRY_AX) (x := ConLeche.sorryAxName) hok.pins rfl g2
+  have hb := AM.bind_ok h; clear h; obtain ⟨al, s₃, g3, h⟩ := hb
+  obtain ⟨rfl, rfl⟩ := allowAxiomsM_run g3
+  rw [hok.noAxioms, Bool.not_false, Bool.and_true] at h
   have hq := beq_handle_iff hok.state.wf hn dq
   have hs := beq_handle_iff hok.state.wf hn ds
   have hi := AM.ite_ok h; clear h
@@ -1443,7 +1439,7 @@ theorem copyCheck_run {s s' : AState} {pk : ConRon.Arena.Frontend.Olean.OleanPin
     simpa using hnq
   have hs' : (ConLeche.Driver.recKey dC == ConLeche.sorryAxName) = false := by
     simpa using hns
-  simp only [ConLeche.Driver.copyCheck, hq', hs', Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+  simp only [ConLeche.Driver.copyCheck, hq', hs', Bool.or_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
     hbasis, Bool.not_true]
   cases hk : owner[(ConRon.Arena.Frontend.recKey d).getD pk.anon]? with
   | none => rw [hk] at h; simp only at h; no_accept h
@@ -1558,7 +1554,7 @@ theorem copyChecks_run {pk : ConRon.Arena.Frontend.Olean.OleanPins} {m : NIdx} {
     {owner : Std.HashMap NIdx Nat} {fe : IFEnv}
     (hnd : (rC.ctx.toList.flatMap ConLeche.Modular.declNames).Nodup) :
     ∀ (L : List IDeclaration) (LC : List Declaration) {s s' : AState},
-      DriverOK s → NullsRel s.store pk → denoteDecls s.store L = some LC →
+      ModOK s → NullsRel s.store pk → denoteDecls s.store L = some LC →
       ReachRel s.store r rC → HMRel (· = ·) s.store owner (ConLeche.Driver.ownerMap rC.ctx) →
       (∀ d ∈ L, (∀ b n, d ≠ .indDecl b n) ∨
         LayerOK s.store fe (rC.ctx.toList.flatMap ConLeche.declConstants).reverse) →
@@ -1613,7 +1609,7 @@ theorem copiesOk_run {s s' : AState} {pk : ConRon.Arena.Frontend.Olean.OleanPins
     {wr : ConRon.Arena.Frontend.Olean.WorkerReads} {wrC : ConLeche.Frontend.Olean.WorkerReads}
     {r : ConRon.Arena.Modular.Reach} {rC : ConLeche.Driver.Reach}
     {ds : Array IDeclaration} {dsC : Array Declaration}
-    (hok : DriverOK s) (hnu : NullsRel s.store pk) (hx : ImpsD s.store x xC)
+    (hok : ModOK s) (hnu : NullsRel s.store pk) (hx : ImpsD s.store x xC)
     (hwr : WorkerReadsRel s.store wr wrC) (hr : ReachRel s.store r rC)
     (hds : denoteDeclArray s.store ds = some dsC)
     (hnd : (rC.ctx.toList.flatMap ConLeche.Modular.declNames).Nodup)

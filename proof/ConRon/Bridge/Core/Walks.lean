@@ -23,15 +23,10 @@
   memo frame without which no walk that reads a name, a level or a
   universe-argument list back can rebuild `CheckOK`; plus the three
   readback bodies (the module note says why) and their frame specs.
-* `Walks/Spec.lean` — the answer relations a non-slot walk's theorem is
-  phrased with (`SimEOp`, `SimOOp`, `SimBOp`), each taking the pure call
-  already applied to everything but its fuel.
+* `Walks/Spec.lean` — the answer relation of a walk with a `Bool` answer
+  (`SimBOp`), which takes the pure call already applied.
 * `Walks/Cached.lean` — the five cached verdict walks: `lvlEq?_spec`,
   `lvlsEq?_spec` and the three instantiated-constant caches.
-* `Walks/Guards.lean` — the `defeq` body's cheap tests (the constructor
-  shortcut's `ctorTarget_spec`, `ctorTargetFor_spec`, `ctorHeadAgainst_spec`;
-  `isEagerReduce_spec`): DESIGN §8.3's "index inequality IS structural
-  inequality" cashed at the name handles.
 * (`Walks/Mono.lean`, the fuel merge — one `…_mono` per knot-calling walk —
   went with con-leche's fuel-free pure tier, task #188: the answers are
   equations and need no merging.)

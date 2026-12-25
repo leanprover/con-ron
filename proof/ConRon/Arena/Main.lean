@@ -3,6 +3,7 @@ module
 public import ConRon.Arena.Frontend.Prelude
 public import ConRon.Arena.Frontend.Olean.Records
 public import ConRon.Arena.OleanJobs
+public import ConRon.Arena.Undeclared
 public import ConRon.Arena.Frontend.Compare
 public import ConRon.Arena.Modular.Graph
 public import ConRon.Arena.Modular.Worker
@@ -139,7 +140,7 @@ materialises as one buffer.  It is
 driver reads as con-leche's does. -/
 def chunkSize : USize := Frontend.chunkSize
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
 **THE SEAM** (DESIGN.md §8.4): the whole checker, from the input's chunks
 to the verdict.
 
@@ -173,7 +174,24 @@ def runPipelineHead :
   | .error e => pure (.error e)
   | .ok pre => pure (.ok (pre, ← Frontend.StateD.init))
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG — what an accept line says: the input's
+record count, and whether the input declares non-standard axioms (where the run allows them). -/
+structure Accepted where
+  records : Nat
+  found : Bool
+
+/-- con-leche: ConLeche/Driver/CheckMain.lean:228-236 checkFailure — **a failed check's error**, its
+position `i` in the message (`atDecl`): a decline at a record that uses a `sorryAx` no earlier record
+declares is a reject (`undeclaredAt`).  Asked at `s`, the state the check phase started from: a
+failed job hands back the empty one (`AState.abandoned`).  Keeping `s` costs nothing, as the jobs
+write no persistent table. -/
+def checkFailure (s : AState) (uses : IDeclaration → AM (Array NIdx)) (ds : Array IDeclaration)
+    (e : CheckError) (i : Nat) : AM CheckError := fun _ => (do
+  match e with
+  | .notImplemented _ => pure (atDecl (if ← undeclaredAt uses ds i then undeclaredSorry else e) i)
+  | _ => pure (atDecl e i)) s
+
+/-- con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
 con-leche's `checkMainG` runs its check at `justify = none` (`checkDeclsIO … J rfl`) and
 its verdict with `who = ""` on this path: neither is a parameter here.
 The pipeline AFTER the parse: `preparePrelude`, then **the check**: the
@@ -188,19 +206,23 @@ moves.
 which is what DESIGN §8.6 P2d means by "at startup": every pinned datum is in
 the persistent cons table before any declaration's check can intern one into
 a tier that is about to vanish; so does the index build (`checkStream`). -/
-def runPipelineTail (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat)
+def runPipelineTail (cfg : Cached.Config) (pins : List NatOpPinSet)
     (pre : Frontend.PreludeIx) (r : Frontend.ParseResultD) :
-    AM (Except CheckError Nat) := do
+    AM (Except CheckError Accepted) := do
   -- The verdict number is read HERE, before the fold, so that `r` dies at
   -- `preparePrelude` instead of being pinned across the whole check (DESIGN
   -- §8.4: decide the rare branch, and read what a later line needs, BEFORE
   -- the expensive step).
   let records := r.decls.size
+  let found ← axiomsFound cfg.allowAxioms r.decls
   let ds ← Frontend.preparePrelude pre r.decls
-  let ipins ← internAllPins pins maxNatSize
-  match ← checkStream mode ipins ds with
-  | .error (e, n) => pure (.error (atDecl e n))
-  | .ok _ => pure (.ok records)
+  let ipins ← internAllPins pins cfg
+  let s₀ ← get
+  match ← checkStream cfg.mode ipins ds with
+  | .error (e, n) => pure (.error (← checkFailure s₀ Frontend.IDeclaration.usedConsts ds e n))
+  | .ok _ =>
+    axiomRule storedValue () cfg.allowAxioms ipins ds
+    pure (.ok ⟨records, found⟩)
 
 /-- con-leche: ConLeche/Driver/Cli.lean:56-77 progressPace
 The progress heartbeat's pace, read off the `--progress[=N|P%|Ss]` flag: every
@@ -304,7 +326,7 @@ partial def readFold (h : IO.FS.Handle)
     | .ok (.ok (st, carry, lineNo, total), s) =>
       readFold h st carry lineNo total (chunks + 1) s
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
 **THE SEAM, DRIVEN FROM A HANDLE**: `runPipelineHead`, then `readFold` in
 place of the pure seam's `parseChunksGo`, then `runPipelineTail` — the same
 three steps `runPipeline` runs, with the input never held whole.  The chunk
@@ -314,8 +336,8 @@ this function returned and call it "parse done", which is the whole run and
 not the parse (task #97g found it measuring the fold as parse time).  The
 reading is taken between `readFold` and `runPipelineTail`, which is where the
 parse actually ends. -/
-def runPipelineIO (h : IO.FS.Handle) (mode : CheckMode)
-    (pins : List NatOpPinSet) (maxNatSize : Nat) : IO (Except CheckError Nat × Nat × Nat × Nat) := do
+def runPipelineIO (h : IO.FS.Handle) (cfg : Cached.Config)
+    (pins : List NatOpPinSet) : IO (Except CheckError Accepted × Nat × Nat × Nat) := do
   let s0 := AState.init EStore.empty
   match (runPipelineHead).run s0 with
   | .error e => pure (.error e, 0, 0, 0)
@@ -327,7 +349,7 @@ def runPipelineIO (h : IO.FS.Handle) (mode : CheckMode)
       pure (.error (Frontend.atLine e n), chunks, ← IO.monoMsNow, 0)
     | .ok (.ok r, s, chunks) =>
       let tParse ← IO.monoMsNow
-      match (runPipelineTail mode pins maxNatSize pre r).run s with
+      match (runPipelineTail cfg pins pre r).run s with
       | .error e => pure (.error e, chunks, tParse, 0)
       | .ok (v, s') => pure (v, chunks, tParse, s'.store.persCount)
 
@@ -393,8 +415,8 @@ twin does not print the read's `read:` lines: its reader is pure, and the file
 seam's two note fields are no-ops here (a `Unit`-valued call a pure reader discards
 is erased by the compiler). -/
 def oleanPipeline (sp : ConLeche.Frontend.Olean.Roots) (roots : Array Name) (constants : Option (Array Name))
-    (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) :
-    AM (Except CheckError Nat) := do
+    (cfg : Cached.Config) (pins : List NatOpPinSet) :
+    AM (Except CheckError Accepted) := do
   match ← runPipelineHead with
   | .error (e, n) => pure (.error (Frontend.atLine e n))
   | .ok (pre, _) =>
@@ -406,30 +428,33 @@ def oleanPipeline (sp : ConLeche.Frontend.Olean.Roots) (roots : Array Name) (con
     | .error (e, n) => pure (.error (Frontend.atLine e n))
     | .ok rd =>
       let records := rd.decls.size
+      let found ← axiomsFound cfg.allowAxioms rd.decls
       let ds := (← Frontend.prepareD pre rd.decls rd.usedOf).decls
       -- the values no check reads, read once (upstream task #651)
       match ← Frontend.Olean.readOtherValues stdFs rd.pins sp rd.values {} ds rd.valueCodes with
       | .error e => pure (.error e)
       | .ok () =>
-      let ipins ← internAllPins pins maxNatSize
-      match ← checkOleans stdFs rd.pins sp rd.values mode ipins ds with
-      | .error (e, n) => pure (.error (atDecl e n))
-      | .ok _ => pure (.ok records)
+      let ipins ← internAllPins pins cfg
+      let s₀ ← get
+      match ← checkOleans stdFs rd.pins sp rd.values cfg.mode ipins ds with
+      | .error (e, n) => pure (.error (← checkFailure s₀ rd.usedOf ds e n))
+      | .ok _ =>
+        axiomRule (oleanValue stdFs rd.pins sp rd.values) {} cfg.allowAxioms ipins ds
+        pure (.ok ⟨records, found⟩)
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
 The driver on the `.olean` path. -/
 def checkMainOlean (sp : ConLeche.Frontend.Olean.Roots) (roots : Array Name) (constants : Option (Array Name))
-    (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) : IO UInt8 := do
+    (cfg : Cached.Config) (pins : List NatOpPinSet) : IO UInt8 := do
   let t0 ← IO.monoMsNow
-  let modeTag : String := match mode with
-    | .verified => "--verified"
-    | .trusted => "--trusted"
-  let verdict : Except CheckError Nat := match (oleanPipeline sp roots constants mode pins maxNatSize).run (AState.init EStore.empty) with
+  let modeTag := cfg.tag
+  let verdict : Except CheckError Accepted := match (oleanPipeline sp roots constants cfg pins).run (AState.init EStore.empty) with
     | .error e => .error e
     | .ok (r, _) => r
   match verdict with
-  | .ok records =>
-    IO.println s!"con-ron-lean: accepted {records} declarations ({modeTag})"
+  | .ok a =>
+    IO.println s!"con-ron-lean: accepted {a.records} declarations{Cached.axiomNote cfg a.found} \
+      ({modeTag})"
     return 0
   | .error e =>
     let now ← IO.monoMsNow
@@ -450,7 +475,7 @@ def synopsis : String := String.intercalate "\n" [
 The line after a usage error. -/
 def tryHelp : String := "Try 'con-ron-lean --help' for more information."
 
-/-- con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
+/-- con-leche: ConLeche/Driver/Cli.lean:127-178 helpText
 The `--help` text: con-leche's, with this binary's name and con-ron's documentation, short on
 purpose as con-leche's (one line per option, two at most); con-leche's options of the modes this
 binary does not run are listed by name, as usage errors (`unsupported`).  `--jobs` is accepted
@@ -465,6 +490,9 @@ def helpText : String := String.intercalate "\n" [
   "  --trusted           Skip the checks only the proof needs; outside the theorem",
   "  --jobs=N            Accepted for the command line's sake; one worker always",
   "  --max-nat-size=N    Largest Nat numeral in bytes (default 134217728)",
+  "  --no-loop-partial-evaluation",
+  "                      No partial evaluation of loops; con-ron has none yet",
+  "  --[no-]allow-axioms Accept non-standard axioms; weaker theorem (off)",
   "  --progress[=PACE]   Progress on stderr; PACE is N declarations, P% or Ss",
   "  --compare           Check SOLUTION, then CHALLENGE with its axioms and",
   "                      sorry-holes justified by SOLUTION",
@@ -500,15 +528,15 @@ def helpText : String := String.intercalate "\n" [
   "Documentation:",
   "  README.md and OVERVIEW.md of the con-ron repository"]
 
-/-- con-leche: ConLeche/Driver/Cli.lean:178-222 Args
+/-- con-leche: ConLeche/Driver/Cli.lean:180-224 Args
 The parsed command line.  `progress = .off` is "no flag given"; `jobs = none`
 is "no flag given", one worker per hardware thread. -/
 structure Args where
-  mode : CheckMode := .verified
+  /-- `--verified`/`--trusted`, `--max-nat-size=<n>`, `--[no-]allow-axioms`; con-ron does not
+  specialise recursors that loop, `--no-loop-partial-evaluation`. -/
+  config : ConLeche.Cached.Config := { loopPartialEval := false }
   progress : Pace := .off
   jobs : Option Nat := none
-  /-- The maximum `Nat` size in bytes (`--max-nat-size=<n>`). -/
-  maxNatSize : Nat := maxNatSizeDefault
   /-- `--olean`: the positional arguments are root module names. -/
   olean : Bool := false
   /-- `--search-path=DIR:DIR…`: where `--olean` looks for the files. -/
@@ -542,7 +570,7 @@ structure Args where
   files : Array String := #[]
   bad : Option String := none
 
-/-- con-leche: ConLeche/Driver/Cli.lean:242-249 Args.closed
+/-- con-leche: ConLeche/Driver/Cli.lean:244-251 Args.closed
 The arguments once all are read: `--worker-stack-size` without `--schedule` is a usage error
 (no other run starts a worker), and so is `--olean-version` without `--olean` or
 `--check-graph`. -/
@@ -553,7 +581,7 @@ def Args.closed (a : Args) : Args :=
     { a with bad := some "--olean-version takes --olean or --check-graph" }
   else a
 
-/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:87-99 parseSize
+/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:91-103 parseSize
 Whether `v` is a `--worker-stack-size=` value the cited `parseArgs` takes: a POSITIVE size
 with a unit, `K`, `M`, `G` or `T` (either case).  The size itself is a `--schedule` worker's,
 which this binary does not run, so it is not kept. -/
@@ -565,15 +593,20 @@ def sizePositive (v : String) : Bool :=
   | true, some (_ + 1) => true
   | _, _ => false
 
-/-- con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
+/-- con-leche: ConLeche/Driver/Cli.lean:253-315 parseArgs
 The argument parse, clause for clause: the mode flags in either order with
 the heartbeat, `=`-carrying spellings after the bare ones, an unknown
 `-`-leading word a usage error, everything else a file. -/
 def parseArgs : List String → Args → Args
   | [], a => a.closed
   | "--" :: rest, a => { a with files := a.files ++ rest.toArray }.closed
-  | "--verified" :: rest, a => parseArgs rest { a with mode := .verified }
-  | "--trusted" :: rest, a => parseArgs rest { a with mode := .trusted }
+  | "--verified" :: rest, a => parseArgs rest { a with config.mode := .verified }
+  | "--trusted" :: rest, a => parseArgs rest { a with config.mode := .trusted }
+  | "--loop-partial-evaluation" :: _, a =>
+    { a with bad := some "--loop-partial-evaluation is not supported yet" }
+  | "--no-loop-partial-evaluation" :: rest, a => parseArgs rest a
+  | "--allow-axioms" :: rest, a => parseArgs rest { a with config.allowAxioms := true }
+  | "--no-allow-axioms" :: rest, a => parseArgs rest { a with config.allowAxioms := false }
   | "--progress" :: rest, a => parseArgs rest { a with progress := .every 1 }
   | "--olean" :: rest, a => parseArgs rest { a with olean := true }
   | "--check-graph" :: rest, a => parseArgs rest { a with checkGraph := true }
@@ -591,7 +624,7 @@ def parseArgs : List String → Args → Args
       | .error msg => { a with bad := some msg }
     else if s.startsWith "--max-nat-size=" then
       match maxNatSizeArg (s.drop "--max-nat-size=".length).toString with
-      | .ok n => parseArgs rest { a with maxNatSize := n }
+      | .ok n => parseArgs rest { a with config.maxNatSize := n }
       | .error msg => { a with bad := some msg }
     else if s == "--jobs" then
       { a with bad := some "--jobs takes a worker count: --jobs=<n>; omit the \
@@ -626,7 +659,7 @@ def parseArgs : List String → Args → Args
       { a with bad := some s!"unknown option {Display.str s}" }
     else parseArgs rest { a with files := a.files.push s }
 
-/-- con-leche: ConLeche/Driver/Cli.lean:228-231 helpWanted
+/-- con-leche: ConLeche/Driver/Cli.lean:230-233 helpWanted
 `--help` before any `--`: after a `--` every argument is a file, whatever it is
 called. -/
 def helpWanted (args : List String) : Bool :=
@@ -641,19 +674,17 @@ con-leche prints it.  The Rust driver's `render::display_path`. -/
 def displayPath (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
 The driver, which `main` calls in process: read the chunks, run the seam,
 print the verdict.  Every VERDICT line names the mode — a `--trusted` run,
 the unverified lane, must never be mistaken for a `--verified` one in a
 log, whatever it says — and what the heartbeat prints between the steps
 touches no verdict, which is why there is one path and not two.  The cited check runs at
 `justify = none` and its verdict at `who = ""`: no solution and no module prefix here. -/
-def checkMain (file : String) (mode : CheckMode) (pins : List NatOpPinSet)
-    (maxNatSize : Nat) (pace : Pace) : IO UInt8 := do
+def checkMain (file : String) (cfg : Cached.Config) (pins : List NatOpPinSet)
+    (pace : Pace) : IO UInt8 := do
   let t0 ← IO.monoMsNow
-  let modeTag : String := match mode with
-    | .verified => "--verified"
-    | .trusted => "--trusted"
+  let modeTag := cfg.tag
   let h? ← try
       let md ← System.FilePath.metadata file
       unless md.type == .file do
@@ -663,7 +694,7 @@ def checkMain (file : String) (mode : CheckMode) (pins : List NatOpPinSet)
       IO.eprintln s!"con-ron-lean: {displayPath file}: {displayPath (toString e)} ({modeTag})"
       pure none
   let some h := h? | return 3
-  let (verdict, chunks, tParse, nodes) ← runPipelineIO h mode pins maxNatSize
+  let (verdict, chunks, tParse, nodes) ← runPipelineIO h cfg pins
   if pace.on then
     let tRead ← IO.monoMsNow
     IO.eprintln s!"con-ron-lean: parse done: {chunks} chunks read \
@@ -675,8 +706,9 @@ def checkMain (file : String) (mode : CheckMode) (pins : List NatOpPinSet)
     IO.eprintln s!"con-ron-lean: persistent expression nodes: {nodes}"
     (← IO.getStderr).flush
   match verdict with
-  | .ok records =>
-    IO.println s!"con-ron-lean: accepted {records} declarations ({modeTag})"
+  | .ok a =>
+    IO.println s!"con-ron-lean: accepted {a.records} declarations{Cached.axiomNote cfg a.found} \
+      ({modeTag})"
     return 0
   | .error e =>
     let now ← IO.monoMsNow
@@ -690,7 +722,7 @@ input, its index kept, then the challenge's records read with the solution
 (`sideRecordsGo`; on `--olean` its theorem holes first, `holeRecordsGo`) and checked with it
 (`solutionOf`).  Both inputs are read into the one state. -/
 
-/-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/-- con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
 **A compared run's verdict**: a failed read or step, the driver's own rejection (a message,
 exit 1), the solution's failed check, the challenge's, or the accept with the challenge's
 record count, the labels of its justified records and the solution's record count. -/
@@ -699,38 +731,47 @@ inductive CmpVerdict where
   | reject (why : String)
   | solution (e : CheckError)
   | challenge (e : CheckError)
-  | accepted (records : Nat) (holes : Array String) (solRecords : Nat)
+  | accepted (records : Nat) (holes : Array String) (solRecords : Nat) (found : Bool)
 
-/-- con-leche: ConLeche/Driver/Run.lean:74-99 checkDeclsIO
+/-- con-leche: ConLeche/Driver/CheckMain.lean:208-215 checkClosureG — the index, once the axioms'
+check `rule` passed. -/
+def ruled (I : IStreamIndex) (rule : AM Unit) : AM (Except (CheckError × Nat) IStreamIndex) := do
+  rule
+  pure (.ok I)
+
+/-- con-leche: ConLeche/Driver/Run.lean:74-102 checkDeclsIO
 **A check phase that keeps its index**: `checkStream` at the solution `J`, the index and the
 post-index state back on the accept (the binary's thawed tier). -/
-def checkStreamJ (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolution)
+def checkStreamJ (cfg : Cached.Config) (pins : List INatOpPinSet) (J : Option ISolution)
     (ds : Array IDeclaration) : AM (Except (CheckError × Nat) IStreamIndex) := fun s =>
   match buildIndex ds s with
   | .ok (.ok I, s₁) =>
-    match checkJobList mode pins J I ds (List.range ds.size) s₁.worker with
-    | .ok (.ok (), _) => .ok (.ok I, s₁)
+    match checkJobList cfg.mode pins J I ds (List.range ds.size) s₁.worker with
+    | .ok (.ok (), _) =>
+      ruled I (axiomRule storedValue () cfg.allowAxioms pins ds) s₁
     | .ok (.error e, _) => .ok (.error e, s₁)
     | .error e => .error e
   | .ok (.error e, s₁) => .ok (.error e, s₁)
   | .error e => .error e
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:155-178 checkOleansG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:158-182 checkOleansG
 **An `--olean` check phase that keeps its index**: `checkOleans` at the solution `J`. -/
 def checkOleansJ (fs : Frontend.Olean.OleanFs) (pk : Frontend.Olean.OleanPins)
-    (sp : ConLeche.Frontend.Olean.Roots) (values : Array Frontend.Olean.ModRef) (mode : CheckMode)
+    (sp : ConLeche.Frontend.Olean.Roots) (values : Array Frontend.Olean.ModRef) (cfg : Cached.Config)
     (pins : List INatOpPinSet) (J : Option ISolution) (ds : Array IDeclaration) :
     AM (Except (CheckError × Nat) IStreamIndex) := fun s =>
   match buildIndex ds s with
   | .ok (.ok I, s₁) =>
-    match checkOleanJobListJ fs pk sp values mode pins J I ds (List.range ds.size) {} s₁.worker with
-    | .ok (.ok (), _) => .ok (.ok I, s₁)
+    match checkOleanJobListJ fs pk sp values cfg.mode pins J I ds (List.range ds.size) {}
+        s₁.worker with
+    | .ok (.ok (), _) =>
+      ruled I (axiomRule (oleanValue fs pk sp values) {} cfg.allowAxioms pins ds) s₁
     | .ok (.error e, _) => .ok (.error e, s₁)
     | .error e => .error e
   | .ok (.error e, s₁) => .ok (.error e, s₁)
   | .error e => .error e
 
-/-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/-- con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
 The accept line's records: `prepared[i]` labelled where `checked[i]` offers a statement. -/
 def holesOf (prepared checked : Array IDeclaration) : AM (Array String) := do
   let mut out := #[]
@@ -738,23 +779,29 @@ def holesOf (prepared checked : Array IDeclaration) : AM (Array String) := do
     if (← justifiable c).isSome then out := out.push (← declLabel d)
   pure out
 
-/-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/-- con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
 **The compared run after the two parses** (`compare_json`): the solution prepared and
 checked, its index kept; the challenge prepared, read with the solution and checked with it. -/
-def compareJsonTail (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat)
+def compareJsonTail (cfg : Cached.Config) (pins : List NatOpPinSet)
     (pre : Frontend.PreludeIx) (rC rS : Frontend.ParseResultD) : AM CmpVerdict := do
   let dsS := (← Frontend.prepareD pre rS.decls).decls
-  let ipins ← internAllPins pins maxNatSize
-  match ← checkStreamJ mode ipins none dsS with
-  | .error (e, n) => pure (.solution (atDecl e n))
+  let ipins ← internAllPins pins cfg
+  let s₀ ← get
+  match ← checkStreamJ cfg ipins none dsS with
+  | .error (e, n) => pure (.solution (← checkFailure s₀ Frontend.IDeclaration.usedConsts dsS e n))
   | .ok IS =>
     let dsC := (← Frontend.prepareD pre rC.decls).decls
+    if let some i := ← firstUndeclaredSorry Frontend.IDeclaration.usedConsts dsC then
+      return .challenge (atDecl undeclaredSorry i)
     let recsC := (← sideRecordsGo [] dsC.toList).toArray
-    match ← checkStreamJ mode ipins (some (solutionOf IS recsC.toList)) recsC with
-    | .error (e, n) => pure (.challenge (atDecl e n))
-    | .ok _ => pure (.accepted rC.decls.size (← holesOf dsC recsC) rS.decls.size)
+    challengeInstalls
+    let s₀ ← get
+    match ← checkStreamJ cfg ipins (some (solutionOf IS recsC.toList)) recsC with
+    | .error (e, n) => pure (.challenge (← checkFailure s₀ Frontend.IDeclaration.usedConsts recsC e n))
+    | .ok _ => pure (.accepted rC.decls.size (← holesOf dsC recsC) rS.decls.size
+        (← axiomsFound cfg.allowAxioms rS.decls))
 
-/-- con-leche: ConLeche/Driver/Compare.lean:88-103 fallbackOnly
+/-- con-leche: ConLeche/Driver/Compare.lean:107-122 fallbackOnly
 **Why a challenge module is not on the trusted path**, where the solution's lookup finds it on
 the search path: the challenge's closure walked through that lookup, the first module whose
 root only the search path holds.  For the message only. -/
@@ -776,14 +823,14 @@ def fallbackOnly (trusted : List System.FilePath) (sr : ConLeche.Frontend.Olean.
         | _, _ => none
     .ok (why, s')
 
-/-- con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/-- con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
 **`--olean --compare`** (`compare_oleans`): the challenge's closure read through the trusted
 lookup alone with its homes, `--constant` names checked to be its own, prepared and its theorem
 holes read as axioms; the solution's closure read through the solution's lookup, prepared and
 checked; then the challenge's records read with the solution and checked with it. -/
 def compareOleanPipeline (trusted path : List System.FilePath) (ov : Option String) (c s : Name)
-    (constants : Option (Array Name)) (mode : CheckMode) (pins : List NatOpPinSet)
-    (maxNatSize : Nat) : AM CmpVerdict := do
+    (constants : Option (Array Name)) (cfg : Cached.Config) (pins : List NatOpPinSet) :
+    AM CmpVerdict := do
   match ← runPipelineHead with
   | .error (e, n) => pure (.failed (Frontend.atLine e n))
   | .ok (pre, _) =>
@@ -808,7 +855,6 @@ def compareOleanPipeline (trusted path : List System.FilePath) (ov : Option Stri
       | some why => pure (.reject why)
       | none =>
         let dsC := (← Frontend.prepareD pre rdC.decls rdC.usedOf).decls
-        let holed := (← Frontend.holeRecordsGo rdC.usedOf [] dsC.toList).toArray
         let need := cs.map fun _ => dsC.filterMap Frontend.recKey
         match ← Frontend.Olean.readOleans stdFs sr #[sh] need true false with
         | .error (e, n) => pure (.failed (Frontend.atLine e n))
@@ -817,54 +863,68 @@ def compareOleanPipeline (trusted path : List System.FilePath) (ov : Option Stri
             pure (.reject s!"{s} does not solve {c}: the solution's closure holds the challenge")
           else
             let dsS := (← Frontend.prepareD pre rdS.decls rdS.usedOf).decls
-            let ipins ← internAllPins pins maxNatSize
-            match ← checkOleansJ stdFs rdS.pins sr rdS.values mode ipins none dsS with
-            | .error (e, n) => pure (.solution (atDecl e n))
+            let ipins ← internAllPins pins cfg
+            let s₀ ← get
+            match ← checkOleansJ stdFs rdS.pins sr rdS.values cfg ipins none dsS with
+            | .error (e, n) => pure (.solution (← checkFailure s₀ rdS.usedOf dsS e n))
             | .ok IS =>
-              let recsC := (← sideRecordsGo [] holed.toList).toArray
-              -- the values no check of the challenge reads, read once (upstream task #651)
-              match ← Frontend.Olean.readOtherValues stdFs rdC.pins cr rdC.values {} recsC
-                  rdC.valueCodes with
+              -- the solution's values no check reads
+              match ← Frontend.Olean.readOtherValues stdFs rdS.pins sr rdS.values {} dsS
+                  rdS.valueCodes with
               | .error e => pure (.failed e)
               | .ok () =>
-              match ← checkOleansJ stdFs rdC.pins cr rdC.values mode ipins
+              if let some i := ← firstUndeclaredSorry rdC.usedOf dsC then
+                return .challenge (atDecl undeclaredSorry i)
+              match ← Frontend.readHoles stdFs rdC.pins cr rdC.values rdC.usedOf {} dsC.toList {} with
+              | .error e => pure (.failed e)
+              | .ok holes =>
+              let holed ← Frontend.holeRecordsGo holes [] dsC.toList
+              let recsC := (← sideRecordsGo [] holed).toArray
+              -- the challenge's values that neither a check nor the holes' reading reads
+              match ← Frontend.Olean.readOtherValues stdFs rdC.pins cr rdC.values {} recsC
+                  (Frontend.otherCodes holes rdC.valueCodes) with
+              | .error e => pure (.failed e)
+              | .ok () =>
+              challengeInstalls
+              let s₀ ← get
+              match ← checkOleansJ stdFs rdC.pins cr rdC.values cfg ipins
                   (some (solutionOf IS recsC.toList)) recsC with
-              | .error (e, n) => pure (.challenge (atDecl e n))
-              | .ok _ => pure (.accepted rdC.decls.size (← holesOf dsC recsC) rdS.decls.size)
+              | .error (e, n) => pure (.challenge (← checkFailure s₀ rdC.usedOf recsC e n))
+              | .ok _ => pure (.accepted rdC.decls.size (← holesOf dsC recsC) rdS.decls.size
+                  (← axiomsFound cfg.allowAxioms rdS.decls))
 
-/-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
-con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/-- con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
 **A compared run's lines and exit code**: the solution's failure prefixed `the solution S: `,
 the accept line and one line per justified record. -/
-def cmpVerdictIO (modeTag solution : String) (t0 : Nat) : Except CheckError CmpVerdict → IO UInt8
+def cmpVerdictIO (cfg : Cached.Config) (solution : String) (t0 : Nat) :
+    Except CheckError CmpVerdict → IO UInt8
   | .error e | .ok (.failed e) | .ok (.challenge e) => do
     let now ← IO.monoMsNow
-    IO.eprintln s!"con-ron-lean: {e.message} ({modeTag}) t={msSecs (now - t0)}s"
+    IO.eprintln s!"con-ron-lean: {e.message} ({cfg.tag}) t={msSecs (now - t0)}s"
     return e.exitCode
   | .ok (.reject why) => do
-    IO.eprintln s!"con-ron-lean: {why} ({modeTag})"
+    IO.eprintln s!"con-ron-lean: {why} ({cfg.tag})"
     return 1
   | .ok (.solution e) => do
     let now ← IO.monoMsNow
-    IO.eprintln s!"con-ron-lean: the solution {solution}: {e.message} ({modeTag}) \
+    IO.eprintln s!"con-ron-lean: the solution {solution}: {e.message} ({cfg.tag}) \
       t={msSecs (now - t0)}s"
     return e.exitCode
-  | .ok (.accepted n holes nS) => do
+  | .ok (.accepted n holes nS found) => do
     IO.println s!"con-ron-lean: accepted {n} declarations, {holes.size} axioms justified by the \
-      solution {solution} ({nS} declarations accepted) ({modeTag})"
+      solution {solution} ({nS} declarations accepted){Cached.axiomNote cfg found} ({cfg.tag})"
     for h in holes do
       IO.println s!"con-ron-lean: {h} justified by the solution"
     return 0
 
-/-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/-- con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
 **`--compare` on two lean4export files**: both parsed into the one state (`readFold`, the
 challenge's first), then `compareJsonTail`. -/
-def compareJsonMain (c s : String) (mode : CheckMode) (pins : List NatOpPinSet)
-    (maxNatSize : Nat) : IO UInt8 := do
+def compareJsonMain (c s : String) (cfg : Cached.Config) (pins : List NatOpPinSet) :
+    IO UInt8 := do
   let t0 ← IO.monoMsNow
-  let modeTag : String := match mode with
-    | .verified => "--verified"
-    | .trusted => "--trusted"
+  let modeTag := cfg.tag
   let open? (file : String) : IO (Option IO.FS.Handle) := do
     try
       let md ← System.FilePath.metadata file
@@ -876,7 +936,7 @@ def compareJsonMain (c s : String) (mode : CheckMode) (pins : List NatOpPinSet)
       pure none
   let some hC ← open? c | return 3
   let some hS ← open? s | return 3
-  let failed (e : CheckError) : IO UInt8 := cmpVerdictIO modeTag s t0 (.ok (.failed e))
+  let failed (e : CheckError) : IO UInt8 := cmpVerdictIO cfg s t0 (.ok (.failed e))
   match (runPipelineHead).run (AState.init EStore.empty) with
   | .error e => failed e
   | .ok (.error (e, n), _) => failed (Frontend.atLine e n)
@@ -892,20 +952,17 @@ def compareJsonMain (c s : String) (mode : CheckMode) (pins : List NatOpPinSet)
         | .error e => failed e
         | .ok (.error (e, n), _, _) => failed (Frontend.atLine e n)
         | .ok (.ok rS, st, _) =>
-          cmpVerdictIO modeTag s t0
-            ((compareJsonTail mode pins maxNatSize pre rC rS).run st |>.map (·.1))
+          cmpVerdictIO cfg s t0
+            ((compareJsonTail cfg pins pre rC rS).run st |>.map (·.1))
 
-/-- con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/-- con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
 The driver of `--olean --compare`. -/
 def compareOleanMain (trusted path : List System.FilePath) (ov : Option String) (c s : Name)
-    (constants : Option (Array Name)) (mode : CheckMode) (pins : List NatOpPinSet)
-    (maxNatSize : Nat) : IO UInt8 := do
+    (constants : Option (Array Name)) (cfg : Cached.Config) (pins : List NatOpPinSet) :
+    IO UInt8 := do
   let t0 ← IO.monoMsNow
-  let modeTag : String := match mode with
-    | .verified => "--verified"
-    | .trusted => "--trusted"
-  cmpVerdictIO modeTag (toString s) t0
-    ((compareOleanPipeline trusted path ov c s constants mode pins maxNatSize).run
+  cmpVerdictIO cfg (toString s) t0
+    ((compareOleanPipeline trusted path ov c s constants cfg pins).run
       (AState.init EStore.empty) |>.map (·.1))
 
 /-- con-leche: none — a usage error's two lines (con-leche writes them out at each site of
@@ -947,7 +1004,7 @@ def chalWalk (trusted path : List System.FilePath) (ov : Option String)
     | .ok (some why, s') => .ok (some (.invalid why), s')
     | _ => .ok (some e, s)
 
-/-- con-leche: ConLeche/Driver/Dispatch.lean:63-89 runReq
+/-- con-leche: ConLeche/Driver/Dispatch.lean:61-87 runReq
 con-leche: ConLeche/Driver/CompareModule.lean:61-71 checkGraphCmpG
 **The graph check** (`--check-graph`): the roots' closure, its graph checked (`graphOf`); with
 `cmp` (a challenge, the one root, and its solution) the challenge's closure through the trusted
@@ -969,7 +1026,7 @@ def graphPipeline (trusted path : List System.FilePath) (ov : Option String) (ro
   | _, _ => Modular.graphOf stdFs pk { path := path, oleanVersion := ov } rs none
 
 /-- con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
-con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
+con-leche: ConLeche/Driver/Schedule/Run.lean:638-648 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the
 root's closure by the graph check, every module of it a `safeModName` (so each reads back from
@@ -1008,12 +1065,14 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
       let paths := match a.oleanVersion with
         | some v => paths.push ("--olean-version=" ++ v)
         | none => paths
+      -- a worker is this binary: `--no-loop-partial-evaluation` need not be said
+      let cfg := { a.config with loopPartialEval := true }
       let args (m : Name) : Array String :=
         match cmp with
-        | some s => if m == root then ConLeche.Driver.Schedule.cmpWorkerArgs a.mode a.maxNatSize
+        | some s => if m == root then ConLeche.Driver.Schedule.cmpWorkerArgs cfg
             paths a.jobs root s
-          else ConLeche.Driver.Schedule.workerArgs a.mode a.maxNatSize paths a.jobs m
-        | none => ConLeche.Driver.Schedule.workerArgs a.mode a.maxNatSize paths a.jobs m
+          else ConLeche.Driver.Schedule.workerArgs cfg paths a.jobs m
+        | none => ConLeche.Driver.Schedule.workerArgs cfg paths a.jobs m
       let app ← IO.appPath
       let order := if o.shuffled then ConLeche.Driver.Schedule.shuffle
           ConLeche.Driver.Schedule.spell mods.toList else mods.toList
@@ -1022,14 +1081,14 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
         IO.println l
       return 0
 
-/-- con-leche: ConLeche/Driver/Worker.lean:349-359 tagKind
+/-- con-leche: ConLeche/Driver/Worker.lean:365-375 tagKind
 A stored constant's kind, by its tag, for the messages. -/
 def tagKind : Nat → String
   | 0 => "axiom" | 1 => "definition" | 2 => "theorem" | 3 => "opaque constant"
   | 4 => "quotient constant" | 5 => "inductive type" | 6 => "constructor" | 7 => "recursor"
   | _ => "constant"
 
-/-- con-leche: ConLeche/Driver/Worker.lean:361-372 copyLine
+/-- con-leche: ConLeche/Driver/Worker.lean:377-388 copyLine
 **A copy, for the report**: a hole and the kind of what justifies it, or a constant the
 challenge restates, with the module it is read from. -/
 def copyLine (w : Modular.WorkerRead) (owner : Std.HashMap NIdx Nat) (d : IDeclaration) :
@@ -1050,27 +1109,27 @@ def copyLine (w : Modular.WorkerRead) (owner : Std.HashMap NIdx Nat) (d : IDecla
     pure s!"hole {nt} ({label}) justified by {h}'s {tagKind tag}"
   else pure s!"{Frontend.recKind d} {nt}: {h}'s {tagKind tag}"
 
-/-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+/-- con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
 **What a worker's run gives**: its phases' failure (`read`), its jobs' (`jobs`, over the
 records `ds`), or the accept: the own records' count and the copies' lines. -/
 inductive WorkerVerdict where
   | read (e : CheckError)
   | jobs (e : CheckError)
-  | accepted (n : Nat) (copies : Array String) (hoisted : Array String)
+  | accepted (n : Nat) (copies : Array String) (hoisted : Array String) (found : Bool)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+/-- con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
 **The worker at module `m`** from fresh start values (`AState.init EStore.empty`): the reserved
 pins, the names, the pin walk, phases 1-4 (`workerRead`), the index over the context and the own
 records, the inferred flags, the own records' jobs from `start`; with `cmp`, the compare worker
 (`import all` of the solution added to the header) and its copies' lines. -/
 def workerPipeline (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option Name)
-    (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) : AM WorkerVerdict := do
+    (cfg : Cached.Config) (pins : List NatOpPinSet) : AM WorkerVerdict := do
   internReservedPins
   let mh ← internName m
   let x ← match cmp with
     | none => pure #[]
     | some s => pure #[Modular.solutionImport (← internName s)]
-  let ipins ← internAllPins pins maxNatSize
+  let ipins ← internAllPins pins cfg
   match ← Modular.workerRead stdFs sp ipins mh x with
   | .error (e, _) => pure (.read e)
   | .ok w =>
@@ -1087,55 +1146,55 @@ def workerPipeline (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option
     | .error (e, n) => pure (.jobs (atDecl e n))
     | .ok I =>
       Modular.inferFlags I w.reach.ctx w.reach.pending
-      match ← (fun s => checkOleanJobListJ stdFs w.pins sp w.values mode ipins none I ds
+      let s₀ ← get
+      match ← (fun s => checkOleanJobListJ stdFs w.pins sp w.values cfg.mode ipins none I ds
           (List.range' w.start (ds.size - w.start)) w.cache s) with
-      | .error (e, n) => pure (.jobs (atDecl e n))
+      | .error (e, n) => pure (.jobs (← checkFailure s₀
+          (Modular.ownUsesOf w.home.constants (Modular.ownUsesAt w.home.constants)) ds e n))
       | .ok () =>
         let cs ← Modular.copyRecs x w.reads.index w.emitted
         let owner ← Modular.ownerMap w.reach.ctx.toList
         let lines ← cs.mapM (copyLine w owner)
-        pure (.accepted w.own.size (if x.isEmpty then #[] else lines) hoisted)
+        pure (.accepted w.own.size (if x.isEmpty then #[] else lines) hoisted
+          (← axiomsFound cfg.allowAxioms w.own))
 
-/-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-A worker's lines and exit code; `alone`: the process's one check, else its lines name it. -/
+/-- con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+A worker's lines, its exit code and whether its module declares non-standard axioms; `alone`: the process's one check, else its lines name it. -/
 def workerMain (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option Name)
-    (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) (alone : Bool) :
-    IO UInt8 := do
+    (cfg : Cached.Config) (pins : List NatOpPinSet) (alone : Bool) :
+    IO (UInt8 × Bool) := do
   let t0 ← IO.monoMsNow
-  let modeTag : String := match mode with
-    | .verified => "--verified"
-    | .trusted => "--trusted"
+  let modeTag := cfg.tag
   let who := if alone then "" else s!"module {m}: "
-  match (workerPipeline sp m cmp mode pins maxNatSize).run (AState.init EStore.empty) with
+  match (workerPipeline sp m cmp cfg pins).run (AState.init EStore.empty) with
   | .error e | .ok (.read e, _) =>
     IO.eprintln s!"con-ron-lean: module {m}: {e.message} ({modeTag})"
-    return e.exitCode
+    return (e.exitCode, false)
   | .ok (.jobs e, _) =>
     let now ← IO.monoMsNow
     IO.eprintln s!"con-ron-lean: {who}{e.message} ({modeTag}) t={msSecs (now - t0)}s"
-    return e.exitCode
-  | .ok (.accepted n copies hoisted, _) =>
+    return (e.exitCode, false)
+  | .ok (.accepted n copies hoisted found, _) =>
     if hoisted.size > 0 then
       IO.eprintln s!"con-ron-lean: {who}{hoisted.size} declarations hoisted ahead of the pinned \
         Nat operations they ground: {", ".intercalate hoisted.toList}"
-    IO.println s!"con-ron-lean: {who}accepted {n} declarations ({modeTag})"
+    IO.println s!"con-ron-lean: {who}accepted {n} declarations{Cached.axiomNote cfg found} \
+      ({modeTag})"
     if cmp.isSome then
       IO.println s!"con-ron-lean: {who}{copies.size} declarations of {m} are the loaded \
         constants of their names"
       for l in copies do IO.println s!"con-ron-lean: {l}"
-    return 0
+    return (0, found)
 
-/-- con-leche: ConLeche/Driver/Dispatch.lean:63-89 runReq
-con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+/-- con-leche: ConLeche/Driver/Dispatch.lean:61-87 runReq
+con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
 **`--olean --module [--compare]` and `--olean --modular [--compare]`**: the root's (a compared
 run's challenge's) closure walked through the trusted path alone where one is given; for
 `--modular` the graph through the solution's lookup, then every module of it in the graph's order,
 each its worker from fresh start values (`workerMain`, the challenge's the compare worker); the
 run's verdict: 0 when every module's is, else the first failing module's code. -/
 def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO UInt8 := do
-  let modeTag : String := match a.mode with
-    | .verified => "--verified"
-    | .trusted => "--trusted"
+  let modeTag := a.config.tag
   let pins := ConLeche.natOpPinSets
   let sr : ConLeche.Frontend.Olean.Roots :=
     if a.trustedPath.isEmpty then { path := a.searchPath, oleanVersion := a.oleanVersion }
@@ -1157,21 +1216,24 @@ def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO U
     IO.eprintln s!"con-ron-lean: graph: {e.message}"
     return e.exitCode
   | .ok (mods, _) =>
-    if !all then return ← workerMain sr root cmp a.mode pins a.maxNatSize true
+    if !all then return (← workerMain sr root cmp a.config pins true).1
     let mut failed : Array (Name × UInt8) := #[]
+    let mut found := false
     for m in mods do
-      let c ← workerMain sr m (if m == root then cmp else none) a.mode pins a.maxNatSize false
+      let (c, f) ← workerMain sr m (if m == root then cmp else none) a.config pins false
       if c != 0 then failed := failed.push (m, c)
+      found := found || f
     match failed[0]? with
     | none =>
-      IO.println s!"con-ron-lean: accepted {mods.size} modules ({modeTag})"
+      IO.println s!"con-ron-lean: accepted {mods.size} modules{Cached.axiomNote a.config found} \
+        ({modeTag})"
       return 0
     | some (m, c) =>
       IO.eprintln s!"con-ron-lean: {failed.size} of {mods.size} modules not accepted; the first in \
         the graph's order: {m} ({modeTag})"
       return c
 
-/-- con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/-- con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
 `--check-graph`'s usage checks, con-leche's in its order, then the graph check
 (`graphPipeline`). -/
 def checkGraphUsage (a : Args) : IO UInt8 := do
@@ -1199,7 +1261,7 @@ def checkGraphUsage (a : Args) : IO UInt8 := do
     Frontend.Olean.parseModName).toList none).run (AState.init EStore.empty) |>.map (·.1))
 
 /-- con-leche: Main.lean:56-103 main
-con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
 `--help` before any `--` prints the help on stdout and exits 0, reading
 nothing.  A bad flag prints its message and a pointer to `--help` on stderr
 and exits 3; no arguments prints the invocation forms and the pointer; more than
@@ -1249,8 +1311,7 @@ def main (args : List String) : IO UInt8 := do
           return ← scheduleMain a c (some s)
         let cs := if a.constants.isEmpty then none
           else some (a.constants.filterMap Frontend.Olean.parseConstName)
-        return ← compareOleanMain a.trustedPath a.searchPath a.oleanVersion c s cs a.mode pins
-          a.maxNatSize
+        return ← compareOleanMain a.trustedPath a.searchPath a.oleanVersion c s cs a.config pins
       | _ => return ← usageError "--compare takes two module names, a challenge and its solution"
     if !a.trustedPath.isEmpty && (!a.module || a.modular || a.scheduled) then
       return ← usageError "--trusted-search-path takes --compare or --module"
@@ -1269,8 +1330,8 @@ def main (args : List String) : IO UInt8 := do
       return ← modularMain a roots[0]! none false
     let cs := if a.constants.isEmpty then none
       else some (a.constants.filterMap Frontend.Olean.parseConstName)
-    return ← checkMainOlean { path := a.searchPath, oleanVersion := a.oleanVersion } roots cs a.mode
-      pins a.maxNatSize
+    return ← checkMainOlean { path := a.searchPath, oleanVersion := a.oleanVersion } roots cs a.config
+      pins
   if a.compare then
     if !a.searchPath.isEmpty || !a.constants.isEmpty || a.module || a.modular || a.scheduled ||
         !a.trustedPath.isEmpty then
@@ -1280,7 +1341,7 @@ def main (args : List String) : IO UInt8 := do
     | [c, s] =>
       if c == s then
         return ← usageError "--compare takes two different files, a challenge and its solution"
-      return ← compareJsonMain c s a.mode pins a.maxNatSize
+      return ← compareJsonMain c s a.config pins
     | _ => return ← usageError "--compare takes two files, a challenge and its solution"
   if !a.searchPath.isEmpty || !a.constants.isEmpty || a.module || a.modular || a.scheduled ||
       !a.trustedPath.isEmpty then
@@ -1288,7 +1349,7 @@ def main (args : List String) : IO UInt8 := do
       and --schedule take --olean"
   match a.files.toList with
   | [file] =>
-    checkMain file a.mode pins a.maxNatSize a.progress
+    checkMain file a.config pins a.progress
   | [] =>
     IO.eprintln synopsis
     IO.eprintln tryHelp

@@ -228,7 +228,8 @@ pins, the tier still closed, and the constants persistent. -/
     DriverOK s → s.store.scratchOn = false → PersDecl pd →
     Frontend.denoteDecl s.store pd = some d → declConstants pd s = .ok (L, s') →
     DriverOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧ s'.store.scratchOn = false ∧
-      Frontend.denoteCIList s'.store L = some (ConLeche.declConstants d) ∧ PersCIList L
+      Frontend.denoteCIList s'.store L = some (ConLeche.declConstants d s.pins.allowAxioms) ∧
+      PersCIList L
 
 /-- con-leche: ConLeche/Kernel/Install.lean:100-109 declTables — **the twin's `declTables`
 denotes con-leche's**, each table persistent and well shaped. -/
@@ -299,7 +300,7 @@ theorem add_run (hcs : ConstsSpec) (hts : TablesSpec) {s s' : AState} {I I' : IS
     (hd : Frontend.denoteDecl s.store pd = some d) (hI : IndexRel s.store I J)
     (h : I.add pd s = .ok (I', s')) :
     DriverOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧ s'.store.scratchOn = false ∧
-      IndexRel s'.store I' (J.add d) := by
+      IndexRel s'.store I' (J.add s.pins.allowAxioms d) := by
   simp only [IStreamIndex.add, Bind.bind, StateT.bind, Except.bind] at h
   cases h1 : declConstants pd s with
   | error e => rw [h1] at h; exact nomatch h
@@ -435,7 +436,7 @@ theorem buildIndexGo_run (hcs : ConstsSpec) (hts : TablesSpec) :
       denoteDecls s.store ds = some dsP → IndexRel s.store I J →
       buildIndexGo I k ds s = .ok (.ok I', s') →
       DriverOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧ s'.store.scratchOn = false ∧
-        IndexRel s'.store I' (dsP.foldl ConLeche.Cached.StreamIndex.add J) ∧ Frozen s'.store I'
+        IndexRel s'.store I' (dsP.foldl (ConLeche.Cached.StreamIndex.add s.pins.allowAxioms) J) ∧ Frozen s'.store I'
   | [], dsP, I, J, k, s, s', I', hst, hpp, hoff, _, hden, hI, h => by
     simp only [denoteDecls, Option.some.injEq] at hden
     subst hden
@@ -470,8 +471,9 @@ theorem buildIndexGo_run (hcs : ConstsSpec) (hts : TablesSpec) :
           rw [ha] at h
           obtain ⟨hst₁, hx₁, hp₁, hoff₁, hI₁⟩ := add_run hcs hts hst hoff (hp pd (by simp)) h1 hI ha
           have hden₁ := denoteDecls_pext (PExt.of_ext hx₁) ds dsP' (fun x hx => hp x (by simp [hx])) h2
-          obtain ⟨hst₂, hx₂, hp₂, hoff₂, hI₂, hf₂⟩ := buildIndexGo_run hcs hts ds dsP' I₁ (J.add d)
+          obtain ⟨hst₂, hx₂, hp₂, hoff₂, hI₂, hf₂⟩ := buildIndexGo_run hcs hts ds dsP' I₁ (J.add s.pins.allowAxioms d)
             (k + 1) hst₁ (hpp.mono hp₁) hoff₁ (fun x hx => hp x (by simp [hx])) hden₁ hI₁ h
+          rw [hp₁] at hI₂
           exact ⟨hst₂, hx₁.trans hx₂, hp₂.trans hp₁, hoff₂, hI₂, hf₂⟩
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex — **the twin's index of the
@@ -484,7 +486,7 @@ theorem buildIndex_run (hcs : ConstsSpec) (hts : TablesSpec) {ds : Array IDeclar
     (hden : denoteDecls s.store ds.toList = some dsP)
     (h : buildIndex ds s = .ok (.ok I, s')) :
     DriverOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧ s'.store.scratchOn = false ∧
-      IndexDenotes s'.store I (ConLeche.Cached.buildIndex dsP.toArray) ∧ PersIFBase I.base := by
+      IndexDenotes s'.store I (ConLeche.Cached.buildIndex s.pins.allowAxioms dsP.toArray) ∧ PersIFBase I.base := by
   have h0 : IndexRel s.store {} {} :=
     { firsts := rfl, next := rfl
       idx := ⟨fun _ _ hp => by simp at hp, fun _ _ hq => by simp at hq⟩
@@ -493,7 +495,7 @@ theorem buildIndex_run (hcs : ConstsSpec) (hts : TablesSpec) {ds : Array IDeclar
       persTbls := fun _ _ hp => by simp at hp }
   obtain ⟨hst', hx, hpins, hoff', hI, hfz⟩ :=
     buildIndexGo_run hcs hts ds.toList dsP {} {} 0 hst hpp hoff hp hden h0 h
-  have hb : ConLeche.Cached.buildIndex dsP.toArray = dsP.foldl ConLeche.Cached.StreamIndex.add {} := by
+  have hb : ConLeche.Cached.buildIndex s.pins.allowAxioms dsP.toArray = dsP.foldl (ConLeche.Cached.StreamIndex.add s.pins.allowAxioms) {} := by
     simp [ConLeche.Cached.buildIndex]
   exact ⟨hst', hx, hpins, hoff', hb ▸ hI.denotes hfz, hI.pers hfz.persLits⟩
 

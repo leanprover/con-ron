@@ -37,15 +37,22 @@ module
 public import ConRon.Arena.Frontend.Prepare
 public import ConRon.Arena.Frontend.PreludeText
 public import ConRon.Arena.Frontend.ExportC
+public import ConRon.Arena.Install
 
 @[expose] public section
 
 namespace ConRon.Arena.Frontend
 
-/-- con-leche: ConLeche/Frontend/Prelude.lean:59-63 builtinPreludeE — the
+/-- con-leche: ConLeche/Frontend/Prelude.lean:60-68 builtinPreludeE — the cited `r.decls.all`:
+every record of `ds` declares a name of `known`. -/
+def allBuiltin (known : List NIdx) (ds : List IDeclaration) : Bool :=
+  ds.all fun d => d.names.any known.contains
+
+/-- con-leche: ConLeche/Frontend/Prelude.lean:60-68 builtinPreludeE — the
 parsed, indexed prelude: an error channel because a committed file can in
 principle be corrupted, and a prelude that does not parse must be a loud error
-rather than a silently empty prelude.
+rather than a silently empty prelude.  Each of its records is of a constant the checker knows
+(`builtinNames`); the proofs know the prelude by that and by nothing else.
 
 `parseBytes` of `PreludeText.preludeText` where con-leche is `parseExportD` of
 a `String` — the same parse, since `parseExportD` is `parseBytes` of the
@@ -55,6 +62,9 @@ the same reason. -/
 def builtinPreludeE : AM (Except (CheckError × Nat) PreludeIx) := do
   match ← parseBytes preludeText with
   | .error e => pure (.error e)
-  | .ok r => pure (.ok ⟨r.decls⟩)
+  | .ok r => do
+    let known ← builtinNames
+    if allBuiltin known r.decls.toList then pure (.ok ⟨r.decls⟩)
+    else pure (.error (.internal "the prelude declares a constant that is not built in", 0))
 
 end ConRon.Arena.Frontend

@@ -89,7 +89,7 @@ whole outcome: the same environment, constant for constant, or the same
 error. -/
 private def chkDecl (envCL : ConLeche.Env) (dCL : Declaration) : Bool :=
   match (do internReservedPins; runDecl envCL dCL).run (AState.init EStore.empty),
-      ConLeche.checkDecl MU OPS [] envCL dCL with
+      ConLeche.checkDecl MU OPS false [] envCL dCL with
   | .ok (fe, s'), .ok env =>
     Frontend.denoteCIList s'.store fe.env.consts == some env.consts
   | .error a, .error b => errEq a b
@@ -105,7 +105,7 @@ private def runDecls (dsCL : List Declaration) : AM IFEnv := do
 the whole outcome. -/
 private def chkDecls (dsCL : List Declaration) : Bool :=
   match (do internReservedPins; runDecls dsCL).run (AState.init EStore.empty),
-      ConLeche.checkDeclsPure MU OPS [] dsCL with
+      ConLeche.checkDeclsPure MU OPS false [] dsCL with
   | .ok (fe, s'), .ok env =>
     Frontend.denoteCIList s'.store fe.env.consts == some env.consts
   | .error a, .error b => errEq a b
@@ -117,7 +117,7 @@ every record's job at its view), with the startup pin walk in front. -/
 private def runJobs (dsCL : List Declaration) :
     AM (Except (CheckError × Nat) Unit) := do
   let (_, ds) ← Frontend.internDecls ∅ dsCL
-  let pins ← internAllPins [] maxNatSizeDefault
+  let pins ← internAllPins [] {}
   checkStream MU pins ds.toArray
 
 /-- con-leche: none — the driver's jobs against con-leche's fold
@@ -127,7 +127,7 @@ fold's by con-leche's `checkDecls_of_jobs`, and this is that agreement,
 measured. -/
 private def chkJobs (dsCL : List Declaration) : Bool :=
   match (do internReservedPins; runJobs dsCL).run (AState.init EStore.empty),
-      ConLeche.checkDeclsPure MU OPS [] dsCL with
+      ConLeche.checkDeclsPure MU OPS false [] dsCL with
   | .ok (.ok (), _), .ok _ => true
   | .ok (.error (a, _), _), .error b => errKindEq a b
   | _, _ => false
@@ -311,19 +311,19 @@ private def dsDup : List Declaration := basisPrefix ++ [dTwo, dTwo]
 agree.  These lines pin con-leche's own outcome by hand, so that the
 differential below is evidence of something. -/
 
-#guard okSize (ConLeche.checkDeclsPure MU OPS [] basisPrefix) 7
-#guard okSize (ConLeche.checkDeclsPure MU OPS [] dsGood) 10
-#guard okSize (ConLeche.checkDeclsPure MU OPS [] dsQuot) 8
-#guard failsWith (ConLeche.checkDeclsPure MU OPS [] dsQuotBad)
+#guard okSize (ConLeche.checkDeclsPure MU OPS false [] basisPrefix) 7
+#guard okSize (ConLeche.checkDeclsPure MU OPS false [] dsGood) 10
+#guard okSize (ConLeche.checkDeclsPure MU OPS false [] dsQuot) 8
+#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] dsQuotBad)
   (.invalid "quotient declaration before what it needs")
-#guard okSize (ConLeche.checkDeclsPure MU OPS [] dsQuotLifted) 8
-#guard failsWith (ConLeche.checkDeclsPure MU OPS [] dsQuotMixed)
+#guard okSize (ConLeche.checkDeclsPure MU OPS false [] dsQuotLifted) 8
+#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] dsQuotMixed)
   (.invalid "Quot.sound's equation is at another universe than the stored Quot's type")
-#guard okSize (ConLeche.checkDeclsPure MU OPS [] [dEqOther]) 3
-#guard failsWith (ConLeche.checkDeclsPure MU OPS [] [dEqSwapped])
+#guard okSize (ConLeche.checkDeclsPure MU OPS false [] [dEqOther]) 3
+#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] [dEqSwapped])
   (.invalid "target rec: the recursor's major premise is not the member at its parameters and \
     its index binders")
-#guard failsWith (ConLeche.checkDeclsPure MU OPS [] dsDup)
+#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] dsDup)
   (.invalid "duplicate declaration two")
 
 /-! ## The differential: `checkDeclsPure` -/
@@ -361,7 +361,7 @@ same environment and the check is about the STEP. -/
 /-- con-leche: none — the environment `basisPrefix` installs, on con-leche's
 side; the arena's is its interning. -/
 private def envBasis : ConLeche.Env :=
-  match ConLeche.checkDeclsPure MU OPS [] basisPrefix with
+  match ConLeche.checkDeclsPure MU OPS false [] basisPrefix with
   | .ok env => env
   | .error _ => ⟨[], []⟩
 

@@ -54,9 +54,20 @@ end Lockstep
 
 /-! ## The axiom arm, in five -/
 
-/-- `check_axiom_decl_rest` — the three remaining name tests: the two standard
-axioms' shape mismatch, `sorryAx` tolerated as a DECLARATION, and everything
-else declined. -/
+open Lockstep in
+/-- `check_other_axiom` — a non-standard axiom's record, in a run that allows axioms or not. -/
+@[lockstep] theorem check_other_axiom_ls {pers st lst} {rf lf}
+    {cv_a : arena.env.IConstantVal}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRelI pers rf lf) :
+    LS pers (IFEnvRelI pers) (arena.check_decl.check_other_axiom pers st rf cv_a) lst
+      (checkOtherAxiom lf (absIConstantVal cv_a)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.check_decl.check_other_axiom, checkOtherAxiom]
+  lockstep
+
+/-- `check_axiom_decl_rest` — the two remaining name tests (the standard
+axioms' shape mismatch), then `check_other_axiom`. -/
 theorem check_axiom_decl_rest_refines {pers st lst} {rf lf}
     {cv_a : arena.env.IConstantVal} {o}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
@@ -1212,28 +1223,29 @@ Since round 2's ruling (a) the twin interns the raw pins too, so
 `internAllPinsPortSpec` is `internAllPins` (`internAllPinsPortSpec_eq`) and
 this is the proof route of `intern_all_pins_refines` below. -/
 theorem intern_all_pins_port_refines {pers st lst}
-    {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet} {m : ron.nat.Nat} {o}
+    {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet} {cfg : arena.config.Config} {o}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hwf : ∀ p ∈ pins.val, NatOpPinSetWF p)
-    (hrun : arena.checker.intern_all_pins pers st pins m = ok o) :
+    (hrun : arena.checker.intern_all_pins pers st pins cfg = ok o) :
     Sim₀ absINatOpPinSetL pers lst o
-      (internAllPinsPortSpec (ConRon.Refine.absPins pins) (ConRon.Refine.Nat.toNat m)) := by
+      (internAllPinsPortSpec (ConRon.Refine.absPins pins) (absConfig cfg)) := by
   rw [arena.checker.intern_all_pins] at hrun
   unfold Sim₀
   rw [internAllPinsPortSpec]
-  -- 0. the maximum `Nat` size into the pin record, normalised
+  -- 0. the maximum `Nat` size, normalised, and the axioms' flag into the pin record
   obtain ⟨n, hn, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨n1, hn1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   have hcl := ConRon.Refine.Nat.clone_refines hn
   obtain ⟨hn1v, hn1wf⟩ := ConRon.Refine.Nat.norm_refines hn1
-  have hrel0 : AStateRel₀ pers { st with pins := { st.pins with max_nat_size := n1 } }
-      { lst with pins := { lst.pins with maxNatSize := ConRon.Refine.Nat.toNat m } } :=
+  have hrel0 : AStateRel₀ pers { st with pins := { st.pins with max_nat_size := n1, allow_axioms := cfg.allow_axioms } }
+      { lst with pins := { lst.pins with maxNatSize := (absConfig cfg).maxNatSize,
+                                           allowAxioms := (absConfig cfg).allowAxioms } } :=
     ⟨hrel.store, hrel.memos, hrel.caches,
       ⟨hrel.pins.names, hrel.pins.reserved, hrel.pins.emptyLevels, hrel.pins.zeroLevel,
         hrel.pins.sortOne, by
-          show ConRon.Refine.Nat.toNat m = ConRon.Refine.Nat.toNat n1
-          rw [hn1v, ← hcl.2]; rfl, hn1wf⟩⟩
-  have hinv0 : AStateInv pers { st with pins := { st.pins with max_nat_size := n1 } } :=
+          show ConRon.Refine.Nat.toNat cfg.max_nat_size = ConRon.Refine.Nat.toNat n1
+          rw [hn1v, ← hcl.2]; rfl, hn1wf, rfl⟩⟩
+  have hinv0 : AStateInv pers { st with pins := { st.pins with max_nat_size := n1, allow_axioms := cfg.allow_axioms } } :=
     ⟨hinv.store, hinv.memos, hinv.caches⟩
   rw [run_bind_ok (x := (get : AM AState)) rfl,
     run_bind_ok (x := (set _ : AM PUnit)) rfl]
@@ -1286,8 +1298,8 @@ theorem intern_all_pins_port_refines {pers st lst}
 four Rust functions' transcriptions in sequence — is `internAllPins`, the flat
 `do` block, re-bracketed by the monad laws.  Both intern con-leche's plain
 pins (task #119: the raw/annotated pair is gone). -/
-theorem internAllPinsPortSpec_eq (ps : List ConLeche.NatOpPinSet) (m : Nat) :
-    internAllPinsPortSpec ps m = internAllPins ps m := by
+theorem internAllPinsPortSpec_eq (ps : List ConLeche.NatOpPinSet) (cfg : ConLeche.Cached.Config) :
+    internAllPinsPortSpec ps cfg = internAllPins ps cfg := by
   simp only [internAllPinsPortSpec, internAllBasisSpec, internAllAxiomPinsSpec,
     internAllAxiomPinsRestSpec, internAllTrustPinsSpec, internAllReducePinsSpec,
     internAllNamesSpec, internAllPins, bind_assoc, pure_bind]
@@ -1296,12 +1308,12 @@ theorem internAllPinsPortSpec_eq (ps : List ConLeche.NatOpPinSet) (m : Nat) :
 
 It is `intern_all_pins_port_refines` through `internAllPinsPortSpec_eq`. -/
 theorem intern_all_pins_refines {pers st lst}
-    {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet} {m : ron.nat.Nat} {o}
+    {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet} {cfg : arena.config.Config} {o}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hwf : ∀ p ∈ pins.val, NatOpPinSetWF p)
-    (hrun : arena.checker.intern_all_pins pers st pins m = ok o) :
+    (hrun : arena.checker.intern_all_pins pers st pins cfg = ok o) :
     Sim₀ absINatOpPinSetL pers lst o
-      (internAllPins (ConRon.Refine.absPins pins) (ConRon.Refine.Nat.toNat m)) := by
+      (internAllPins (ConRon.Refine.absPins pins) (absConfig cfg)) := by
   rw [← internAllPinsPortSpec_eq]
   exact intern_all_pins_port_refines hrel hinv hwf hrun
 
@@ -1315,6 +1327,18 @@ standard axioms and nothing else.  (Until the lane Inductives Install
 slice 2 and lane Inductives round 6 slice 2 landings these rows printed
 `sorryAx` through the leaves' bodies; the `#guard_msgs` pins keep them from
 regressing silently.) -/
+
+/-- **`challenge_installs` is `challengeInstalls`**: the run's flag off, nothing else changed. -/
+theorem challenge_installs_refines {pers st st' lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (h : arena.checker.challenge_installs st = ok st') :
+    ∃ lst', challengeInstalls lst = .ok ((), lst') ∧ AStateRel₀ pers st' lst' ∧
+      AStateInv pers st' := by
+  rw [arena.checker.challenge_installs] at h
+  cases Result.ok_injective h
+  exact ⟨_, rfl, ⟨hrel.store, hrel.memos, hrel.caches,
+    ⟨hrel.pins.names, hrel.pins.reserved, hrel.pins.emptyLevels, hrel.pins.zeroLevel,
+      hrel.pins.sortOne, hrel.pins.maxNatSize, hrel.pins.maxNatSizeWF, rfl⟩⟩,
+    ⟨hinv.store, hinv.memos, hinv.caches⟩⟩
 
 /-- info: 'ConRon.Refine2.all_basis_kinds_refines' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms all_basis_kinds_refines

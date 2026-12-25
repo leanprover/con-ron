@@ -20,19 +20,11 @@ The walks' pure comparands do not share `op`'s arity — `ConLeche.iotaRec`
 takes the mode, the record, the environment, the depth and the subject;
 `ConLeche.projCertAt` takes two `Bool` switches besides — so the relations
 below take the pure call **already applied to everything**, as a `CheckM α`.
-`SimE` and `SimV` are the `d`-and-`e`-applied instances of `SimEOp` and
+`SimV` is the `d`-and-`e`-applied instance of
 `SimBOp` (definitionally), which is what lets an arm of a body theorem hand a
 walk theorem's conclusion straight to `Bridge/Core/Knot.lean`'s.  (Until
 con-leche's fuel-free pure tier the call was applied to everything but its
 fuel, `Nat → CheckM α`, and the relations closed it with `∃ F`.)
-
-## The well-scopedness conjunct, and why it is not everywhere
-
-`SimE` carries `Expr.WScoped d v` because the memo insert needs it (see
-`Bridge/Core/Knot.lean`).  A walk's answer needs it exactly when the answer
-is fed back into a knot slot: `unfoldDefinition`'s reduct is (`whnfStep`
-hands it to `whnfLoop`, which calls `whnfCore`), `headHint`'s hint is
-not.  So `SimEOp` and `SimOOp` carry it and `SimBOp` does not.
 -/
 module
 
@@ -49,23 +41,7 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-/-! ## 1. The three answer relations -/
-
-/-- con-leche: ConLeche/Verify/SimI.lean:250 RelE — **the handle-valued walk
-answer**: the answer handle denotes a well-scoped `v` that the pure call
-answers.  `Bridge/Core/Knot.lean`'s `SimE` is this at `op d e`. -/
-@[expose] def SimEOp (P : CheckM Expr) (d : Nat) (st' : EStore) (r : EIdx) :
-    Prop :=
-  ∃ v, denoteE st' r = some v ∧ Expr.WScoped d v ∧ P = .ok v
-
-/-- con-leche: ConLeche/Verify/SimI.lean:250 RelE — **the optional-handle
-answer** (`unfoldDefinition`, `reduceNat`, `iotaRec`): `none` denotes `none`,
-and a `some` denotes the pure call's own `some`.  `denoteEO`
-(`Bridge/Rel.lean`) is what makes the two shapes literally the same. -/
-@[expose] def SimOOp (P : CheckM (Option Expr)) (d : Nat) (st' : EStore)
-    (r : Option EIdx) : Prop :=
-  ∃ v, denoteEO st' r = some v ∧ (∀ x, v = some x → Expr.WScoped d x) ∧
-    P = .ok v
+/-! ## The answer relation -/
 
 /-- con-leche: ConLeche/Verify/SimI.lean:252 RelV — **the `Bool`-valued
 answer**, which names no handle and therefore needs no target store.

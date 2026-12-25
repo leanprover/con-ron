@@ -100,7 +100,7 @@ fn pread(f: &std::fs::File, buf: &mut [u8], off: u64) -> std::io::Result<usize> 
     f.seek_read(buf, off)
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:416-425 ModelIO.read
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:417-425 ModelIO.read
 /// **A positional read of an open file**: the bytes from `off` up to `off + len`
 /// or the end of the file, whichever comes first.  The end is where a read
 /// answers nothing, not the size the metadata reports (a file of `/proc` reports
@@ -129,7 +129,7 @@ pub fn read_at_most(f: &std::fs::File, s: &str, off: u64, len: Option<u64>, hint
     Ok(buf)
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 /// **The size of an open file**, checked against its contents: the metadata's
 /// size, where the file's last byte is at `size - 1` and a read at `size`
 /// answers nothing; a failure otherwise (a file of `/proc` or `/sys`, whose
@@ -258,7 +258,7 @@ impl RunFiles {
         Ok((f, md))
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:416-425 ModelIO.read
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:417-425 ModelIO.read
     /// A positional read through the run's handle (`read_at_most`).
     pub fn read_range(&self, p: &Vec<u32>, off: u64, len: u64) -> Result<Vec<u8>, Vec<u32>> {
         let s = fs_path(p)?;

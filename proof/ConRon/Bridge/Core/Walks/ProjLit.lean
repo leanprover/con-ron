@@ -32,7 +32,7 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {mode : CheckMode} {eager : Bool} {env : Env} {fe : IFEnv}
+variable {mode : CheckMode} {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## The projection table, as `grind` reads it
 
@@ -90,7 +90,7 @@ grind_pattern [bridge_grind] EntryFields.some => EntryFields st en (some p)
 with its answer as `ProjAns`, at the lookup, the environment's lookup and a
 handle denoting its name (`findProjAt`'s keys). -/
 theorem projAnsAt {s : AState} {T : NIdx} {i : Nat} {Tn : ConLeche.Name}
-    (hok : CheckOK eager env fe s) (hT : denoteN s.store.ns T = some Tn) :
+    (hok : CheckOK knot env fe s) (hT : denoteN s.store.ns T = some Tn) :
     ProjAns s.store (fe.findProj? T i) (env.findProj? Tn i) := by
   have h6 := findProjAt (i := i) hok hT
   cases r : fe.findProj? T i with
@@ -101,7 +101,7 @@ theorem projAnsAt {s : AState} {T : NIdx} {i : Nat} {Tn : ConLeche.Name}
     obtain ⟨p, hp, hq⟩ := h6
     exact ⟨hp.trans hq, by rw [← hq]; rfl⟩
 grind_pattern [bridge_grind] projAnsAt =>
-  CheckOK eager env fe s, fe.findProj? T i, env.findProj? Tn i where
+  CheckOK knot env fe s, fe.findProj? T i, env.findProj? Tn i where
   guard denoteN s.store.ns T = some Tn
 
 /-! ## The literals' structures: `strTableOk`, `byteTableOk`
@@ -133,7 +133,7 @@ theorem byteTableOk_eq (env : Env) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
 con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk — **the twin's table test is
 `tableOkAt`** at whatever the two name handles denote. -/
-theorem projTableOk_rel {s : AState} (hok : CheckOK eager env fe s) {t ctor : NIdx}
+theorem projTableOk_rel {s : AState} (hok : CheckOK knot env fe s) {t ctor : NIdx}
     {i np nf : Nat} (ht : (denoteN s.store.ns t).isSome = true)
     (hc : (denoteN s.store.ns ctor).isSome = true) :
     ConRon.Arena.projTableOk fe t i ctor np nf =
@@ -161,11 +161,11 @@ theorem projTableOk_rel {s : AState} (hok : CheckOK eager env fe s) {t ctor : NI
     simp only [tableOkAt]
     rw [beq_handle_eq hok.state.wf hctor hC, isEmpty_of_denoteNList hlps, hnp, hnf]
 grind_pattern [bridge_grind] projTableOk_rel =>
-  ConRon.Arena.projTableOk fe t i ctor np nf, CheckOK eager env fe s
+  ConRon.Arena.projTableOk fe t i ctor np nf, CheckOK knot env fe s
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk — **THEOREM 1 for
 `strTableOk`**. -/
-theorem strTableOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+theorem strTableOk_spec (s₀ : AState) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.strTableOk fe
     ⦃fun b s' => s' = s₀ ∧ b = ConLeche.strTableOk env; ⊤⦄ := by
   sym only [bridge_grind, strTableOk_eq, Option.getD_some] =>
@@ -174,7 +174,7 @@ theorem strTableOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk — **THEOREM 1 for
 `byteTableOk`**. -/
-theorem byteTableOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+theorem byteTableOk_spec (s₀ : AState) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteTableOk fe
     ⦃fun b s' => s' = s₀ ∧ b = ConLeche.byteTableOk env; ⊤⦄ := by
   sym only [bridge_grind, byteTableOk_eq, Option.getD_some] =>
@@ -186,18 +186,18 @@ theorem byteTableOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:466-471 ofListOn — **THEOREM 1 for
 `ofListOn`**: the table, then the three stored declarations, short-circuiting as the
 cited `&&` chain. -/
-theorem ofListOn_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+theorem ofListOn_spec (s₀ : AState) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.ofListOn fe
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.ofListOn env; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.ofListOn] =>
     vcgen [ConRon.Arena.ofListOn, ConRon.Arena.pinStringOfList, ConRon.Arena.pinCharOfNat,
-      ConRon.Arena.pinChar, pinAt_specE, strTableOk_spec (eager := eager) (env := env) (fe := fe),
-      stringOfListOk_spec (eager := eager) (env := env) (fe := fe)
+      ConRon.Arena.pinChar, pinAt_specE, strTableOk_spec (knot := knot) (env := env) (fe := fe),
+      stringOfListOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env.find? ConLeche.stringOfListName),
-      charOfNatOk_spec (eager := eager) (env := env) (fe := fe)
+      charOfNatOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env.find? ConLeche.charOfNatName),
-      charTyOk_spec (eager := eager) (env := env) (fe := fe)
+      charTyOk_spec (knot := knot) (env := env) (fe := fe)
         (oc' := env.find? ConLeche.charName)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand — the function as ONE
@@ -281,16 +281,16 @@ local grind_pattern [bridge_grind] LsIdxAt.some => LsIdxAt st n (some ls)
 `strOfListExpand`**: the old rule's expansion of a string literal against a
 `String.ofList` application. -/
 theorem strOfListExpand_spec (s₀ : AState) (a b : EIdx) (x y : Expr)
-    (hok : CheckOK eager env fe s₀) (hx : denoteE s₀.store a = some x)
+    (hok : CheckOK knot env fe s₀) (hx : denoteE s₀.store a = some x)
     (hy : denoteE s₀.store b = some y) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.strOfListExpand fe a b
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteEO s'.store r = some (ConLeche.strOfListExpand env x y); ⊤⦄ := by
   sym only [bridge_grind, strOfListExpand_eq, Option.getD_some] =>
     vcgen [strOfListExpand_split, ConRon.Arena.viewLit, ConRon.Arena.emptyLevels,
       ConRon.Arena.pinStringOfList, pinAt_specE,
-      ofListOn_spec (eager := eager) (env := env) (fe := fe),
-      strLitOfList_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+      ofListOn_spec (knot := knot) (env := env) (fe := fe),
+      strLitOfList_spec (knot := knot) (env := env) (fe := fe)] <;> finish
 
 end StrOfList
 
@@ -316,20 +316,6 @@ theorem litProj?_eq (sn : ConLeche.Name) (i : Nat) (x : Expr) :
   | lit l => cases l <;> rfl
   | _ => rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj? — a literal's projection
-mentions no free variable. -/
-theorem litProj?_WScoped {sn : ConLeche.Name} {i d : Nat} {x y : Expr}
-    (h : ConLeche.litProj? env sn i x = some y) : Expr.WScoped d y := by
-  unfold ConLeche.litProj? at h
-  split at h
-  · split at h
-    · cases h; simp [Expr.WScoped]
-    · cases h
-  · split at h
-    · cases h; exact byteLitData_WScoped _ d
-    · cases h
-  · cases h
-
 section LitProj
 
 /-! The structure name is compared against a pin: the name handles as `idxOfName`
@@ -342,18 +328,18 @@ local grind_pattern [bridge_grind] NameIdx.some => NameIdx st n (some nm)
 `litProj?`**: field 0 of `String` at a string literal, field 0 of `ByteArray` at a byte
 array literal, each under its guard; `none` elsewhere. -/
 theorem litProj?_spec (s₀ : AState) (sn : NIdx) (i : Nat) (c : EIdx) (nm : ConLeche.Name)
-    (x : Expr) (hok : CheckOK eager env fe s₀) (hsn : denoteN s₀.store.ns sn = some nm)
+    (x : Expr) (hok : CheckOK knot env fe s₀) (hsn : denoteN s₀.store.ns sn = some nm)
     (hx : denoteE s₀.store c = some x) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.litProj? fe sn i c
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteEO s'.store r = some (ConLeche.litProj? env nm i x); ⊤⦄ := by
   sym only [bridge_grind, litProj?_eq, hok.strLitEq, hok.byteLitEq] =>
     vcgen [ConRon.Arena.litProj?, ConRon.Arena.viewLit, ConRon.Arena.pinString,
       ConRon.Arena.pinByteArray, pinAt_specE,
-      strTableOk_spec (eager := eager) (env := env) (fe := fe),
-      byteTableOk_spec (eager := eager) (env := env) (fe := fe),
-      byteLitData_spec (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+      strTableOk_spec (knot := knot) (env := env) (fe := fe),
+      byteTableOk_spec (knot := knot) (env := env) (fe := fe),
+      byteLitData_spec (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 end LitProj
 
@@ -364,7 +350,6 @@ section Census
 #print axioms byteTableOk_spec
 #print axioms ofListOn_spec
 #print axioms strOfListExpand_spec
-#print axioms litProj?_WScoped
 #print axioms litProj?_spec
 
 end Census

@@ -5,10 +5,9 @@ DESIGN §8.2's Theorem 1 at the eight twins of `Arena/ExprOps.lean` that read
 or recompute the derived word's two 15-bit range fields: `bvarBoundGo`,
 `bvarBoundMemo`, `fvarRangeGo`, `fvarRangeMemo`, `bvarB`, `fvarB`,
 `hasFvarFast`, `looseBVarsBoundedFast`.  Companion of
-`ExprOps/Walks.lean` (the unmemoized `Bool`/`Nat` walks) and
 `ExprOps/Leaves.lean` (the leaf list and the leaf guard).
 
-## What makes this group different from `Walks.lean`
+## What makes this group different
 
 **The saturation branch.**  `Expr.bvarB` is the packed field when it is
 below `satRange` and the memoized recomputation otherwise, and the twin is

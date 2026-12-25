@@ -30,7 +30,7 @@ steps, one knot induction**:
   NOT knot slots**, 133 of them by the census in `Core/Walks.lean`: the
   readback frame (`Walks/Frame.lean`), the three answer relations
   (`Walks/Spec.lean`), the five cached verdict walks (`Walks/Cached.lean`),
-  the `defeq` body's cheap tests (`Walks/Guards.lean`), **the projection table**
+  **the projection table**
   (`Walks/Proj.lean` — `findProjAt` and `IFEnv.findProj?_spec` on
   `Bridge/Rel.lean`'s `denoteProjEntry`), **the walks to a family's sort and
   the projection guard at use** (`Walks/Former.lean`, `Walks/ProjGuard.lean`)

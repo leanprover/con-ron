@@ -267,12 +267,12 @@ it down to `checkDeclKind_bridge_ind`, and `Bridge/Inductives/Decl.lean`'s
 structure IndSpec : Prop where
   run : ∀ {env : Env} {fe fe' : IFEnv} {s s' : AState}
       {block : List IConstantInfo} {b : List ConstantInfo} {nP : Nat}
-      {pinsP : List NatOpPinSet},
+      {allow : Bool} {pinsP : List NatOpPinSet},
     FoldOK env fe s → Frontend.denoteCIList s.store block = some b →
     checkIndRoute fe block nP s = .ok (fe', s') →
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ∃ env',
-        ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
+        ConLeche.checkDeclKind (ConLeche.pureOps .verified) allow pinsP env (.indDecl b nP)
           = .ok env' ∧ IFEnvOK env' fe' s'
 
 end ConRon.Bridge

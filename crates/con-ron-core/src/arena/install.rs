@@ -34,10 +34,16 @@ use crate::arena::inductives::block_install;
 use crate::arena::inductives::block_shape;
 use crate::arena::inductives::block_shape::{BlockShape, MemberShape, RecShape};
 use crate::arena::inductives::struct_parts;
-use crate::arena::monad::{fail_dangling_e, intern_e_sort, view_bind, view_const, view_ls, AState};
+use crate::arena::monad::{fail_dangling_e, intern_e_sort, intern_name, view_bind, view_const, view_ls, AState};
+use crate::arena::needs::nidx_append;
 use crate::arena::pins;
+use crate::arena::std_axioms::{choice_name, propext_name};
 use crate::arena::store::PersTier;
 use crate::arena::stream_index;
+use crate::arena::trust_axioms::{
+    of_reduce_bool_name, of_reduce_nat_name, reduce_op_names, trust_compiler_name,
+};
+use crate::kernel::basis_names;
 use crate::kernel::core_types::CheckError;
 use crate::kernel::env::{reducibility_hint_dup, QuotKind};
 use crate::kernel::expr_ops::sub_nat;
@@ -138,7 +144,7 @@ pub fn block_ctors_group(
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:1158-1161 Expr.dropVars
-/// con-leche: ConLeche/Cached/CheckerC.lean:73-77 Expr.dropVarsC
+/// con-leche: ConLeche/Cached/CheckerC.lean:71-75 Expr.dropVarsC
 /// **`n` variables below a term's own, which do not occur in it, dropped**:
 /// each instantiated at `Sort 0`.
 pub fn expr_drop_vars(pers: &PersTier, st: &mut AState, n: u64, e: EIdx) -> Result<EIdx, CheckError> {
@@ -159,7 +165,7 @@ pub fn expr_drop_vars(pers: &PersTier, st: &mut AState, n: u64, e: EIdx) -> Resu
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:1158-1161 Expr.dropVars
-/// con-leche: ConLeche/Cached/CheckerC.lean:73-77 Expr.dropVarsC
+/// con-leche: ConLeche/Cached/CheckerC.lean:71-75 Expr.dropVarsC
 /// `xs.map (Expr.dropVars n)`, from `i` on.
 pub fn drop_vars_all(
     pers: &PersTier,
@@ -184,7 +190,7 @@ pub fn drop_vars_all(
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:35-50 recFire
-/// con-leche: ConLeche/Cached/CheckerC.lean:79-91 recFireC
+/// con-leche: ConLeche/Cached/CheckerC.lean:77-90 recFireC
 /// **How a recursor's rules fire**: `.plain` at a member major; at a major
 /// outside the block, `.nested` at the levels and parameters of the major's
 /// container.  Those are read off the major's domain, whose arguments end in
@@ -212,7 +218,7 @@ pub fn rec_fire(pers: &PersTier, st: &mut AState, p: &BlockShape, rc: &RecShape)
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:35-50 recFire
-/// con-leche: ConLeche/Cached/CheckerC.lean:79-91 recFireC
+/// con-leche: ConLeche/Cached/CheckerC.lean:77-90 recFireC
 /// `recFire`'s major-domain arm: at a constant head, `.nested` at its levels
 /// and its leading arguments, the index variables dropped.
 pub fn rec_fire_dom(pers: &PersTier, st: &mut AState, rc: &RecShape, dom: &EIdx) -> Result<IRecRuleFire, CheckError> {
@@ -248,7 +254,7 @@ pub fn rec_fire_dom(pers: &PersTier, st: &mut AState, rc: &RecShape, dom: &EIdx)
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:52-57 blockRecs
-/// con-leche: ConLeche/Cached/CheckerC.lean:93-98 blockRecsC
+/// con-leche: ConLeche/Cached/CheckerC.lean:92-97 blockRecsC
 /// `rc.rules.map ({ · with fire := f })`, from `i` on.
 pub fn rules_with_fire(rules: &Vec<IRecRule>, f: &IRecRuleFire, i: usize, out: Vec<IRecRule>) -> Vec<IRecRule> {
     if i >= rules.len() {
@@ -266,7 +272,7 @@ pub fn rules_with_fire(rules: &Vec<IRecRule>, f: &IRecRuleFire, i: usize, out: V
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:52-57 blockRecs
-/// con-leche: ConLeche/Cached/CheckerC.lean:93-98 blockRecsC
+/// con-leche: ConLeche/Cached/CheckerC.lean:92-97 blockRecsC
 /// **The recursors** from `i` on, in block order: each record with its rules'
 /// firing mode.
 pub fn block_recs(
@@ -299,7 +305,7 @@ pub fn block_recs(
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:59-70 blockTables
-/// con-leche: ConLeche/Cached/CheckerC.lean:43-55 blockTablesC
+/// con-leche: ConLeche/Cached/CheckerC.lean:44-55 blockTablesC
 /// **The projection tables** from member `i` on, in block order: one per
 /// structure-like member, its bodies read off its constructor's type
 /// (`struct_proj_bodies`).  `None` where a structure-like member's
@@ -359,11 +365,11 @@ pub fn block_constants(pers: &PersTier, st: &mut AState, p: &BlockShape) -> Resu
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:77-91 declConstants
+/// con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
 /// con-leche: ConLeche/Cached/CheckerC.lean:104-118 declConstantsC
 /// **The constants a declaration installs**, in push order.  A block
 /// `readBlock` cannot read installs nothing (its check rejects it), and
-/// `sorryAx` nothing (any use of it declines).
+/// `sorryAx` nothing (any use of it declines), unless the run allows axioms.
 pub fn decl_constants(pers: &PersTier, st: &mut AState, pd: &IDeclaration) -> Result<Vec<IConstantInfo>, CheckError> {
     match pd {
         IDeclaration::DefnDecl(cv, value, hint) => {
@@ -398,9 +404,10 @@ pub fn decl_constants(pers: &PersTier, st: &mut AState, pd: &IDeclaration) -> Re
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:77-91 declConstants
+/// con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
 /// The `.axiomDecl` arm: `Quot.sound` installs its pin at the record's names,
-/// `sorryAx` nothing, any other axiom itself.
+/// `sorryAx` nothing, unless the run allows axioms (`pins::allow_axioms`), any
+/// other axiom itself.
 pub fn decl_constants_axiom(pers: &PersTier, st: &mut AState, cv: &IConstantVal) -> Result<Vec<IConstantInfo>, CheckError> {
     match pins::pin_quot_sound(st) {
         Err(e) => Err(e),
@@ -418,7 +425,7 @@ pub fn decl_constants_axiom(pers: &PersTier, st: &mut AState, cv: &IConstantVal)
                 match pins::pin_sorry_ax(st) {
                     Err(e) => Err(e),
                     Ok(sa) => {
-                        if cv.name.eq2(&sa) {
+                        if cv.name.eq2(&sa) && !pins::allow_axioms(st) {
                             Ok(Vec::new())
                         } else {
                             let mut o: Vec<IConstantInfo> = Vec::new();
@@ -432,7 +439,7 @@ pub fn decl_constants_axiom(pers: &PersTier, st: &mut AState, cv: &IConstantVal)
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:93-99 declTables
+/// con-leche: ConLeche/Kernel/Install.lean:95-101 declTables
 /// con-leche: ConLeche/Cached/CheckerC.lean:57-63 declTablesC
 /// **The projection tables a declaration installs**: those of the members
 /// that may have projections (`block_shape::proj_members`) of an inductive
@@ -449,5 +456,125 @@ pub fn decl_tables(pers: &PersTier, st: &mut AState, pd: &IDeclaration) -> Resul
             Ok(Err(_)) => Ok(Vec::new()),
         },
         _ => Ok(Vec::new()),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:145-151 certifiedNames
+/// Lean twin: `proof/ConRon/Arena/Install.lean:188-195 certifiedOps` — the cited list's
+/// operations: the structural and the pinned `Nat` operations, the byte array
+/// operations, the old string-literal rule's names, the compiler-trust
+/// operations.
+pub fn certified_ops(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
+    match core::nat_op_names(st) {
+        Err(e) => Err(e),
+        Ok(a) => match core::nat_div_mod_names(st) {
+            Err(e) => Err(e),
+            Ok(b) => match core::byte_op_names(st) {
+                Err(e) => Err(e),
+                Ok(c) => match core::of_list_gate_names(st) {
+                    Err(e) => Err(e),
+                    Ok(d) => match reduce_op_names(st) {
+                        Err(e) => Err(e),
+                        Ok(f) => {
+                            let kb: usize = b.len();
+                            let kc: usize = c.len();
+                            let kd: usize = d.len();
+                            let kf: usize = f.len();
+                            let out = nidx_append(a, &b, 0, kb);
+                            let out = nidx_append(out, &c, 0, kc);
+                            let out = nidx_append(out, &d, 0, kd);
+                            Ok(nidx_append(out, &f, 0, kf))
+                        }
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:145-151 certifiedNames
+/// Lean twin: `proof/ConRon/Arena/Install.lean:207-218 certifiedNames` — **the constants
+/// the checker computes with, and those it takes at their usual statements
+/// only**: the operations, `String`, the standard axioms, the compiler-trust
+/// axioms, then the quotients.
+pub fn certified_names(pers: &PersTier, st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
+    match certified_ops(st) {
+        Err(e) => Err(e),
+        Ok(out) => match pins::pin_string(st) {
+            Err(e) => Err(e),
+            Ok(a) => match propext_name(st) {
+                Err(e) => Err(e),
+                Ok(b) => match choice_name(st) {
+                    Err(e) => Err(e),
+                    Ok(c) => match trust_compiler_name(st) {
+                        Err(e) => Err(e),
+                        Ok(d) => match of_reduce_nat_name(st) {
+                            Err(e) => Err(e),
+                            Ok(f) => match of_reduce_bool_name(st) {
+                                Err(e) => Err(e),
+                                Ok(g) => {
+                                    let out = core::push_nidx(out, &a);
+                                    let out = core::push_nidx(out, &b);
+                                    let out = core::push_nidx(out, &c);
+                                    let out = core::push_nidx(out, &d);
+                                    let out = core::push_nidx(out, &f);
+                                    certified_quots(pers, st, core::push_nidx(out, &g))
+                                }
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:145-151 certifiedNames
+/// Lean twin: `proof/ConRon/Arena/Install.lean:197-205 certifiedQuots` — the cited list's
+/// last five, pushed onto `out`: `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind`,
+/// `Quot.sound`.
+pub fn certified_quots(pers: &PersTier, st: &mut AState, out: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match pins::pin_quot(st) {
+        Err(e) => Err(e),
+        Ok(a) => match pins::pin_quot_mk(st) {
+            Err(e) => Err(e),
+            Ok(b) => match intern_name(pers, st, &basis_names::quot_lift_name()) {
+                Err(e) => Err(e),
+                Ok(c) => match intern_name(pers, st, &basis_names::quot_ind_name()) {
+                    Err(e) => Err(e),
+                    Ok(d) => match pins::pin_quot_sound(st) {
+                        Err(e) => Err(e),
+                        Ok(f) => {
+                            let out = core::push_nidx(out, &a);
+                            let out = core::push_nidx(out, &b);
+                            let out = core::push_nidx(out, &c);
+                            let out = core::push_nidx(out, &d);
+                            Ok(core::push_nidx(out, &f))
+                        }
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:153-155 builtinNames
+/// Lean twin: `proof/ConRon/Arena/Install.lean:220-226 builtinNames` — **the constants
+/// the checker knows**: the certified ones, and the basis types it takes as
+/// pinned, which its prelude declares.
+pub fn builtin_names(pers: &PersTier, st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
+    match certified_names(pers, st) {
+        Err(e) => Err(e),
+        Ok(out) => match core::reserved_basis_names(st) {
+            Err(e) => Err(e),
+            Ok(rs) => match core::bool_name(st) {
+                Err(e) => Err(e),
+                Ok(b) => {
+                    let k: usize = rs.len();
+                    let out = nidx_append(out, &rs, 0, k);
+                    Ok(core::push_nidx(out, &b))
+                }
+            },
+        },
     }
 }

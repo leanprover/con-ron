@@ -1894,7 +1894,7 @@ pub fn domains_resolve(
 
 /// con-leche: ConLeche/Kernel/Inductives/GenRec.lean:421-440 classRuleCheck
 /// con-leche: ConLeche/Cached/IndRec.lean:378-398 classRuleCheckC
-/// con-leche: ConLeche/Cached/CheckerC.lean:188-214 sharedOpsRuleR
+/// con-leche: ConLeche/Cached/CheckerC.lean:190-216 sharedOpsRuleR
 /// Lean twin: `proof/ConRon/Arena/Inductives/GenRec.lean:608-638 classRuleCheck` — **the
 /// check of a generated rule**: closed, its level parameters the recursor's,
 /// resolving and typed at the rule-less recursors' environment `fe`

@@ -13,10 +13,9 @@ split, and for the same reason con-leche split `ISOK` from `ISOKF`:
   `CheckOK.mono` below instead (`Ext` plus the frame equation
   `s'.caches = s₀.caches`, which is one equation because the tables are one
   record, DESIGN `### Task #97b`).
-* **`CacheOK eager env s`** is the per-DECLARATION tables' clause, in
-  con-leche's `CacheOK` shape and **depth-universal** (the history report's
-  lesson 8: "memo keys carry no ambient depth … entries are justified by a
-  depth-universal fact `∀ d, a.wscopedB d → op env F d a = .ok b`").
+* **`CacheOK k env s`** is the per-DECLARATION tables' clause: the memos of pure
+  functions are correct for themselves, the knot's memos are in step with a state of
+  con-leche's cached core (`KnotInv`, `Bridge/InStep.lean`).
 * **`PinsOK s`** is the pin record denoting the reserved names
   (`Arena/Pins.lean`'s `pinNames` and `reservedBasisNameValues`, which are
   con-leche's `reservedBasisNames` and the `natOpNames` the Nat-op pin sets
@@ -41,7 +40,7 @@ syntactically.
 -/
 module
 
-public import ConRon.Bridge.Rel
+public import ConRon.Bridge.InStep
 public import ConLeche.Kernel.TypeChecker
 public import ConRon.Arena.Pins
 public import ConLeche.Kernel.FEnv
@@ -318,30 +317,10 @@ abbrev InstLPLsMemoA (ks : List ConLeche.Name) (us : List Level) (s : AState) :
 
 /-! ## The per-declaration caches
 
-con-leche's `CacheOK` shape, verbatim: *every entry `i ↦ j` is backed by
-expressions `a, b` with `denote i = some a`, `denote j = some b`, and a pure
-run `∀ d, a.wscopedB d → … = .ok b`.*  The `∀ d` is
-**lesson 8**, and it is what makes a hit usable at the CALL's depth: the key
-carries no ambient depth because a handle determines its own typing context
-(an `fvar` node carries its type, DESIGN §8.3 "Free variables"). -/
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `whnfC` clause) — the
-generic unary entry-point cache clause, at a fuel-indexed pure operation. -/
-@[expose] def EntryCacheOK (op : Nat → Expr → CheckM Expr)
-    (tbl : Std.HashMap EIdx EIdx) (st : EStore) : Prop :=
-  ∀ (i j : EIdx), tbl[i]? = some j →
-    ∃ a b, denoteE st i = some a ∧ denoteE st j = some b ∧
-      ∀ d, Expr.wscopedB d a = true → op d a = .ok b
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `defeqC` clause) — the
-`defeq` verdict cache, BOTH SIGNS: the pure run at the fixed fuel answered
-`r`, and the memo answers `r`.  This is what makes a negative memo sound. -/
-@[expose] def DefeqCacheOK (op : Nat → Expr → Expr → CheckM Bool)
-    (tbl : Std.HashMap (EIdx × EIdx) Bool) (st : EStore) : Prop :=
-  ∀ (k : EIdx × EIdx) (r : Bool), tbl[k]? = some r →
-    ∃ a b, denoteE st k.1 = some a ∧ denoteE st k.2 = some b ∧
-      ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
-        op d a b = .ok r
+Eight tables memoize a pure function (a level verdict, a level substitution, a
+readback): an entry is the function's answer at the key's denotation.  The six
+memos of the knot, plain and eager, are related to con-leche's own instead
+(`KnotInv`). -/
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `eqv` clause) —
 the level-verdict cache: a recorded verdict is `Level.isEquiv`'s. -/
@@ -417,34 +396,10 @@ simulation. -/
   ∀ (k : LsIdx) (us : List Level), tbl[k]? = some us →
     denoteLs st.lss k = some us
 
-/-- con-leche: ConLeche/Verify/Cached/SimC.lean ModeMemosOK — the six
-mode-dependent tables of a `ModeMemos` set, valid at `.verified` over the store
-`st`: `CacheOK`'s first six clauses, for the eager tower's stored set
-(`CacheOK.eager`, at `eager := true`). -/
-structure ModeMemosOK (eager : Bool) (env : Env) (mm : ModeMemos) (st : EStore) :
-    Prop where
-  whnfCore : EntryCacheOK (ConLeche.whnfCore .verified eager env) mm.whnfCoreC st
-  whnfCoreCheap : EntryCacheOK (fun d e => ConLeche.whnfCore .verified eager env d e true)
-    mm.whnfCoreCheapC st
-  whnf : EntryCacheOK (ConLeche.whnf .verified eager env) mm.whnfC st
-  infer : EntryCacheOK (ConLeche.inferTypeCore .verified eager env) mm.inferC st
-  inferIO : EntryCacheOK (ConLeche.inferTypeIO .verified eager env) mm.inferIOC st
-  defeq : DefeqCacheOK (ConLeche.isDefEqCore .verified eager env) mm.defeqC st
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the fourteen
-per-declaration tables of `Caches`, in one record, at the pure knot the
-bridge's Theorem 1 is stated against (`pureFns .verified eager env`, con-leche's
-`ConLeche/Kernel/TypeChecker.lean`), and the eager tower's stored set at
-`eager := true` (con-leche's `CSOK.eager`). -/
-structure CacheOK (eager : Bool) (env : Env) (s : AState) : Prop where
-  whnfCore : EntryCacheOK (ConLeche.whnfCore .verified eager env) s.caches.whnfCoreC s.store
-  /-- The cheap-projection mode's own table (con-leche `whnfCoreCheapC`). -/
-  whnfCoreCheap : EntryCacheOK (fun d e => ConLeche.whnfCore .verified eager env d e true)
-    s.caches.whnfCoreCheapC s.store
-  whnf : EntryCacheOK (ConLeche.whnf .verified eager env) s.caches.whnfC s.store
-  infer : EntryCacheOK (ConLeche.inferTypeCore .verified eager env) s.caches.inferC s.store
-  inferIO : EntryCacheOK (ConLeche.inferTypeIO .verified eager env) s.caches.inferIOC s.store
-  defeq : DefeqCacheOK (ConLeche.isDefEqCore .verified eager env) s.caches.defeqC s.store
+/-- con-leche: ConLeche/Verify/Cached/SimC.lean CSOK — **the per-declaration tables of `Caches`,
+in one record**: each table that memoizes a pure function is correct for itself, and the knot's
+memos satisfy the clause `k` (`KnotInv`; con-leche's state is not mentioned otherwise). -/
+structure CacheOK (k : KnotInv) (env : Env) (s : AState) : Prop where
   lvlEq : LvlEqCacheOK s.caches.lvlEqC s.store
   lvlsEq : LvlsEqCacheOK s.caches.lvlsEqC s.store
   constTy : ConstTyCacheOK env s.caches.constTyC s.store
@@ -453,9 +408,7 @@ structure CacheOK (eager : Bool) (env : Env) (s : AState) : Prop where
   readL : ReadLCacheOK s.caches.readLC s.store
   readN : ReadNCacheOK s.caches.readNC s.store
   readLs : ReadLsCacheOK s.caches.readLsC s.store
-  /-- The eager tower's stored memos are backed by runs at `eager := true`,
-  the mode the `defeqE` slot runs them at. -/
-  eager : ModeMemosOK true env s.caches.eagerMemos s.store
+  knot : k.Holds env s.store s.caches.modeMemos s.caches.eagerMemos
 
 /-! ## The pin table -/
 
@@ -717,7 +670,6 @@ theorem FlagsOK.ofParts (env : IEnv) (idx : Std.HashMap NIdx IConstantInfo) (bas
   ⟨by simp [IFEnv.ofParts, IFEnv.natLitStoredBy], by
     simp [IFEnv.ofParts, IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy]⟩
 
-
 /-- con-leche: ConLeche/Kernel/FEnv.lean:78-100 FBase.fromLe_litFrom — **a view of the frozen
 layer holds the literal names exactly from `litFrom` on**: the threshold's comparison is the
 view's lookups. -/
@@ -917,29 +869,23 @@ theorem IFEnvOK.strLit_eq {env : Env} {fe : IFEnv} {s : AState}
 invariant: the store, the fourteen per-declaration caches, the pin table and
 the environment index.  The `ExprOps` tier does not mention it (it mentions
 `StateOK` alone); the Core tier does. -/
-structure CheckOK (eager : Bool) (env : Env) (fe : IFEnv) (s : AState) :
+structure CheckOK (k : KnotInv) (env : Env) (fe : IFEnv) (s : AState) :
     Prop where
   state : StateOK s
-  caches : CacheOK eager env s
+  caches : CacheOK k env s
   pins : PinsOK s
   ienv : IFEnvOK env fe s
 
-/-- con-leche: ConLeche/Verify/EnvBound.lean:96 mkFEnv_natLit — the index's
-`Nat`-literal flag, at a checking state: `natLitStored` of the environment. -/
-theorem CheckOK.natLitEq {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK eager env fe s) : fe.natLit = ConLeche.natLitStored env :=
-  h.ienv.natLit_eq h.state
-
 /-- con-leche: ConLeche/Verify/EnvBound.lean:102 mkFEnv_strLit — the index's
 string-literal flag, at a checking state: `strLitStored` of the environment. -/
-theorem CheckOK.strLitEq {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK eager env fe s) : fe.strLit = ConLeche.strLitStored env :=
+theorem CheckOK.strLitEq {k : KnotInv} {env : Env} {fe : IFEnv} {s : AState}
+    (h : CheckOK k env fe s) : fe.strLit = ConLeche.strLitStored env :=
   h.ienv.strLit_eq h.state
 
 /-- con-leche: ConLeche/Verify/EnvBound.lean:114 mkFEnv_byteLit — the index's byte array
 literal lookups, at a checking state: `byteLitStored` of the environment. -/
-theorem CheckOK.byteLitEq {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK eager env fe s) : fe.byteLitStoredBy = ConLeche.byteLitStored env :=
+theorem CheckOK.byteLitEq {k : KnotInv} {env : Env} {fe : IFEnv} {s : AState}
+    (h : CheckOK k env fe s) : fe.byteLitStoredBy = ConLeche.byteLitStored env :=
   h.ienv.byteLit_eq h.state
 
 /-! ### Transport
@@ -949,21 +895,6 @@ only GROWS the arena and leaves `caches` and `pins` alone preserves the whole
 invariant.  This is con-leche's `flushS_isok`/`ISOKF.residue` pair played the
 other way round — there the environment moved and the store stood still, here
 the store moves and the environment stands still. -/
-
-theorem EntryCacheOK.mono {op : Nat → Expr → CheckM Expr}
-    {tbl : Std.HashMap EIdx EIdx} {st st' : EStore} (h : EntryCacheOK op tbl st)
-    (hx : Ext st st') : EntryCacheOK op tbl st' := by
-  intro i j hk
-  obtain ⟨a, b, h1, h2, hF⟩ := h i j hk
-  exact ⟨a, b, denote_ext h1 hx, denote_ext h2 hx, hF⟩
-
-theorem DefeqCacheOK.mono {op : Nat → Expr → Expr → CheckM Bool}
-    {tbl : Std.HashMap (EIdx × EIdx) Bool} {st st' : EStore}
-    (h : DefeqCacheOK op tbl st) (hx : Ext st st') :
-    DefeqCacheOK op tbl st' := by
-  intro k r hk
-  obtain ⟨a, b, h1, h2, hF⟩ := h k r hk
-  exact ⟨a, b, denote_ext h1 hx, denote_ext h2 hx, hF⟩
 
 theorem LvlEqCacheOK.mono {tbl : Std.HashMap (LIdx × LIdx) Bool}
     {st st' : EStore} (h : LvlEqCacheOK tbl st) (hx : Ext st st') :
@@ -1019,26 +950,13 @@ theorem ReadLsCacheOK.mono {tbl : Std.HashMap LsIdx (List Level)}
     ReadLsCacheOK tbl st' :=
   fun k us hk => denoteLs_ext (h k us hk) hx
 
-/-- con-leche: none — `ModeMemosOK` transports along the store order. -/
-theorem ModeMemosOK.mono {eager : Bool} {env : Env} {mm : ModeMemos}
-    {st st' : EStore} (h : ModeMemosOK eager env mm st) (hx : Ext st st') :
-    ModeMemosOK eager env mm st' :=
-  ⟨h.whnfCore.mono hx, h.whnfCoreCheap.mono hx, h.whnf.mono hx, h.infer.mono hx,
-    h.inferIO.mono hx, h.defeq.mono hx⟩
-
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — **the cache record
 transports in one equation**, which is what putting the fourteen tables in a
 record buys (DESIGN `### Task #97b`: "a frame condition … is one equation
 instead of eleven"). -/
-theorem CacheOK.mono {eager : Bool} {env : Env} {s s' : AState}
-    (h : CacheOK eager env s) (hx : Ext s.store s'.store)
-    (hc : s'.caches = s.caches) : CacheOK eager env s' where
-  whnfCore := by rw [hc]; exact h.whnfCore.mono hx
-  whnfCoreCheap := by rw [hc]; exact h.whnfCoreCheap.mono hx
-  whnf := by rw [hc]; exact h.whnf.mono hx
-  infer := by rw [hc]; exact h.infer.mono hx
-  inferIO := by rw [hc]; exact h.inferIO.mono hx
-  defeq := by rw [hc]; exact h.defeq.mono hx
+theorem CacheOK.mono {k : KnotInv} {env : Env} {s s' : AState}
+    (h : CacheOK k env s) (hx : Ext s.store s'.store)
+    (hc : s'.caches = s.caches) : CacheOK k env s' where
   lvlEq := by rw [hc]; exact h.lvlEq.mono hx
   lvlsEq := by rw [hc]; exact h.lvlsEq.mono hx
   constTy := by rw [hc]; exact h.constTy.mono hx
@@ -1047,7 +965,7 @@ theorem CacheOK.mono {eager : Bool} {env : Env} {s s' : AState}
   readL := by rw [hc]; exact h.readL.mono hx
   readN := by rw [hc]; exact h.readN.mono hx
   readLs := by rw [hc]; exact h.readLs.mono hx
-  eager := by rw [hc]; exact h.eager.mono hx
+  knot := by rw [hc]; exact h.knot.mono hx
 
 /-- con-leche: none — a name-handle list's denotation transports. -/
 theorem denoteNL_ext {st st' : EStore} (hx : Ext st st') :
@@ -1075,7 +993,6 @@ theorem PinsOK.mono {s s' : AState} (h : PinsOK s) (hx : Ext s.store s'.store)
   sortOne := by rw [hp]; exact denote_ext h.sortOne hx
   anon := denoteN_ext h.anon hx
 
-
 theorem IFEnvOK.mono {env : Env} {fe : IFEnv} {s s' : AState}
     (h : IFEnvOK env fe s) (hx : Ext s.store s'.store) : IFEnvOK env fe s' where
   hit := by
@@ -1102,10 +1019,10 @@ transports past a call that only grows the arena.**  This is the theorem the
 `ExprOps` tier's frame conditions exist for: the caches and the pin table are
 two equations, the store half comes from the call's own postcondition, and
 the environment index needs nothing but `Ext`. -/
-theorem CheckOK.mono {eager : Bool} {env : Env} {fe : IFEnv}
-    {s s' : AState} (h : CheckOK eager env fe s) (hok : StateOK s')
+theorem CheckOK.mono {k : KnotInv} {env : Env} {fe : IFEnv}
+    {s s' : AState} (h : CheckOK k env fe s) (hok : StateOK s')
     (hx : Ext s.store s'.store) (hc : s'.caches = s.caches)
-    (hp : s'.pins = s.pins) : CheckOK eager env fe s' where
+    (hp : s'.pins = s.pins) : CheckOK k env fe s' where
   state := hok
   caches := h.caches.mono hx hc
   pins := h.pins.mono hx hp
@@ -1190,15 +1107,9 @@ theorem CacheFrame.of_eq {s s' : AState} (hc : s'.caches = s.caches)
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — **`CacheOK` past a level
 comparison**: twelve clauses that did not move, recovered from the one
 equation, and the two that did, carried by the frame itself. -/
-theorem CacheOK.monoF {eager : Bool} {env : Env} {s s' : AState}
-    (h : CacheOK eager env s) (hx : Ext s.store s'.store)
-    (hf : CacheFrame s s') : CacheOK eager env s' where
-  whnfCore := by rw [hf.caches]; exact h.whnfCore.mono hx
-  whnfCoreCheap := by rw [hf.caches]; exact h.whnfCoreCheap.mono hx
-  whnf := by rw [hf.caches]; exact h.whnf.mono hx
-  infer := by rw [hf.caches]; exact h.infer.mono hx
-  inferIO := by rw [hf.caches]; exact h.inferIO.mono hx
-  defeq := by rw [hf.caches]; exact h.defeq.mono hx
+theorem CacheOK.monoF {k : KnotInv} {env : Env} {s s' : AState}
+    (h : CacheOK k env s) (hx : Ext s.store s'.store)
+    (hf : CacheFrame s s') : CacheOK k env s' where
   lvlEq := hf.lvlEq h.readL h.lvlEq
   lvlsEq := by rw [hf.caches]; exact h.lvlsEq.mono hx
   constTy := by rw [hf.caches]; exact h.constTy.mono hx
@@ -1207,16 +1118,16 @@ theorem CacheOK.monoF {eager : Bool} {env : Env} {s s' : AState}
   readL := hf.readL h.readL
   readN := hf.readN h.readN
   readLs := hf.readLs h.readLs
-  eager := by rw [hf.caches]; exact h.eager.mono hx
+  knot := by rw [hf.caches]; exact h.knot.mono hx
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — **`CheckOK` past a call
 that grows the arena and may compare levels**: `CheckOK.mono` with the cache
 equation replaced by the frame.  `CheckOK.mono` is the special case
 (`CacheFrame.of_eq`) and is kept because most callers still have it. -/
-theorem CheckOK.monoF {eager : Bool} {env : Env} {fe : IFEnv}
-    {s s' : AState} (h : CheckOK eager env fe s) (hok : StateOK s')
+theorem CheckOK.monoF {k : KnotInv} {env : Env} {fe : IFEnv}
+    {s s' : AState} (h : CheckOK k env fe s) (hok : StateOK s')
     (hx : Ext s.store s'.store) (hf : CacheFrame s s')
-    (hp : s'.pins = s.pins) : CheckOK eager env fe s' where
+    (hp : s'.pins = s.pins) : CheckOK k env fe s' where
   state := hok
   caches := h.caches.monoF hx hf
   pins := h.pins.mono hx hp
@@ -1284,7 +1195,6 @@ theorem denoteCV_name {st : EStore} {cv : IConstantVal} {c : ConstantVal}
         rw [hn, hl, ht] at h
         obtain rfl := Option.some.inj h
         rfl
-
 
 /-- con-leche: ConLeche/Kernel/Env.lean:506 ConstantInfo.name — **a stored
 constant is named by its own handle.**  Every constructor carries an

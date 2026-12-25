@@ -11,12 +11,14 @@ a run of `readOleansAt`, so the two halves are restated over those pieces:
   (`EntryStands`), from the closure's order, its loads (`LoadSpec`) and the merge's
   `mergeAll_ok` — `readOleansAt_entry`'s body;
 * `covers_of_merge`: from that and upstream's `MergeFacts`, every record of the closure is
-  `CoveredBy` the emitted records — `readOleansAt_covers`'s body.
+  `CoveredBy` the emitted records — `readOleansAt_covers`'s body;
+* `source_of_loads`: every merged constant is one of the closure — `merged_source`'s body.
 -/
 module
 
 public import ConRon.Bridge.Frontend.Olean.Closure
 public import ConLeche.Verify.OleanInput
+public import ConLeche.Verify.OleanAxioms
 
 public section
 
@@ -121,15 +123,63 @@ theorem covers_of_merge {F : FS} {sp : Roots} {rootsC : Array Name} {mg : Merged
     {r : ConstantInfo} (hr : closureConstants sp F rootsC r) : CoveredBy ds r := by
   obtain ⟨m, hcl, f, d, c, hf, hd, hc, hrc⟩ := hr
   obtain ⟨e', he, hst⟩ := hentry hcl ⟨f, hf, hd⟩ hc
-  by_cases ht : c.kind.tag < 5
-  · exact covers_entry hF he hst ht hrc
-  · have hec : e'.toCEntryF = c := by
-      rcases hst with hec | ⟨-, -, hc2⟩
-      · exact hec
-      · exfalso; apply ht
-        rcases hc2 with hc2 | hc2 <;> rw [hc2] <;> decide
-    subst hec
-    obtain ⟨d', hd', c', hc', hst'⟩ := covers_block hF he (by omega) hrc
-    exact ⟨d', hd', fun _ => ⟨c', hc', hst'⟩⟩
+  exact (hF.covers he hst hrc).by
+
+/-- con-leche: ConLeche/Verify/OleanAxioms.lean:121 merged_source — **every merged constant is read
+off a module of the closure**, where every module of the closure has its view. -/
+theorem source_of_loads {F : FS} {sp : Roots} (hsp : sp.bare = sp) {rootsC : Array Name}
+    {orderC : Array Name} {R' : Roots} {lsC : List Loaded} {mgC : Merged}
+    (ho : ModelIO.Gives (closureOrder sp rootsC : ModelIO _) F (.ok (orderC, R')))
+    (hnames : lsC.map (·.name) = orderC.toList)
+    (hloads : ∀ lC ∈ lsC, ∃ i f, (lC.name, i) ∈ orderC.toList.zipIdx ∧
+      ModelIO.Gives (readFiles sp lC.name .private : ModelIO _) F (.ok f) ∧ LoadSpec f i lC)
+    (hm : mergeAll lsC.toArray = .ok mgC)
+    (hviews : ∀ m, InClosure sp F rootsC m → ∃ d, ViewOf sp F m d) {n : Name} {e' : CEntry}
+    (he : mgC.map[n]? = some e') :
+    ∃ c, ClosureEntry sp F rootsC c ∧
+      ReadOf sp F (lsC.map fun l => (⟨l.name, l.frontier⟩ : ModRef)).toArray e' c := by
+  obtain ⟨_, ho'⟩ := ho.outcome #[]
+  obtain ⟨-, l, hl, hel⟩ := (mergeAll_ok hm).2.1 n e' he
+  have hl : l ∈ lsC := by simpa using hl
+  obtain ⟨i, f, hzip, hf, r, a, sk, skels, hreg, hsk, hskels, hlazy⟩ := hloads l hl
+  have hcl : InClosure sp F rootsC l.name := by
+    refine Reached.inClosure hviews (closureGo_reached closureFuel _ {} {} #[] orderC sp R'
+      (hsp ▸ Roots.ok_bare F sp) hsp (fun x hx => ?_) (fun _ h => by simp at h) ho' _ ?_)
+    · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hx
+      exact .root (Array.mem_toList_iff.mp hr)
+    · rw [← Array.mem_toList_iff, ← hnames]
+      exact List.mem_map_of_mem hl
+  obtain ⟨d, hd⟩ := hviews _ hcl
+  obtain ⟨f', hf', hview⟩ := hd
+  obtain rfl := readFiles_unique hf.canGive hf'
+  obtain ⟨sk', hsk', hspec⟩ := view_parts hreg hview
+  rw [hsk] at hsk'
+  cases hsk'
+  obtain ⟨s, hs1, hent⟩ := hlazy.to_skel e' (Array.mem_toList_iff.mpr hel)
+  obtain ⟨loc, hloc, hls⟩ := mapM_mem_inv hskels hs1
+  obtain ⟨c, hc, hcs⟩ := mapM_mem hspec hloc
+  obtain ⟨s', hs2, hs3⟩ := constSpec_parts hcs
+  rw [hls] at hs2
+  cases hs2
+  refine ⟨c, ⟨_, d, hcl, ⟨f, hf.canGive, hview⟩, by simpa using hc⟩, ?_⟩
+  by_cases h2c : c.kind.tag = 2
+  · cases hck : c.kind with
+    | thm v all =>
+      obtain ⟨hn, hlp, hty, hth⟩ := lazyEntry_of_spec hs3 hent
+      obtain ⟨p, g, all', hsk', hek, hv', hg⟩ := hth v all hck
+      obtain ⟨p', g', all₀, hsk'', hw, hg', hi, -⟩ := lazyEntry_thm hent hek
+      refine .inr ⟨by simp only [CEntryF.cv, hn, hlp, hty], v, g * refBase + i, all, hek, hck, ?_⟩
+      have hzi : orderC.toList[i]? = some l.name := List.mem_zipIdx_iff_getElem?.mp hzip
+      rw [← hnames] at hzi
+      simp only [List.getElem?_map, Option.map_eq_some_iff] at hzi
+      obtain ⟨y, hy, hyn⟩ := hzi
+      refine ⟨⟨y.name, y.frontier⟩, f, r, a, ?_, hyn ▸ hf.canGive, hreg, ?_⟩
+      · rw [(refParts hi).1]
+        simp only [List.getElem?_toArray, List.getElem?_map, hy, Option.map_some]
+      · rw [(refParts hi).2]
+        simpa only [exprP, hg] using hv'
+    | _ => rw [hck] at h2c; simp [CKindF.tag] at h2c
+  · have he := lazyEntry_eq_of_spec hs3 hent h2c
+    exact .inl ⟨by rw [← he] at h2c; exact h2c, he⟩
 
 end ConRon.Bridge.Frontend.Olean

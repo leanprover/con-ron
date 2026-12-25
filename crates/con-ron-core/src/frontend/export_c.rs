@@ -2457,7 +2457,7 @@ pub fn parse_bytes_final(
     Ok(parse_result_of_state(st))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:682-692 chunkStep
+/// con-leche: ConLeche/Frontend/ExportC.lean:670-690 chunkStep
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:639-651 chunkStep` —
 /// **one chunk of the stream, applied**: the carried incomplete tail is put in
 /// front of the new bytes, every complete line of the buffer is fed, and the

@@ -598,8 +598,7 @@ def checkAxiomDeclRestSpec (fe : IFEnv) (cv : IConstantVal) : AM IFEnv := do
   if cv.name == (← propextName) || cv.name == (← choiceName) then
     fail (.notImplemented
       "standard axiom shape mismatch")
-  else if cv.name == (← pinSorryAx) then pure fe
-  else fail (.notImplemented (ConLeche.nonStdAxiomMsg (← readNameM cv.name)))
+  else checkOtherAxiom fe cv
 
 /-- `checkDecl`'s axiom arm at the `ofReduce*` names. -/
 def checkAxiomDeclOfReduceSpec (fe : IFEnv) (cv : IConstantVal) : AM IFEnv := do
@@ -759,10 +758,10 @@ def internAllBasisSpec : List BasisKind → AM Unit
 /-- **The port's startup walk**, as a twin action: `intern_all_pins`' four
 calls in order — `internAllPins` itself, re-bracketed
 (`internAllPinsPortSpec_eq`, `Checker/Top.lean`). -/
-def internAllPinsPortSpec (pins : List NatOpPinSet) (maxNatSize : Nat) :
+def internAllPinsPortSpec (pins : List NatOpPinSet) (cfg : ConLeche.Cached.Config) :
     AM (List INatOpPinSet) := do
   let s ← get
-  set { s with pins := { s.pins with maxNatSize := maxNatSize } }
+  set { s with pins := { s.pins with maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms } }
   internAllBasisSpec [.eqK, .natK, .emptyK, .falseK, .quotK]
   internAllAxiomPinsSpec
   internAllNamesSpec

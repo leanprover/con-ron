@@ -55,7 +55,7 @@ open ConLeche
 
 /-! ## The record -/
 
-/-- con-leche: ConLeche/Cached/StateC.lean:122-134 ModeMemos — **the
+/-- con-leche: ConLeche/Cached/StateC.lean:216-228 ModeMemos — **the
 mode-dependent memos**: the six entry-point tables, whose entries are results
 of the knot at ONE mode.  The level verdicts, the stored-constant caches and
 the readback memos are functions of their keys alone and are not among them.
@@ -70,11 +70,11 @@ structure ModeMemos where
   inferIOC : Std.HashMap EIdx EIdx
   defeqC : Std.HashMap (EIdx × EIdx) Bool
 
-/-- con-leche: ConLeche/Cached/StateC.lean:122-134 ModeMemos — the empty set
+/-- con-leche: ConLeche/Cached/StateC.lean:216-228 ModeMemos — the empty set
 (each of con-leche's six fields defaults to `{}`). -/
 def ModeMemos.empty : ModeMemos := ⟨∅, ∅, ∅, ∅, ∅, ∅⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:268-309 CState — the
+/-- con-leche: ConLeche/Cached/StateC.lean:360-402 CState — the
 per-declaration caches of the arena checker, in one record beside
 `Monad.lean`'s per-call `Memos`.  Keeping the two apart is deliberate: the
 per-call clear (`inst1Clear` and its ten siblings) and the per-declaration
@@ -131,20 +131,20 @@ structure Caches where
   way round. -/
   eagerMemos : ModeMemos
 
-/-- con-leche: ConLeche/Cached/StateC.lean:268-309 CState — the empty
+/-- con-leche: ConLeche/Cached/StateC.lean:360-402 CState — the empty
 cache set: what a fresh run and every declaration start from. -/
 def Caches.empty : Caches := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ModeMemos.empty⟩
 
 instance : Inhabited Caches := ⟨Caches.empty⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:493-495 CState.modeMemos — the
+/-- con-leche: ConLeche/Cached/StateC.lean:618-620 CState.modeMemos — the
 plain tower's mode memos, read out of the record. -/
 def Caches.modeMemos (c : Caches) : ModeMemos :=
   ⟨c.whnfCoreC, c.whnfCoreCheapC, c.whnfC, c.inferC, c.inferIOC, c.defeqC⟩
 
 /-! ## The pin table (task #97-P6-4a) -/
 
-/-- con-leche: ConLeche/Cached/StateC.lean:156-157 maxNatSizeDefault — the
+/-- con-leche: ConLeche/Cached/Config.lean:21-22 maxNatSizeDefault — the
 official kernel's default maximum `Nat` size, 128 MiB. -/
 def maxNatSizeDefault : Nat := 134217728
 
@@ -178,10 +178,14 @@ structure Pins where
   `Arena/Checker.lean`'s `internAllPins` sets the run's value, and carried into
   every worker with the pins. -/
   maxNatSize : Nat
+  /-- **Whether the run installs the axioms its input declares** (con-leche's `Config.installs`):
+  `--allow-axioms`, but in a challenge checked with a solution, whose axioms are holes the solution
+  fills (`challengeInstalls`).  Set and copied as `maxNatSize` is. -/
+  allowAxioms : Bool
 
 /-- con-leche: none — the UNFILLED table: the initial state's value, and the
 one `pinAt` refuses. -/
-def Pins.empty : Pins := ⟨#[], [], ⟨0⟩, ⟨0⟩, ⟨0⟩, maxNatSizeDefault⟩
+def Pins.empty : Pins := ⟨#[], [], ⟨0⟩, ⟨0⟩, ⟨0⟩, maxNatSizeDefault, false⟩
 
 instance : Inhabited Pins := ⟨Pins.empty⟩
 

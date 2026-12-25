@@ -100,10 +100,6 @@ pub const OUT_PARAM: [u32; 8] = [111, 117, 116, 80, 97, 114, 97, 109];
 /// Lean twin: `"semiOutParam"`.
 pub const SEMI_OUT_PARAM: [u32; 12] = [115, 101, 109, 105, 79, 117, 116, 80, 97, 114, 97, 109];
 
-/// con-leche: none — the name part `missing`, as code points
-/// Lean twin: `"missing"`.
-pub const MISSING: [u32; 7] = [109, 105, 115, 115, 105, 110, 103];
-
 // ---------------------------------------------------------------------------
 // The recursor's own type (`IotaEq.lean`)
 // ---------------------------------------------------------------------------
@@ -656,7 +652,7 @@ pub fn lvl_eq(pers: &PersTier, st: &mut AState, fuel: u64, a: &EIdx, b: &EIdx) -
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:115-119 optParamName
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:115-116 optParamName
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:328-332 topName` — a
 /// top-level name, interned.
 pub fn top_name(pers: &PersTier, st: &mut AState, s: Vec<u32>) -> Result<NIdx, CheckError> {
@@ -666,42 +662,13 @@ pub fn top_name(pers: &PersTier, st: &mut AState, s: Vec<u32>) -> Result<NIdx, C
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-128 annWitness
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:334-352 annWitness` —
-/// **a type a stored constant inhabits**: `D` is a constant `n` at no levels
-/// and `n.missing` is stored at no levels with type `D`.
-pub fn ann_witness(pers: &PersTier, st: &mut AState, fe: &IFEnv, d: &EIdx) -> Result<bool, CheckError> {
-    if d.tag() == ETAG_CONST {
-        match view_const(pers, st, d) {
-            None => fail_dangling_e(),
-            Some((n, us)) => match view_ls_len(pers, st, &us) {
-                Some(0) => match intern_n_node(pers, st, NNodeView::Str(n, code_points(&MISSING))) {
-                    Err(e) => Err(e),
-                    Ok(m) => match env::ifenv_find(pers, fe, &m) {
-                        Some(c) => {
-                            let cv: IConstantVal = env::i_constant_info_to_constant_val(c);
-                            Ok(cv.ty.eq2(d) && cv.level_params.len() == 0)
-                        }
-                        None => Ok(false),
-                    },
-                },
-                Some(_) => Ok(false),
-                None => fail_dangling_ls(),
-            },
-        }
-    } else {
-        Ok(false)
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:130-135 annIdentVal
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:384-403 annIdentVal` —
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-125 annIdentVal
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:358-377 annIdentVal` —
 /// `fun (α : Sort p) => α` at arity 1, `fun (α : Sort p) (_ : D) => α` at
-/// arity 2 with `D` either `α` or a type a stored constant inhabits.
+/// arity 2.
 pub fn ann_ident_val(
     pers: &PersTier,
     st: &mut AState,
-    fe: &IFEnv,
     lps: &Vec<NIdx>,
     arity: u64,
     v: &EIdx,
@@ -716,7 +683,7 @@ pub fn ann_ident_val(
                             None => fail_dangling_e(),
                             Some(u) => match view_l(pers, st, &u) {
                                 Err(e) => Err(e),
-                                Ok(LNodeView::Param(p2)) => ann_ident_body(pers, st, fe, &lps[0], &p2, arity, &b),
+                                Ok(LNodeView::Param(p2)) => ann_ident_body(pers, st, &lps[0], &p2, arity, &b),
                                 Ok(_) => Ok(false),
                             },
                         }
@@ -733,14 +700,13 @@ pub fn ann_ident_val(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:130-135 annIdentVal
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:354-382 annIdentBody` —
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-125 annIdentVal
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:334-356 annIdentBody` —
 /// the value's body under `fun (α : Sort p')`, at the definition's level
 /// parameter `p` (a split for the tail-call rule).
 pub fn ann_ident_body(
     pers: &PersTier,
     st: &mut AState,
-    fe: &IFEnv,
     p: &NIdx,
     p2: &NIdx,
     arity: u64,
@@ -759,26 +725,11 @@ pub fn ann_ident_body(
         if b.tag() == ETAG_LAM {
             match view_bind(pers, st, b) {
                 None => fail_dangling_e(),
-                Some((d, c)) => {
+                Some((_, c)) => {
                     if c.tag() == ETAG_BVAR {
                         match view_bvar(pers, st, &c) {
                             None => fail_dangling_e(),
-                            Some(j) => {
-                                if j == 1 && p.eq2(p2) {
-                                    match intern_e_bvar(pers, st, 0) {
-                                        Err(e) => Err(e),
-                                        Ok(z) => {
-                                            if d.eq2(&z) {
-                                                Ok(true)
-                                            } else {
-                                                ann_witness(pers, st, fe, &d)
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    Ok(false)
-                                }
-                            }
+                            Some(j) => Ok(j == 1 && p.eq2(p2)),
                         }
                     } else {
                         Ok(false)
@@ -793,18 +744,18 @@ pub fn ann_ident_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:137-146 annIdent
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:405-411 annIdent` —
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:127-136 annIdent
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:379-385 annIdent` —
 /// **an annotation stored as the identity on its type argument**.
 pub fn ann_ident(pers: &PersTier, st: &mut AState, fe: &IFEnv, n: &NIdx, arity: u64) -> Result<bool, CheckError> {
     match env::ifenv_find(pers, fe, n) {
-        Some(IConstantInfo::DefnInfo(cv, v, _)) => ann_ident_val(pers, st, fe, &cv.level_params, arity, v),
+        Some(IConstantInfo::DefnInfo(cv, v, _)) => ann_ident_val(pers, st, &cv.level_params, arity, v),
         _ => Ok(false),
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:148-159 annEq
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:413-456 annEq` —
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:138-149 annEq
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:387-430 annEq` —
 /// **`s` is `c` with type annotations consumed at its head**, up to
 /// equivalent levels.
 pub fn ann_eq(pers: &PersTier, st: &mut AState, fe: &IFEnv, fuel: u64, s: &EIdx, c: &EIdx) -> Result<bool, CheckError> {
@@ -891,8 +842,8 @@ pub fn ann_eq(pers: &PersTier, st: &mut AState, fe: &IFEnv, fuel: u64, s: &EIdx,
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:161-165 listRel
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:458-464 listLvlEq` —
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:151-155 listRel
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:432-438 listLvlEq` —
 /// `listRel Expr.lvlEq`, from `i` on.
 pub fn list_lvl_eq(pers: &PersTier, st: &mut AState, a: &Vec<EIdx>, b: &Vec<EIdx>, i: usize) -> Result<bool, CheckError> {
     if i >= a.len() && i >= b.len() {
@@ -908,8 +859,8 @@ pub fn list_lvl_eq(pers: &PersTier, st: &mut AState, a: &Vec<EIdx>, b: &Vec<EIdx
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:161-165 listRel
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:466-472 listAnnEq` —
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:151-155 listRel
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:440-446 listAnnEq` —
 /// `listRel (annEq find?)`, from `i` on.
 pub fn list_ann_eq(
     pers: &PersTier,
@@ -932,9 +883,9 @@ pub fn list_ann_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:167-176 paramsAnnEq
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:157-166 paramsAnnEq
 /// con-leche: ConLeche/Cached/IotaReadC.lean:49-56 paramsAnnEqC
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:474-483 paramsAnnEq` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:448-457 paramsAnnEq` —
 /// **a plain rule's parameters fit its constructor's** (`pd`, at the rule's
 /// levels).
 pub fn params_ann_eq(
@@ -952,9 +903,9 @@ pub fn params_ann_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:178-186 iotaPartsRel
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:168-176 iotaPartsRel
 /// con-leche: ConLeche/Cached/IotaReadC.lean:58-64 iotaPartsRelC
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:485-505 iotaPartsRel` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:459-479 iotaPartsRel` —
 /// **the two readings of a rule's parts are one**.
 pub fn iota_parts_rel(
     pers: &PersTier,
@@ -988,9 +939,9 @@ pub fn iota_parts_rel(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:188-197 ruleReadsB
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:178-187 ruleReadsB
 /// con-leche: ConLeche/Cached/IotaReadC.lean:66-74 ruleReadsBC
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:507-524 ruleReads` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:481-498 ruleReads` —
 /// **one rule reads**: its parts off the recursor's type are its parts
 /// through the constructor the index stores under the rule's name.
 pub fn rule_reads(
@@ -1021,9 +972,9 @@ pub fn rule_reads(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:199-208 recReadsOk
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:189-198 recReadsOk
 /// con-leche: ConLeche/Cached/IotaReadC.lean:76-84 recReadsOkC
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:526-534 rulesRead` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:500-508 rulesRead` —
 /// each rule from position `i` on reads.
 pub fn rules_read(
     pers: &PersTier,
@@ -1047,9 +998,9 @@ pub fn rules_read(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:199-208 recReadsOk
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:189-198 recReadsOk
 /// con-leche: ConLeche/Cached/IotaReadC.lean:76-84 recReadsOkC
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:536-545 recReads` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:510-519 recReads` —
 /// **the checker's rule, at one recursor**; any other constant reads.
 pub fn rec_reads(pers: &PersTier, st: &mut AState, fe: &IFEnv, ci: &IConstantInfo) -> Result<bool, CheckError> {
     match ci {
@@ -1061,9 +1012,9 @@ pub fn rec_reads(pers: &PersTier, st: &mut AState, fe: &IFEnv, ci: &IConstantInf
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:210-214 blockReadsOk
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:200-204 blockReadsOk
 /// con-leche: ConLeche/Cached/IotaReadC.lean:86-89 blockReadsOkC
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:547-553 recsRead` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:521-527 recsRead` —
 /// every recursor of the list from `i` on reads.
 pub fn recs_read(pers: &PersTier, st: &mut AState, fe: &IFEnv, cs: &Vec<IConstantInfo>, i: usize) -> Result<bool, CheckError> {
     if i >= cs.len() {
@@ -1077,9 +1028,9 @@ pub fn recs_read(pers: &PersTier, st: &mut AState, fe: &IFEnv, cs: &Vec<IConstan
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+/// con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:108-128 checkIndDeclC
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:555-568 blockReadsAt` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:529-542 blockReadsAt` —
 /// **the checker's rule, at a block** (`blockReadsOk`): every recursor the
 /// block installs reads against the index `fe` with the block's constants
 /// pushed in place.  Answers the verdict and the index with the pushes undone.

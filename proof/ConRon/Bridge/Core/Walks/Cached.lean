@@ -81,7 +81,7 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {eager : Bool} {env : Env} {fe : IFEnv}
+variable {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## 1. The five insert lemmas
 
@@ -209,64 +209,37 @@ theorem RuleBodyCacheOK.insert
 module closes: thirteen clauses that did not move plus the one that did. -/
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:51 CSOK.insertWhnfCoreC. -/
-theorem CacheOK.insertLvlEq {s : AState} (hc : CacheOK eager env s)
+theorem CacheOK.insertLvlEq {s : AState} (hc : CacheOK knot env s)
     {u v : LIdx} {lu lv : Level} {r : Bool}
     (hu : denoteL s.store.ls u = some lu)
     (hv : denoteL s.store.ls v = some lv)
     (heq : Level.isEquiv lu lv = r) :
-    CacheOK eager env { s with caches := { s.caches with
+    CacheOK knot env { s with caches := { s.caches with
       lvlEqC := s.caches.lvlEqC.insert (u, v) r } } :=
   { hc with lvlEq := LvlEqCacheOK.insert hc.lvlEq hu hv heq }
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:51 CSOK.insertWhnfCoreC. -/
-theorem CacheOK.insertLvlsEq {s : AState} (hc : CacheOK eager env s)
+theorem CacheOK.insertLvlsEq {s : AState} (hc : CacheOK knot env s)
     {us vs : LsIdx} {lus lvs : List Level} {r : Bool}
     (hu : denoteLs s.store.lss us = some lus)
     (hv : denoteLs s.store.lss vs = some lvs)
     (heq : Level.isEquivList lus lvs = r) :
-    CacheOK eager env { s with caches := { s.caches with
+    CacheOK knot env { s with caches := { s.caches with
       lvlsEqC := s.caches.lvlsEqC.insert (us, vs) r } } :=
   { hc with lvlsEq := LvlsEqCacheOK.insert hc.lvlsEq hu hv heq }
 
 /-- con-leche: none — `CacheOK` past the instantiated-constant TYPE cache's
 insert. -/
-theorem CacheOK.insertConstTy {s : AState} (hc : CacheOK eager env s)
+theorem CacheOK.insertConstTy {s : AState} (hc : CacheOK knot env s)
     {n : NIdx} {us : LsIdx} {i : EIdx} {nm : ConLeche.Name} {ls : List Level}
     {ci : ConstantInfo}
     (hn : denoteN s.store.ns n = some nm) (hus : denoteLs s.store.lss us = some ls)
     (hf : env.find? nm = some ci)
     (hi : denoteE s.store i = some (ci.toConstantVal.type.instantiateLevelParams
       ci.toConstantVal.levelParams ls)) :
-    CacheOK eager env { s with caches := { s.caches with
+    CacheOK knot env { s with caches := { s.caches with
       constTyC := s.caches.constTyC.insert (n, us) i } } :=
   { hc with constTy := ConstTyCacheOK.insert hc.constTy hn hus hf hi }
-
-/-- con-leche: none — `CacheOK` past the instantiated-constant VALUE cache's
-insert. -/
-theorem CacheOK.insertConstVal {s : AState} (hc : CacheOK eager env s)
-    {n : NIdx} {us : LsIdx} {i : EIdx} {nm : ConLeche.Name} {ls : List Level}
-    {cv : ConstantVal} {value : Expr} {hint : ReducibilityHint}
-    (hn : denoteN s.store.ns n = some nm) (hus : denoteLs s.store.lss us = some ls)
-    (hf : env.find? nm = some (.defnInfo cv value hint))
-    (hi : denoteE s.store i = some (value.instantiateLevelParams cv.levelParams ls)) :
-    CacheOK eager env { s with caches := { s.caches with
-      constValC := s.caches.constValC.insert (n, us) i } } :=
-  { hc with constVal := ConstValCacheOK.insert hc.constVal hn hus hf hi }
-
-/-- con-leche: none — `CacheOK` past the ι right-hand-side cache's insert. -/
-theorem CacheOK.insertRuleBody {s : AState} (hc : CacheOK eager env s)
-    {rn cn : NIdx} {us : LsIdx} {i : EIdx}
-    {rnv cnv : ConLeche.Name} {ls : List Level} {cv : ConstantVal}
-    {mi rp : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
-    (hr : denoteN s.store.ns rn = some rnv) (hcn : denoteN s.store.ns cn = some cnv)
-    (hus : denoteLs s.store.lss us = some ls)
-    (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl)
-    (hi : denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
-      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)) :
-    CacheOK eager env { s with caches := { s.caches with
-      ruleBodyC := s.caches.ruleBodyC.insert (rn, cn, us) i } } :=
-  { hc with ruleBody := RuleBodyCacheOK.insert hc.ruleBody hr hcn hus hf hrl hi }
 
 /-! ### The five caches' hit and insert, at `CheckOK`
 
@@ -285,27 +258,27 @@ and the order to the current one. -/
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:51 CSOK.insertWhnfCoreC —
 `CheckOK` past the level-verdict insert. -/
-theorem CheckOK.insertLvlEq {s : AState} (h : CheckOK eager env fe s)
+theorem CheckOK.insertLvlEq {s : AState} (h : CheckOK knot env fe s)
     {u v : LIdx} {lu lv : Level} {r : Bool}
     (hu : denoteL s.store.ls u = some lu) (hv : denoteL s.store.ls v = some lv)
     (heq : Level.isEquiv lu lv = r) :
-    CheckOK eager env fe { s with caches := { s.caches with
+    CheckOK knot env fe { s with caches := { s.caches with
       lvlEqC := s.caches.lvlEqC.insert (u, v) r } } :=
   CheckOK.ofCache h (CacheOK.insertLvlEq h.caches hu hv heq) rfl rfl
 grind_pattern [bridge_grind] CheckOK.insertLvlEq =>
-  CheckOK eager env fe s, s.caches.lvlEqC.insert (u, v) r, Level.isEquiv lu lv
+  CheckOK knot env fe s, s.caches.lvlEqC.insert (u, v) r, Level.isEquiv lu lv
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:51 CSOK.insertWhnfCoreC —
 the same at the level-list verdict cache. -/
-theorem CheckOK.insertLvlsEq {s : AState} (h : CheckOK eager env fe s)
+theorem CheckOK.insertLvlsEq {s : AState} (h : CheckOK knot env fe s)
     {us vs : LsIdx} {lus lvs : List Level} {r : Bool}
     (hu : denoteLs s.store.lss us = some lus) (hv : denoteLs s.store.lss vs = some lvs)
     (heq : Level.isEquivList lus lvs = r) :
-    CheckOK eager env fe { s with caches := { s.caches with
+    CheckOK knot env fe { s with caches := { s.caches with
       lvlsEqC := s.caches.lvlsEqC.insert (us, vs) r } } :=
   CheckOK.ofCache h (CacheOK.insertLvlsEq h.caches hu hv heq) rfl rfl
 grind_pattern [bridge_grind] CheckOK.insertLvlsEq =>
-  CheckOK eager env fe s, s.caches.lvlsEqC.insert (us, vs) r, Level.isEquivList lus lvs
+  CheckOK knot env fe s, s.caches.lvlsEqC.insert (us, vs) r, Level.isEquivList lus lvs
 
 /-- con-leche: none — `CheckOK` past the instantiated-constant TYPE insert,
 the key's denotations at an earlier store `st₀`. -/
@@ -313,49 +286,19 @@ theorem CheckOK.insertConstTy {st₀ : EStore} {n : NIdx} {us : LsIdx}
     {nm : ConLeche.Name} {ls : List Level} {ci : ConstantInfo}
     (hn : denoteN st₀.ns n = some nm) (hus : denoteLs st₀.lss us = some ls)
     (hf : env.find? nm = some ci) {s : AState} {i : EIdx}
-    (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store)
+    (h : CheckOK knot env fe s) (hx : st₀ ≤ s.store)
     (hi : denoteE s.store i = some (ci.toConstantVal.type.instantiateLevelParams
       ci.toConstantVal.levelParams ls)) :
-    CheckOK eager env fe { s with caches := { s.caches with
+    CheckOK knot env fe { s with caches := { s.caches with
       constTyC := s.caches.constTyC.insert (n, us) i } } :=
   CheckOK.ofCache h (CacheOK.insertConstTy h.caches (denoteN_ext hn hx)
     (denoteLs_ext hus hx) hf hi) rfl rfl
-
-/-- con-leche: none — `CheckOK` past the instantiated-constant VALUE
-insert. -/
-theorem CheckOK.insertConstVal {st₀ : EStore} {n : NIdx} {us : LsIdx}
-    {nm : ConLeche.Name} {ls : List Level} {cv : ConstantVal} {value : Expr}
-    {hint : ReducibilityHint}
-    (hn : denoteN st₀.ns n = some nm) (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? nm = some (.defnInfo cv value hint)) {s : AState} {i : EIdx}
-    (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store)
-    (hi : denoteE s.store i = some (value.instantiateLevelParams cv.levelParams ls)) :
-    CheckOK eager env fe { s with caches := { s.caches with
-      constValC := s.caches.constValC.insert (n, us) i } } :=
-  CheckOK.ofCache h (CacheOK.insertConstVal h.caches (denoteN_ext hn hx)
-    (denoteLs_ext hus hx) hf hi) rfl rfl
-
-/-- con-leche: none — `CheckOK` past the ι right-hand-side insert. -/
-theorem CheckOK.insertRuleBody {st₀ : EStore} {rn cn : NIdx} {us : LsIdx}
-    {rnv cnv : ConLeche.Name} {ls : List Level} {cv : ConstantVal}
-    {mi rp : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
-    (hr : denoteN st₀.ns rn = some rnv) (hcn : denoteN st₀.ns cn = some cnv)
-    (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl) {s : AState} {i : EIdx}
-    (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store)
-    (hi : denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
-      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)) :
-    CheckOK eager env fe { s with caches := { s.caches with
-      ruleBodyC := s.caches.ruleBodyC.insert (rn, cn, us) i } } :=
-  CheckOK.ofCache h (CacheOK.insertRuleBody h.caches (denoteN_ext hr hx)
-    (denoteN_ext hcn hx) (denoteLs_ext hus hx) hf hrl hi) rfl rfl
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a level-verdict HIT is
 `Level.isEquiv`'s verdict at the two denotations (the clause at the probe), as
 an equation over the denotation terms: whatever the row holds, `opt2
 Level.isEquiv` of the two denotations is `some` of it. -/
-theorem CheckOK.lvlEq_hit {s : AState} (h : CheckOK eager env fe s) (u v : LIdx) :
+theorem CheckOK.lvlEq_hit {s : AState} (h : CheckOK knot env fe s) (u v : LIdx) :
     MapRel id (s.caches.lvlEqC[(u, v)]?)
       (opt2 Level.isEquiv (denoteL s.store.ls u) (denoteL s.store.ls v)) := by
   cases hhit : s.caches.lvlEqC[(u, v)]? with
@@ -364,11 +307,11 @@ theorem CheckOK.lvlEq_hit {s : AState} (h : CheckOK eager env fe s) (u v : LIdx)
     obtain ⟨lu, lv, hu, hv, he⟩ := h.caches.lvlEq (u, v) r hhit
     simp only [MapRel, hu, hv, opt2, he, id]
 grind_pattern [bridge_grind] CheckOK.lvlEq_hit =>
-  CheckOK eager env fe s, s.caches.lvlEqC[(u, v)]?
+  CheckOK knot env fe s, s.caches.lvlEqC[(u, v)]?
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the same at two
 universe-argument lists. -/
-theorem CheckOK.lvlsEq_hit {s : AState} (h : CheckOK eager env fe s) (us vs : LsIdx) :
+theorem CheckOK.lvlsEq_hit {s : AState} (h : CheckOK knot env fe s) (us vs : LsIdx) :
     MapRel id (s.caches.lvlsEqC[(us, vs)]?)
       (opt2 Level.isEquivList (denoteLs s.store.lss us) (denoteLs s.store.lss vs)) := by
   cases hhit : s.caches.lvlsEqC[(us, vs)]? with
@@ -377,7 +320,7 @@ theorem CheckOK.lvlsEq_hit {s : AState} (h : CheckOK eager env fe s) (us vs : Ls
     obtain ⟨lu, lv, hu, hv, he⟩ := h.caches.lvlsEq (us, vs) r hhit
     simp only [MapRel, hu, hv, opt2, he, id]
 grind_pattern [bridge_grind] CheckOK.lvlsEq_hit =>
-  CheckOK eager env fe s, s.caches.lvlsEqC[(us, vs)]?
+  CheckOK knot env fe s, s.caches.lvlsEqC[(us, vs)]?
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `constTy` clause) — a
 TYPE-cache HIT denotes the constant's type at the key's levels. -/
@@ -385,7 +328,7 @@ theorem CheckOK.constTy_hit {st₀ : EStore} {n : NIdx} {us : LsIdx}
     {nm : ConLeche.Name} {ls : List Level} {ci : ConstantInfo}
     (hn : denoteN st₀.ns n = some nm) (hus : denoteLs st₀.lss us = some ls)
     (hf : env.find? nm = some ci) {s : AState}
-    (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store) :
+    (h : CheckOK knot env fe s) (hx : st₀ ≤ s.store) :
     Ans (fun i => denoteE s.store i = some (ci.toConstantVal.type.instantiateLevelParams
       ci.toConstantVal.levelParams ls)) (s.caches.constTyC[(n, us)]?) := fun i hhit => by
   obtain ⟨nm', ls', ci', hn', hus', hf', hd⟩ := h.caches.constTy _ i hhit
@@ -394,78 +337,39 @@ theorem CheckOK.constTy_hit {st₀ : EStore} {n : NIdx} {us : LsIdx}
   obtain rfl := Option.some.inj (hf.symm.trans hf')
   exact hd
 
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a VALUE-cache HIT. -/
-theorem CheckOK.constVal_hit {st₀ : EStore} {n : NIdx} {us : LsIdx}
-    {nm : ConLeche.Name} {ls : List Level} {cv : ConstantVal} {val : Expr}
-    {hint : ReducibilityHint}
-    (hn : denoteN st₀.ns n = some nm) (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? nm = some (.defnInfo cv val hint)) {s : AState}
-    (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store) :
-    Ans (fun i => denoteE s.store i = some (val.instantiateLevelParams cv.levelParams ls))
-      (s.caches.constValC[(n, us)]?) := fun i hhit => by
-  obtain ⟨nm', ls', cv', val', hint', hn', hus', hf', hd⟩ := h.caches.constVal _ i hhit
-  obtain rfl := Option.some.inj ((denoteN_ext hn hx).symm.trans hn')
-  obtain rfl := Option.some.inj ((denoteLs_ext hus hx).symm.trans hus')
-  rw [hf] at hf'
-  cases hf'
-  exact hd
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a rule-RHS-cache HIT. -/
-theorem CheckOK.ruleBody_hit {st₀ : EStore} {rn cn : NIdx} {us : LsIdx}
-    {rnv cnv : ConLeche.Name} {ls : List Level} {cv : ConstantVal}
-    {mi rp : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
-    (hr : denoteN st₀.ns rn = some rnv) (hcn : denoteN st₀.ns cn = some cnv)
-    (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl) {s : AState}
-    (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store) :
-    Ans (fun i => denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
-      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields))
-      (s.caches.ruleBodyC[(rn, cn, us)]?) := fun i hhit => by
-  obtain ⟨rn', cn', ls', cv', mi', rp', isK', rules', rl', hr', hc', hus', hf', hrl', hd⟩ :=
-    h.caches.ruleBody _ i hhit
-  obtain rfl := Option.some.inj ((denoteN_ext hr hx).symm.trans hr')
-  obtain rfl := Option.some.inj ((denoteN_ext hcn hx).symm.trans hc')
-  obtain rfl := Option.some.inj ((denoteLs_ext hus hx).symm.trans hus')
-  rw [hf] at hf'
-  cases hf'
-  rw [hrl] at hrl'
-  cases hrl'
-  exact hd
-
 /-! ## 2. `lvlEq?` — the tier's exemplar -/
 
 /-- con-leche: none — `CheckOK`'s level-readback table: the first
 readback's precondition, passed to `sym` at the walk's initial state (as a
 registered forward rule it would fire at every `CheckOK` of every walk). -/
-theorem CheckOK.readL' {s : AState} (h : CheckOK eager env fe s) :
+theorem CheckOK.readL' {s : AState} (h : CheckOK knot env fe s) :
     ReadLCacheOK s.caches.readLC s.store := h.caches.readL
 
 /-- con-leche: none — the same at the level-list readback table. -/
-theorem CheckOK.readLs' {s : AState} (h : CheckOK eager env fe s) :
+theorem CheckOK.readLs' {s : AState} (h : CheckOK knot env fe s) :
     ReadLsCacheOK s.caches.readLsC s.store := h.caches.readLs
 
 /-- con-leche: none — `CheckOK` past ONE level readback (`readLevelM_spec`'s
 frame conjuncts and its table's invariant); its pattern is the readback's
 cache record, which names both states, and the invariant before. -/
-theorem CheckOK.ofReadL {s0 s1 : AState} (h : CheckOK eager env fe s0)
+theorem CheckOK.ofReadL {s0 s1 : AState} (h : CheckOK knot env fe s0)
     (hst : s1.store = s0.store) (hm : s1.memos = s0.memos) (hp : s1.pins = s0.pins)
     (hc : s1.caches = { s0.caches with readLC := s1.caches.readLC })
-    (hL : ReadLCacheOK s1.caches.readLC s1.store) : CheckOK eager env fe s1 :=
+    (hL : ReadLCacheOK s1.caches.readLC s1.store) : CheckOK knot env fe s1 :=
   CheckOK.ofReadbackFrame h (ReadbackFrame.ofReadL hst hm hp hc hL)
 grind_pattern [bridge_grind] CheckOK.ofReadL =>
   -- the readback's cache record (it names both states); the ascription is
   -- needed (`_tmp/corpus/vcgen-grind/struct-update-pattern.lean`)
-  ({ s0.caches with readLC := s1.caches.readLC } : Caches), CheckOK eager env fe s0
+  ({ s0.caches with readLC := s1.caches.readLC } : Caches), CheckOK knot env fe s0
 
 /-- con-leche: none — the same past one level-LIST readback. -/
-theorem CheckOK.ofReadLs {s0 s1 : AState} (h : CheckOK eager env fe s0)
+theorem CheckOK.ofReadLs {s0 s1 : AState} (h : CheckOK knot env fe s0)
     (hst : s1.store = s0.store) (hm : s1.memos = s0.memos) (hp : s1.pins = s0.pins)
     (hc : s1.caches = { s0.caches with readLsC := s1.caches.readLsC })
-    (hL : ReadLsCacheOK s1.caches.readLsC s1.store) : CheckOK eager env fe s1 :=
+    (hL : ReadLsCacheOK s1.caches.readLsC s1.store) : CheckOK knot env fe s1 :=
   CheckOK.ofReadbackFrame h (ReadbackFrame.ofReadLs hst hm hp hc hL)
 grind_pattern [bridge_grind] CheckOK.ofReadLs =>
-  ({ s0.caches with readLsC := s1.caches.readLsC } : Caches), CheckOK eager env fe s0
+  ({ s0.caches with readLsC := s1.caches.readLsC } : Caches), CheckOK knot env fe s0
 
 /-- con-leche: ConLeche/Kernel/Level.lean:158-163 Level.isEquiv — **THEOREM 1
 for `lvlEq?`**.
@@ -478,9 +382,9 @@ it also says that both handles denote.
 
 A caller that must decide a GUARD off the verdict needs both signs
 (`Bridge/Inductives/SumParts.lean` reads `lvlEq?_spec` at both). -/
-theorem lvlEq?_specA (s₀ : AState) (u v : LIdx) (hok : CheckOK eager env fe s₀) :
+theorem lvlEq?_specA (s₀ : AState) (u v : LIdx) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ lvlEq? u v
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧
         opt2 Level.isEquiv (denoteL s₀.store.ls u) (denoteL s₀.store.ls v) = some r; ⊤⦄ := by
   sym only [bridge_grind, id_eq, CheckOK.readL' hok] =>
@@ -489,9 +393,9 @@ theorem lvlEq?_specA (s₀ : AState) (u v : LIdx) (hok : CheckOK eager env fe s�
 /-- con-leche: ConLeche/Kernel/Level.lean:158-163 Level.isEquiv — `lvlEq?_specA`
 with the two denotations named, for the term-mode callers that destructure
 it. -/
-theorem lvlEq?_spec (s₀ : AState) (u v : LIdx) (hok : CheckOK eager env fe s₀) :
+theorem lvlEq?_spec (s₀ : AState) (u v : LIdx) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ lvlEq? u v
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧
         ∃ lu lv, denoteL s₀.store.ls u = some lu ∧
           denoteL s₀.store.ls v = some lv ∧
@@ -503,9 +407,9 @@ theorem lvlEq?_spec (s₀ : AState) (u v : LIdx) (hok : CheckOK eager env fe s�
 /-- con-leche: ConLeche/Kernel/Level.lean:165-172 Level.isEquivList —
 **THEOREM 1 for `lvlsEq?`**: `lvlEq?_specA` at two universe-argument lists. -/
 theorem lvlsEq?_specA (s₀ : AState) (us vs : LsIdx)
-    (hok : CheckOK eager env fe s₀) :
+    (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ lvlsEq? us vs
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧
         opt2 Level.isEquivList (denoteLs s₀.store.lss us) (denoteLs s₀.store.lss vs) =
           some r; ⊤⦄ := by
@@ -515,9 +419,9 @@ theorem lvlsEq?_specA (s₀ : AState) (us vs : LsIdx)
 /-- con-leche: ConLeche/Kernel/Level.lean:165-172 Level.isEquivList —
 `lvlsEq?_specA` with the two denotations named. -/
 theorem lvlsEq?_spec (s₀ : AState) (us vs : LsIdx)
-    (hok : CheckOK eager env fe s₀) :
+    (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ lvlsEq? us vs
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧
         ∃ lus lvs, denoteLs s₀.store.lss us = some lus ∧
           denoteLs s₀.store.lss vs = some lvs ∧
@@ -537,7 +441,7 @@ the two into `CheckOK` past the call; the insert is the one above. -/
 record equation names the three readback tables it moves and frames the other
 eleven, so the eleven transport along `Ext` and the three are the call's own
 conjuncts. -/
-theorem CheckOK.ofInstLP {s₀ s' : AState} (hok : CheckOK eager env fe s₀)
+theorem CheckOK.ofInstLP {s₀ s' : AState} (hok : CheckOK knot env fe s₀)
     (hst : StateOK s') (hx : Ext s₀.store s'.store)
     (hL : ReadLCacheOK s'.caches.readLC s'.store)
     (hLs : ReadLsCacheOK s'.caches.readLsC s'.store)
@@ -545,16 +449,10 @@ theorem CheckOK.ofInstLP {s₀ s' : AState} (hok : CheckOK eager env fe s₀)
     (hc : s'.caches = { s₀.caches with
       readLC := s'.caches.readLC, readNC := s'.caches.readNC,
       readLsC := s'.caches.readLsC })
-    (hp : s'.pins = s₀.pins) : CheckOK eager env fe s' where
+    (hp : s'.pins = s₀.pins) : CheckOK knot env fe s' where
   state := hst
   caches :=
-    { whnfCore := by rw [hc]; exact hok.caches.whnfCore.mono hx
-      whnfCoreCheap := by rw [hc]; exact hok.caches.whnfCoreCheap.mono hx
-      whnf := by rw [hc]; exact hok.caches.whnf.mono hx
-      infer := by rw [hc]; exact hok.caches.infer.mono hx
-      inferIO := by rw [hc]; exact hok.caches.inferIO.mono hx
-      defeq := by rw [hc]; exact hok.caches.defeq.mono hx
-      lvlEq := by rw [hc]; exact hok.caches.lvlEq.mono hx
+    { lvlEq := by rw [hc]; exact hok.caches.lvlEq.mono hx
       lvlsEq := by rw [hc]; exact hok.caches.lvlsEq.mono hx
       constTy := by rw [hc]; exact hok.caches.constTy.mono hx
       constVal := by rw [hc]; exact hok.caches.constVal.mono hx
@@ -562,11 +460,11 @@ theorem CheckOK.ofInstLP {s₀ s' : AState} (hok : CheckOK eager env fe s₀)
       readL := hL
       readN := hN
       readLs := hLs
-      eager := by rw [hc]; exact hok.caches.eager.mono hx }
+      knot := by rw [hc]; exact hok.caches.knot.mono hx }
   pins := hok.pins.mono hx hp
   ienv := hok.ienv.mono hx
 grind_pattern [bridge_grind] CheckOK.ofInstLP =>
-  CheckOK eager env fe s₀, ReadNCacheOK s'.caches.readNC s'.store
+  CheckOK knot env fe s₀, ReadNCacheOK s'.caches.readNC s'.store
 
 /-- con-leche: none — the field-by-field inversion of `denoteCV`, which
 is where `cv.levelParams` on the two sides meet (the three
@@ -595,13 +493,13 @@ instantiated-constant TYPE cache), on
 `Bridge/ExprOps/Owed.lean`'s `instLPFast_spec` with its cache frame. -/
 theorem constTyAt_spec (s₀ : AState) (cv : IConstantVal) (us : LsIdx)
     (nm : ConLeche.Name) (ls : List Level) (ci : ConstantInfo)
-    (hok : CheckOK eager env fe s₀)
+    (hok : CheckOK knot env fe s₀)
     (hn : denoteN s₀.store.ns cv.name = some nm)
     (hus : denoteLs s₀.store.lss us = some ls)
     (hf : env.find? nm = some ci)
     (hcv : Frontend.denoteCV s₀.store cv = some ci.toConstantVal) :
     ⦃fun s => s = s₀⦄ constTyAt cv us
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         denoteE s'.store r =
           some (ci.toConstantVal.type.instantiateLevelParams
@@ -613,108 +511,6 @@ theorem constTyAt_spec (s₀ : AState) (cv : IConstantVal) (us : LsIdx)
       ExprOps.instLPFast_spec coreWalkFuel s₀ cv.levelParams us cv.type
         _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
         (by rw [hty]; rfl)] <;> finish
-
-/-- con-leche: none — **THEOREM 1 for `constValAt`** (the delta step's
-expensive half, and the reason `unfoldDefinition` is not free). -/
-theorem constValAt_spec (s₀ : AState) (n : NIdx) (lps : List NIdx)
-    (value : EIdx) (us : LsIdx) (nm : ConLeche.Name) (ls : List Level)
-    (cv : ConstantVal) (val : Expr) (hint : ReducibilityHint)
-    (hok : CheckOK eager env fe s₀)
-    (hn : denoteN s₀.store.ns n = some nm)
-    (hus : denoteLs s₀.store.lss us = some ls)
-    (hlps : Frontend.denoteNList s₀.store.ns lps = some cv.levelParams)
-    (hval : denoteE s₀.store value = some val)
-    (hfd : env.find? nm = some (.defnInfo cv val hint)) :
-    ⦃fun s => s = s₀⦄ constValAt n lps value us
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r =
-          some (val.instantiateLevelParams cv.levelParams ls); ⊤⦄ := by
-  sym only [bridge_grind, CheckOK.insertConstVal (fe := fe) hn hus hfd,
-      → CheckOK.constVal_hit (fe := fe) hn hus hfd] =>
-    vcgen [constValAt,
-      ExprOps.instLPFast_spec coreWalkFuel s₀ lps us value
-        _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
-        (by rw [hval]; rfl)] <;> finish
-
-/-- con-leche: none — `constValAt_spec` in ANSWER shape (the rule of `Walks/Owed.lean` §0: *a
-walk whose subject is another walk's answer must not take that answer's
-denotation as an explicit argument*).  The five denotations go IN as an
-existential and come OUT as a universal, so a caller that reaches the walk
-through `getAppFn`/`view` — `unfoldDefinition` — leaves no metavariable in the
-side goal.  Four lines over the unprimed form and the functionality of each
-denotation. -/
-theorem constValAt_spec' (s₀ : AState) (n : NIdx) (lps : List NIdx)
-    (value : EIdx) (us : LsIdx) (hok : CheckOK eager env fe s₀)
-    (hpre : ∃ nm ls cv val hint, denoteN s₀.store.ns n = some nm ∧
-      denoteLs s₀.store.lss us = some ls ∧
-      Frontend.denoteNList s₀.store.ns lps = some cv.levelParams ∧
-      denoteE s₀.store value = some val ∧
-      env.find? nm = some (.defnInfo cv val hint)) :
-    ⦃fun s => s = s₀⦄ constValAt n lps value us
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        ∀ nm ls cv val hint, denoteN s₀.store.ns n = some nm →
-          denoteLs s₀.store.lss us = some ls →
-          env.find? nm = some (.defnInfo cv val hint) →
-          denoteE s'.store r =
-            some (val.instantiateLevelParams cv.levelParams ls); ⊤⦄ := by
-  obtain ⟨nm, ls, cv, val, hint, hn, hus, hlps, hval, hfd⟩ := hpre
-  sym only [bridge_grind] =>
-    vcgen [constValAt_spec s₀ n lps value us nm ls cv val hint hok hn hus
-      hlps hval hfd] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:478-499 ruleBodyAtM — **THEOREM 1
-for `ruleBodyAt`** (an ι rule's body under its `rp + nfields` λs at the
-recursor's universe instantiation). -/
-theorem ruleBodyAt_spec (s₀ : AState) (recName ctor : NIdx) (lps : List NIdx)
-    (rhs : EIdx) (rP nf : Nat) (us : LsIdx) (rnv cnv : ConLeche.Name) (ls : List Level)
-    (cv : ConstantVal) (mi rp : Nat) (isK : Bool) (rules : List RecRule) (rl : RecRule)
-    (hok : CheckOK eager env fe s₀)
-    (hr : denoteN s₀.store.ns recName = some rnv)
-    (hc : denoteN s₀.store.ns ctor = some cnv)
-    (hus : denoteLs s₀.store.lss us = some ls)
-    (hlps : Frontend.denoteNList s₀.store.ns lps = some cv.levelParams)
-    (hrhs : denoteE s₀.store rhs = some rl.rhs)
-    (hfr : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl)
-    (hk : rP = rp) (hnf : nf = rl.nfields) :
-    ⦃fun s => s = s₀⦄ ruleBodyAt recName ctor lps rhs rP nf us
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r =
-          some (Expr.foldPrefixP rnv ls rp
-            ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls)
-            rl.nfields); ⊤⦄ := by
-  subst hk hnf
-  sym only [bridge_grind, CheckOK.insertRuleBody (fe := fe) hr hc hus hfr hrl,
-      → CheckOK.ruleBody_hit (fe := fe) hr hc hus hfr hrl] =>
-    vcgen [ruleBodyAt,
-      ExprOps.lamBody_spec (rP + rl.nfields) s₀ rhs hok.state (by rw [hrhs]; rfl),
-      fun e hden => ExprOps.instLPFast_spec coreWalkFuel s₀ lps us e
-        _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
-        hden,
-      fun s₁ b hok₁ hr₁ hus₁ hb => ExprOps.foldPrefixFast_spec coreWalkFuel recName us rP b
-        rl.nfields s₁ rnv ls hok₁ hr₁ hus₁ hb] <;> finish
-
-/-- con-leche: ConLeche/Cached/CoreC.lean:1072-1077 iotaRecI — the open-prefix
-branch's body: an ι rule's body under its `k` λs at the recursor's universe
-instantiation, unmemoized (`lamBody`, then `instLPFast`). -/
-theorem ruleBodyRaw_spec (s₀ : AState) (lps : List NIdx) (rhs : EIdx) (k : Nat) (us : LsIdx)
-    (ksv : List ConLeche.Name) (ls : List Level) (R : Expr)
-    (hok : CheckOK eager env fe s₀)
-    (hus : denoteLs s₀.store.lss us = some ls)
-    (hlps : Frontend.denoteNList s₀.store.ns lps = some ksv)
-    (hrhs : denoteE s₀.store rhs = some R) :
-    ⦃fun s => s = s₀⦄ (lamBody k rhs >>= fun b => instLPFast coreWalkFuel lps us b)
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r = some ((R.lamBody k).instantiateLevelParams ksv ls); ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ExprOps.lamBody_spec k s₀ rhs hok.state (by rw [hrhs]; rfl),
-      fun e hden => ExprOps.instLPFast_spec coreWalkFuel s₀ lps us e
-        _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
-        hden] <;> finish
 
 /-! ## 4b. `lvlEq?`'s FRAME, with no cache-content hypothesis
 
@@ -904,12 +700,24 @@ results and at `Bridge/Core/Walks/Frame.lean`'s (which it imports): the three
 standard axioms and no `sorryAx`.  The three come in through `Std.HashMap`,
 `Classical` in `Option`'s lemmas and `Quot` in `String`. -/
 
+/-- con-leche: none — `instLPFast` at the tier's invariant (`CheckOK.ofInstLP`). -/
+theorem instLPFast_specC (s₀ : AState) (ks : List NIdx) (us : LsIdx) (e : EIdx)
+    (ksv : List ConLeche.Name) (usv : List Level) (x : Expr)
+    (hok : CheckOK knot env fe s₀) (hks : Frontend.denoteNList s₀.store.ns ks = some ksv)
+    (hus : denoteLs s₀.store.lss us = some usv) (he : denoteE s₀.store e = some x) :
+    ⦃fun s => s = s₀⦄ instLPFast coreWalkFuel ks us e
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+        denoteE s'.store r = some (x.instantiateLevelParams ksv usv); ⊤⦄ :=
+  triple_mono (ExprOps.instLPFast_spec coreWalkFuel s₀ ks us e ksv usv hok.state
+      hok.caches.readN hok.caches.readL hok.caches.readLs hks hus (by rw [he]; rfl))
+    (fun _ _ ⟨hst, hx, hL, hLs, hN, hc, hp, _, hr⟩ =>
+      ⟨CheckOK.ofInstLP hok hst hx hL hLs hN hc hp, hx, hp, hr x he⟩)
+
 section Census
 
 #print axioms CacheOK.ofReadbackFrame
 #print axioms CheckOK.ofReadbackFrame
 #print axioms ReadbackFrame.ofReadL
-#print axioms ReadbackFrame.ofReadN
 #print axioms ReadbackFrame.ofReadLs
 
 #print axioms LvlEqCacheOK.insert
@@ -938,27 +746,8 @@ frame. -/
 #print axioms CheckOK.ofInstLP
 #print axioms denoteCV_inv
 #print axioms CacheOK.insertConstTy
-#print axioms CacheOK.insertConstVal
-#print axioms CacheOK.insertRuleBody
 #print axioms constTyAt_spec
-#print axioms constValAt_spec
-#print axioms constValAt_spec'
-#print axioms ruleBodyAt_spec
 
 end Census
-
-/-- con-leche: ConLeche/Verify/EnvWF.lean ConstWF — a stored constant's type
-has no free variables, after any level instantiation (con-leche has no copy
-of its own — `Verify/InferLemmas.lean`'s `const_ty_hasFvar` is census-dead
-there; the bridge's walks read it at the projection certificate, the
-ι recursor's type and the η family's former). -/
-theorem const_ty_hasFvar {env : Env} (henv : ConLeche.EnvWF env)
-    {n : ConLeche.Name} {ci : ConstantInfo} (hf : env.find? n = some ci)
-    (us : List Level) :
-    (ci.toConstantVal.type.instantiateLevelParams ci.toConstantVal.levelParams
-      us).hasFvar = false := by
-  have hwf := henv.consts _ (List.mem_of_find?_eq_some hf)
-  rw [Expr.hasFvar_instantiateLevelParams]
-  exact hwf.1
 
 end ConRon.Bridge.Core

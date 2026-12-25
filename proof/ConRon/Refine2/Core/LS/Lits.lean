@@ -267,6 +267,19 @@ attribute [local simp] ConRon.Refine.LiteralWF
   subst ho
   exact ⟨_, lst, rfl, ⟨hrel.pins.maxNatSizeWF, hrel.pins.maxNatSize⟩, hrel, hinv⟩
 
+/-- `allow_axioms` against `allowAxiomsM`: the pin record's other constant. -/
+@[lockstep] theorem allow_axioms_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) :
+    LSV pers (fun a b => b = a) (arena.pins.allow_axioms st) st lst allowAxiomsM := by
+  intro o hrun
+  rw [arena.pins.allow_axioms] at hrun
+  cases Result.ok_injective hrun
+  exact ⟨_, lst, rfl, hrel.pins.allowAxioms, hrel, hinv⟩
+
+/-- The flag read on the twin's side alone, where the Rust's `&&` does not reach its read. -/
+theorem LS.allow_skip {α β : Type} {pers lst} {R : α → β → Prop} {m} {k : Bool → AM β}
+    (h : LS pers R m lst (k lst.pins.allowAxioms)) : LS pers R m lst (allowAxiomsM >>= k) := h
+
 @[lockstep] theorem nat_size_refused_ls {pers st n lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hn : ConRon.Refine.Nat.NatWF n) :

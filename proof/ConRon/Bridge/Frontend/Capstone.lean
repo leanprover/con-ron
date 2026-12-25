@@ -95,13 +95,13 @@ and the same ops.
 this is `List.foldlM_append` read left to right. -/
 theorem checkDeclsPure_prefix {μ : CheckMode}
     {pins : List NatOpPinSet} {ds₁ ds₂ : List Declaration} {env' : Env}
-    (h : ConLeche.checkDeclsPure μ (ConLeche.pureOps μ) pins (ds₁ ++ ds₂)
+    (h : ConLeche.checkDeclsPure μ (ConLeche.pureOps μ) false pins (ds₁ ++ ds₂)
       = .ok env') :
-    ∃ env₁, ConLeche.checkDeclsPure μ (ConLeche.pureOps μ) pins ds₁
+    ∃ env₁, ConLeche.checkDeclsPure μ (ConLeche.pureOps μ) false pins ds₁
       = .ok env₁ := by
   simp only [ConLeche.checkDeclsPure, List.foldlM_append, Bind.bind,
     Except.bind] at h ⊢
-  cases h₁ : List.foldlM (ConLeche.checkDecl μ (ConLeche.pureOps μ) pins)
+  cases h₁ : List.foldlM (ConLeche.checkDecl μ (ConLeche.pureOps μ) false pins)
       Env.empty ds₁ with
   | error e => rw [h₁] at h; exact nomatch h
   | ok env₁ => exact ⟨env₁, rfl⟩
@@ -127,9 +127,9 @@ theorem checkDeclsPure_thmDecl_const
     {pins : List NatOpPinSet} {ds : List Declaration} {env' : Env}
     {cv : ConstantVal} {value : Expr} {n : ConLeche.Name} {ls : List Level}
     (hty : cv.type = .const n ls) (hmem : Declaration.thmDecl cv value ∈ ds)
-    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pins ds = .ok env') :
+    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) false pins ds = .ok env') :
     ∃ ds₀ env₀,
-      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pins ds₀ = .ok env₀ ∧
+      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) false pins ds₀ = .ok env₀ ∧
         ∃ c ∈ env₀.consts, c.toConstantVal.type = .const n ls := by
   -- the stream around the record
   obtain ⟨pre, post, rfl⟩ := List.append_of_mem hmem
@@ -142,13 +142,13 @@ theorem checkDeclsPure_thmDecl_const
   -- the record's own step, at the environment the prefix left
   simp only [ConLeche.checkDeclsPure, List.foldlM_append, List.foldlM_cons,
     List.foldlM_nil, Bind.bind, Except.bind] at h₀
-  cases h₁ : List.foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pins)
+  cases h₁ : List.foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) false pins)
       Env.empty pre with
   | error e => rw [h₁] at h₀; exact nomatch h₀
   | ok env₁ =>
   rw [h₁] at h₀
   simp only [] at h₀
-  cases h₂ : ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pins env₁
+  cases h₂ : ConLeche.checkDecl .verified (ConLeche.pureOps .verified) false pins env₁
       (.thmDecl cv value) with
   | error e => rw [h₂] at h₀; exact nomatch h₀
   | ok env₂ =>
@@ -176,7 +176,7 @@ theorem no_False_theorem_accepted_pure (V : Type w) [ConLeche.SetTheory V]
     {cv : ConstantVal} {value : Expr}
     (hmem : Declaration.thmDecl cv value ∈ ds)
     (hty : cv.type = .const ConLeche.falseName [])
-    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pins ds = .ok env') :
+    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) false pins ds = .ok env') :
     False := by
   obtain ⟨ds₀, env₀, h₀, c, hc, hcty⟩ := checkDeclsPure_thmDecl_const hty hmem h
   exact ConLeche.Model.no_proof_of_False_pure (V := V) (pins := pins) h₀ c hc hcty

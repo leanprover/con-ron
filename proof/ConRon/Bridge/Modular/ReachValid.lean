@@ -138,22 +138,23 @@ theorem XFree.streamNestedOk' (ty : EIdx) (mI rP : Nat) (fire : IRecRuleFire) :
 
 /-! ## Steps -/
 
-theorem CStep.same {s s' : AState} (hok : DriverOK s) (e : s'.store = s.store)
+theorem CStep.same {s s' : AState} (hok : ModOK s) (e : s'.store = s.store)
     (c : s'.caches = s.caches) (p : s'.pins = s.pins) : CStep s s' :=
-  ⟨⟨DriverOK.of_check (hok.mono ⟨by rw [e]; exact hok.state.wf⟩ (by rw [e]; exact Ext.refl _) c p) p,
+  ⟨⟨ModOK.of_check (hok.mono ⟨by rw [e]; exact hok.state.wf⟩ (by rw [e]; exact Ext.refl _) c p) p hok.noAxioms,
     by rw [e]; exact Ext.refl _, p⟩, by rw [e]⟩
 
 theorem CStep.of_check {s s' : AState}
     (h : CheckOK false Env.empty (driverFE s.pins) s') (hx : Ext s.store s'.store)
-    (p : s'.pins = s.pins) (hx' : s'.store.scratchOn = s.store.scratchOn) : CStep s s' :=
-  ⟨⟨DriverOK.of_check h p, hx, p⟩, hx'⟩
+    (p : s'.pins = s.pins) (hal : s.pins.allowAxioms = false)
+    (hx' : s'.store.scratchOn = s.store.scratchOn) : CStep s s' :=
+  ⟨⟨ModOK.of_check h p hal, hx, p⟩, hx'⟩
 
 /-! ## The clauses -/
 
 /-- con-leche: ConLeche/Driver/Reach.lean:109-122 nestedOk — `pins.all (exprOk lps k)`. -/
 theorem exprsOk_run {lps : List NIdx} {ks : List ConLeche.Name} {k : Nat} :
     ∀ {es : List EIdx} {xs : List Expr} {s s' : AState},
-      DriverOK s → Frontend.denoteNList s.store.ns lps = some ks →
+      ModOK s → Frontend.denoteNList s.store.ns lps = some ks →
       Frontend.denoteEList s.store es = some xs →
       ConRon.Arena.Modular.exprsOk lps k es s = .ok (true, s') →
       CStep s s' ∧ xs.all (ConLeche.Driver.exprOk ks k) = true
@@ -182,7 +183,7 @@ theorem exprsOk_run {lps : List NIdx} {ks : List ConLeche.Name} {k : Nat} :
 /-- con-leche: ConLeche/Driver/Reach.lean:109-122 nestedOk — `lvls.all (·.allParamsDefined ps)`. -/
 theorem levelsDefined_run {ps : List ConLeche.Name} :
     ∀ {ls : List LIdx} {us : List Level} {s s' : AState},
-      DriverOK s → denoteLList s.store.ls ls = some us →
+      ModOK s → denoteLList s.store.ls ls = some us →
       ConRon.Arena.Modular.levelsDefined ps ls s = .ok (true, s') →
       CStep s s' ∧ us.all (·.allParamsDefined ps) = true
   | [], us, s, s', hok, hu, h => by
@@ -204,9 +205,10 @@ theorem levelsDefined_run {ps : List ConLeche.Name} :
     simp only [ConRon.Arena.Modular.levelsDefined] at h
     obtain ⟨v, s1, k1, k2⟩ := AM.bind_ok h
     obtain ⟨hck1, e1, p1, hv⟩ := AM.of_run (P := fun t => t = s) rfl k1
-      (Core.readLevelM_specC s l hok)
+      (Core.readLevelM_specC s l hok.toCheckOK)
     obtain rfl : v = u := Option.some.inj (hv.symm.trans h1)
-    have c1 : CStep s s1 := CStep.of_check hck1 (by rw [e1]; exact Ext.refl _) p1 (by rw [e1])
+    have c1 : CStep s s1 := CStep.of_check hck1 (by rw [e1]; exact Ext.refl _) p1
+      hok.noAxioms (by rw [e1])
     by_cases hd : v.allParamsDefined ps = true
     · simp only [hd, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
       obtain ⟨c2, hall⟩ := levelsDefined_run c1.ok (by rw [e1]; exact h2) k2
@@ -242,7 +244,7 @@ theorem nestedOk_eq (lps : List ConLeche.Name) (ty : Expr) (mI rP : Nat) (lvls :
 
 theorem nestedOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {tyC : Expr}
     {mI rP : Nat} {fire : IRecRuleFire} {fireC : RecRuleFire} {s s' : AState}
-    (hok : DriverOK s) (hl : Frontend.denoteNList s.store.ns lps = some ks)
+    (hok : ModOK s) (hl : Frontend.denoteNList s.store.ns lps = some ks)
     (hty : denoteE s.store ty = some tyC) (hf : Frontend.denoteFire s.store fire = some fireC)
     (h : ConRon.Arena.Modular.nestedOk lps ty mI rP fire s = .ok (true, s')) :
     CStep s s' ∧ ∀ lvls pins, fireC = .nested lvls pins →
@@ -304,7 +306,7 @@ theorem nestedOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {ty
 
 theorem ruleOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {tyC : Expr}
     {mI rP : Nat} {r : IRecRule} {rC : RecRule} {s s' : AState}
-    (hok : DriverOK s) (hl : Frontend.denoteNList s.store.ns lps = some ks)
+    (hok : ModOK s) (hl : Frontend.denoteNList s.store.ns lps = some ks)
     (hty : denoteE s.store ty = some tyC) (hr : Frontend.denoteRule s.store r = some rC)
     (h : ConRon.Arena.Modular.ruleOk lps ty mI rP r s = .ok (true, s')) :
     CStep s s' ∧ ConLeche.Driver.ruleOk ks tyC mI rP rC = true := by
@@ -351,7 +353,7 @@ theorem ruleOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {tyC 
 
 theorem rulesOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {tyC : Expr}
     {mI rP : Nat} : ∀ {rs : List IRecRule} {rsC : List RecRule} {s s' : AState},
-      DriverOK s → Frontend.denoteNList s.store.ns lps = some ks →
+      ModOK s → Frontend.denoteNList s.store.ns lps = some ks →
       denoteE s.store ty = some tyC → Frontend.denoteRules s.store rs = some rsC →
       ConRon.Arena.Modular.rulesOk lps ty mI rP rs s = .ok (true, s') →
       CStep s s' ∧ rsC.all (ConLeche.Driver.ruleOk ks tyC mI rP) = true
@@ -386,7 +388,7 @@ theorem rulesOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {tyC
 /-! ## A constant, a table, a record -/
 
 theorem ctorHeadOk_run {cv : IConstantVal} {c : ConstantVal} {ind : NIdx} {indC : ConLeche.Name}
-    {s s' : AState} (hok : DriverOK s) (hcv : Frontend.denoteCV s.store cv = some c)
+    {s s' : AState} (hok : ModOK s) (hcv : Frontend.denoteCV s.store cv = some c)
     (hi : denoteN s.store.ns ind = some indC)
     (h : ConRon.Arena.Modular.ctorHeadOk cv ind s = .ok (true, s')) :
     CStep s s' ∧ ConLeche.Driver.ctorHeadOk c indC = true := by
@@ -422,12 +424,12 @@ theorem ctorHeadOk_run {cv : IConstantVal} {c : ConstantVal} {ind : NIdx} {indC 
     obtain ⟨h, -⟩ := AM.pure_ok k4; cases h
 
 theorem constOk_run {ci : IConstantInfo} {c : ConstantInfo} {s s' : AState}
-    (hok : DriverOK s) (hci : Frontend.denoteCI s.store ci = some c)
+    (hok : ModOK s) (hci : Frontend.denoteCI s.store ci = some c)
     (h : ConRon.Arena.Modular.constOk ci s = .ok (true, s')) :
     CStep s s' ∧ ConLeche.Driver.constOk c = true := by
   -- the type clause, common to every arm
   have ty1 : ∀ {cv : IConstantVal} {cvC : ConstantVal} {s s' : AState} {b : Bool},
-      DriverOK s → Frontend.denoteCV s.store cv = some cvC →
+      ModOK s → Frontend.denoteCV s.store cv = some cvC →
       ConRon.Arena.Modular.exprOk cv.levelParams 0 cv.type s = .ok (b, s') →
       CStep s s' ∧ b = ConLeche.Driver.exprOk cvC.levelParams 0 cvC.type := by
     intro cv cvC s s' b hok hcv h
@@ -520,7 +522,7 @@ theorem denoteEList_length {st : EStore} :
     obtain ⟨x, xs', -, h2, rfl⟩ := denoteEList_cons h
     simp [denoteEList_length h2]
 
-theorem tableOk_run {t : IProjTable} {tC : ProjTable} {s s' : AState} (hok : DriverOK s)
+theorem tableOk_run {t : IProjTable} {tC : ProjTable} {s s' : AState} (hok : ModOK s)
     (ht : Frontend.denoteProjTable s.store t = some tC)
     (h : ConRon.Arena.Modular.tableOk t s = .ok (true, s')) :
     CStep s s' ∧ ConLeche.Driver.tableOk tC = true := by
@@ -556,7 +558,7 @@ theorem tableOk_run {t : IProjTable} {tC : ProjTable} {s s' : AState} (hok : Dri
   · cases ht
 
 theorem constsOk_run : ∀ {L : List IConstantInfo} {LC : List ConstantInfo} {s s' : AState},
-    DriverOK s → Frontend.denoteCIList s.store L = some LC →
+    ModOK s → Frontend.denoteCIList s.store L = some LC →
     ConRon.Arena.Modular.constsOk L s = .ok (true, s') →
     CStep s s' ∧ LC.all (fun c => ConLeche.Driver.constOk c && ConLeche.litShapeOk c) = true
   | [], LC, s, s', hok, hL, h => by
@@ -588,7 +590,7 @@ theorem constsOk_run : ∀ {L : List IConstantInfo} {LC : List ConstantInfo} {s 
       (Q := fun r t => CheckOK false Env.empty (driverFE s1.pins) t ∧ Ext s1.store t.store ∧
         t.pins = s1.pins ∧ r = ConLeche.litShapeOk x)
       rfl k3 (litShapeOk_run s1 c x c1.ok (denoteCI_ext h1 c1.ext))
-    have c2 : CStep s1 s2 := CStep.of_check hck2 hx2 hp2
+    have c2 : CStep s1 s2 := CStep.of_check hck2 hx2 hp2 c1.ok.noAxioms
       (XFree.litShapeOk' c _ _ _ k3)
     cases b' with
     | false =>
@@ -601,7 +603,7 @@ theorem constsOk_run : ∀ {L : List IConstantInfo} {LC : List ConstantInfo} {s 
     exact ⟨c12.trans c3, by simp [hx, ← hb', hxs]⟩
 
 theorem tablesOk_run : ∀ {Q : List IProjTable} {QC : List ProjTable} {s s' : AState},
-    DriverOK s → Frontend.denoteProjTableList s.store Q = some QC →
+    ModOK s → Frontend.denoteProjTableList s.store Q = some QC →
     ConRon.Arena.Modular.tablesOk Q s = .ok (true, s') →
     CStep s s' ∧ QC.all ConLeche.Driver.tableOk = true
   | [], QC, s, s', hok, hQ, h => by
@@ -634,13 +636,15 @@ theorem tablesOk_run : ∀ {Q : List IProjTable} {QC : List ProjTable} {s s' : A
 /-- con-leche: ConLeche/Driver/Reach.lean:154-157 recordOk — **a record the twin validates is
 one upstream validates**, from a driver's state with no scratch tier open, which it keeps. -/
 theorem recordOk_run {d : IDeclaration} {dC : Declaration} {s s' : AState}
-    (hok : DriverOK s) (hoff : s.store.scratchOn = false) (hp : PersDecl d)
+    (hok : ModOK s) (hoff : s.store.scratchOn = false) (hp : PersDecl d)
     (hd : Frontend.denoteDecl s.store d = some dC)
     (h : ConRon.Arena.Modular.recordOk d s = .ok (true, s')) :
     CStepW s s' ∧ s'.store.scratchOn = false ∧ ConLeche.Driver.recordOk dC = true := by
   simp only [ConRon.Arena.Modular.recordOk] at h
   obtain ⟨cs, s1, k1, k2⟩ := AM.bind_ok h
   obtain ⟨hok1, hx1, hp1, hoff1, hcs, -⟩ := constsSpec hok hoff hp hd k1
+  rw [hok.noAxioms] at hcs
+  have hok1 : ModOK s1 := ⟨hok1, by rw [hp1]; exact hok.noAxioms⟩
   obtain ⟨b, s2, k3, k4⟩ := AM.bind_ok k2
   cases b with
   | false =>
@@ -653,6 +657,7 @@ theorem recordOk_run {d : IDeclaration} {dC : Declaration} {s s' : AState}
   obtain ⟨ts, s3, k5, k6⟩ := AM.bind_ok k4
   obtain ⟨hok3, hx3, hp3, hoff3, hts, -⟩ := tablesSpec c2.ok hoff2 hp
     (denoteDecl_ext (hx1.trans c2.ext) hd) k5
+  have hok3 : ModOK s3 := ⟨hok3, by rw [hp3]; exact c2.ok.noAxioms⟩
   obtain ⟨c4, htok⟩ := tablesOk_run hok3 hts k6
   refine ⟨⟨c4.ok, ((hx1.trans c2.ext).trans hx3).trans c4.ext, ?_⟩, by rw [c4.scr]; exact hoff3, ?_⟩
   · rw [c4.pins, hp3, c2.pins, hp1]
@@ -662,7 +667,7 @@ theorem recordOk_run {d : IDeclaration} {dC : Declaration} {s s' : AState}
 accepting is upstream's**: every context record `recordOk`. -/
 theorem validateCtx_run : ∀ {ds : List IDeclaration} {hs : Array NIdx} {i : Nat}
     {dsC : List Declaration} {s s' : AState},
-    DriverOK s → s.store.scratchOn = false → (∀ d ∈ ds, PersDecl d) →
+    ModOK s → s.store.scratchOn = false → (∀ d ∈ ds, PersDecl d) →
     denoteDecls s.store ds = some dsC →
     ConRon.Arena.Modular.validateCtx ds hs i s = .ok ((), s') →
     CStepW s s' ∧ s'.store.scratchOn = false ∧ dsC.all ConLeche.Driver.recordOk = true

@@ -296,7 +296,7 @@ impl Memos {
 // The state (`Monad.lean:110-126`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
+/// con-leche: ConLeche/Cached/StateC.lean:360-402 CState
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:118-135 AState` — the checker
 /// state of (C): the arena, the per-call memo tables and — since task
 /// #97-P4c — the per-declaration caches (`whnfCore`, `whnf`, the two infer
@@ -1344,7 +1344,7 @@ pub fn inst1_l_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst1_l_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:420-424 instantiateLiftC
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:726-730 inst1LClear` — drop the
 /// `instantiateLift` memo (it depends on the values).
 pub fn inst1_l_clear(st: &mut AState) {

@@ -296,9 +296,9 @@ pub const M_DUP_DECL: [u32; 21] = [
 // The standard axioms' environment shape (`DeclCheck.lean:44-90` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:174-184 ofReduceAxOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:166-176 ofReduceAxOk
 /// con-leche: ConLeche/Kernel/Checker.lean:314-327 divModEnvGuard
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:42-50 eqStored` — the
 /// `(fe.find? eqName).isSome` the three guards share: the environment holds
@@ -311,7 +311,7 @@ pub fn eq_stored(pers: &PersTier, st: &AState, fe: &IFEnv) -> Result<bool, Check
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the stored
 /// `Iff` type former against the pin.  Factored out of the twin's `&&` cascade
@@ -337,7 +337,7 @@ pub fn iff_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:57-91 ConstantVal.matchesPin
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:51-85 ConstantVal.matchesPin
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the
 /// twin's `cvI.matchesPin (← (← iffA).toConstantVal)`: the pin's common data,
 /// then the comparison.  One function, because six call sites spell it.
@@ -346,7 +346,7 @@ pub fn matches_pin_of_ci(cv: &IConstantVal, pin_ci: &IConstantInfo) -> bool {
     i_constant_val_matches_pin(cv, &pcv)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the stored
 /// `Iff.intro` against the pin, at the pinned arity `2 2`.
@@ -374,7 +374,7 @@ pub fn iff_intro_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the stored
 /// `Iff.rec` against the pin, at the pinned arity `4 4`.  Only its *type* is
@@ -403,7 +403,7 @@ pub fn iff_rec_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the stored
 /// `Nonempty` type former against the pin.
@@ -427,7 +427,7 @@ pub fn nonempty_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the stored
 /// `Nonempty.intro` against the pin, at the pinned arity `1 1`.
@@ -455,7 +455,7 @@ pub fn nonempty_intro_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the stored
 /// `Nonempty.rec` against the pin, at the pinned arity `3 3`.
@@ -483,7 +483,7 @@ pub fn nonempty_rec_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — is this
 /// checked axiom one of the two recognized standard axioms, over
@@ -519,7 +519,7 @@ pub fn std_axiom_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the
 /// `propext` branch: the pinned `Eq` basis and the three `Iff` constants, then
 /// the axiom's own type.
@@ -550,7 +550,7 @@ pub fn std_axiom_ok_propext(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the two
 /// remaining `Iff` constants and `propext`'s own type.
 pub fn std_axiom_ok_propext_rest(
@@ -583,7 +583,7 @@ pub fn std_axiom_ok_propext_rest(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the
 /// `Classical.choice` branch: the three `Nonempty` constants, then the axiom's
 /// own type.
@@ -614,7 +614,7 @@ pub fn std_axiom_ok_choice(
     }
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:162-208 stdAxiomOk
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:52-97 stdAxiomOk` — the
 /// recursor and `Classical.choice`'s own type.
 pub fn std_axiom_ok_choice_rest(
@@ -642,7 +642,7 @@ pub fn std_axiom_ok_choice_rest(
 // The compiler-trust family's environment shape (`DeclCheck.lean:92-152`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:141-152 trustCompilerOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:133-144 trustCompilerOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:178-186 trustCompilerOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:101-114 trustCompilerOk` — the
 /// stored `True` against its pin.
@@ -666,7 +666,7 @@ pub fn true_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:141-152 trustCompilerOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:133-144 trustCompilerOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:178-186 trustCompilerOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:101-114 trustCompilerOk` — the
 /// stored `True.intro` against its pin, at the pinned arity `0 0`.
@@ -694,7 +694,7 @@ pub fn true_intro_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:141-152 trustCompilerOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:133-144 trustCompilerOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:178-186 trustCompilerOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:101-114 trustCompilerOk` — is
 /// `Lean.trustCompiler` installable here?  The `True` family must be stored
@@ -729,7 +729,7 @@ pub fn trust_compiler_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:154-160 reduceStoredOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:146-152 reduceStoredOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:188-192 reduceStoredOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:116-123 reduceStoredOk` — is
 /// the reduce operation `c` stored as a checked opaque (`axiomInfo`, the
@@ -752,7 +752,7 @@ pub fn reduce_stored_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:162-172 reduceElemOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:154-164 reduceElemOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:194-203 reduceElemOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:125-139 reduceElemOk` — the
 /// element-inductive shape an `ofReduce*` axiom needs: a stored `Nat` inductive
@@ -787,7 +787,7 @@ pub fn reduce_elem_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:162-172 reduceElemOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:154-164 reduceElemOk
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:125-139 reduceElemOk` — the
 /// `Bool` branch: a standardly-shaped stored `Bool` inductive.
 pub fn reduce_elem_ok_bool(
@@ -810,7 +810,7 @@ pub fn reduce_elem_ok_bool(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:174-184 ofReduceAxOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:166-176 ofReduceAxOk
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:205-211 ofReduceAxOkF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:141-150 ofReduceAxOk` — is
 /// this checked axiom a pinned `ofReduce*` over a standardly-shaped
@@ -836,7 +836,7 @@ pub fn of_reduce_ax_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:174-184 ofReduceAxOk
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:166-176 ofReduceAxOk
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:141-150 ofReduceAxOk` — the
 /// element and storage guards, then the axiom's own type.
 pub fn of_reduce_ax_ok_rest(
@@ -870,7 +870,7 @@ pub fn of_reduce_ax_ok_rest(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:195-199 reducePinGuard
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:187-191 reducePinGuard
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:213-217 reducePinGuardF
 /// con-leche: ConLeche/Cached/ParsedC.lean:363-367 reducePinGuardC
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:152-161 reducePinGuard` —
@@ -887,7 +887,7 @@ pub fn reduce_pin_guard(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:195-199 reducePinGuard
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:187-191 reducePinGuard
 /// con-leche: ConLeche/Kernel/Checker.lean:329-339 divModPinGuard
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:152-161 reducePinGuard` (and
 /// `groundGuards`, the same four on a different pin) — closed,
@@ -920,7 +920,7 @@ pub fn ground_guards(
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:195-199 reducePinGuard
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:187-191 reducePinGuard
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:152-161 reducePinGuard` — the
 /// two semantic guards, past the two syntactic ones.
 pub fn ground_guards_rest(

@@ -943,7 +943,7 @@ pub fn region_mpz_at(bs: &[u8], r: &Region, c: u64, v: u64) -> Option<Nat> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:501-522 Region.bigAt
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:501-521 Region.bigAt
 /// **A big `Nat` of format 5** at location `c` (lean4 #16240 and #17053): a
 /// scalar array of one-byte elements whose size is a positive multiple of 8,
 /// the number's 64-bit digits, least significant first, in the runtime's

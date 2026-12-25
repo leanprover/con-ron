@@ -66,7 +66,7 @@ four plain guards on con-leche's. -/
 con-leche: ConLeche/Kernel/Checker.lean:66-73 checkThmVal
 con-leche: ConLeche/Kernel/Checker.lean:84-91 checkOpaqueVal
 The value's four guards the three value checks spell alike:
-`looseBVarsBoundedFast` and `hasFvarFast` (`Bridge/ExprOps/Walks.lean`),
+`looseBVarsBoundedFast` and `hasFvarFast` (`Bridge/ExprOps/Ranges.lean`),
 `allLevelParamsDefined_run` and `constsResolveFFast_run`, each exact.  No core
 call, so the frame is the core frame with no core step in it. -/
 theorem valueGuards_bridge {env : Env} {fe : IFEnv}

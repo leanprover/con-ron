@@ -56,20 +56,20 @@ attribute [local bridge_grind ←] viewOK_fvar
 /-- con-leche: ConLeche/Kernel/Checker.lean:466-476 strCertApplied — **THEOREM 1 for
 `strCertApplied`**: the vendored proof applied to the statement's variables and
 hypotheses, interned. -/
-theorem strCertApplied_spec {eager : Bool} {env : Env} {fe : IFEnv} (s₀ : AState)
+theorem strCertApplied_spec {knot : KnotInv} {env : Env} {fe : IFEnv} (s₀ : AState)
     (p : EIdx) (vars : Nat) (hs : List EIdx) (P : Expr) (HS : List Expr)
-    (hok : CheckOK eager env fe s₀) (hp : denoteE s₀.store p = some P)
+    (hok : CheckOK knot env fe s₀) (hp : denoteE s₀.store p = some P)
     (hh : Frontend.denoteEList s₀.store hs = some HS) :
     ⦃fun s => s = s₀⦄ Arena.strCertApplied p vars hs
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         denoteE s'.store r = some (ConLeche.strCertApplied P vars HS); ⊤⦄ := by
   match hs, HS, hh with
   | [], HS, hh =>
     obtain rfl := denoteEList_nil_inv hh
     sym only [bridge_grind, ConLeche.strCertApplied, listU8TyE] =>
-      vcgen [Arena.strCertApplied, natVar_spec (eager := eager) (env := env) (fe := fe),
-        listU8Ty_spec (eager := eager) (env := env) (fe := fe),
-        internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      vcgen [Arena.strCertApplied, natVar_spec (knot := knot) (env := env) (fe := fe),
+        listU8Ty_spec (knot := knot) (env := env) (fe := fe),
+        internE_specC (knot := knot) (env := env) (fe := fe)] <;>
       -- `gen := 16`, `ematch := 10`: the applied spine's nodes carried along the
       -- interns' extension chain
       finish (gen := 16) (ematch := 10)
@@ -77,9 +77,9 @@ theorem strCertApplied_spec {eager : Bool} {env : Env} {fe : IFEnv} (s₀ : ASta
     obtain ⟨H1, t, hh1, ht, rfl⟩ := denoteEList_cons_inv hh
     obtain rfl := denoteEList_nil_inv ht
     sym only [bridge_grind, ConLeche.strCertApplied, listU8TyE] =>
-      vcgen [Arena.strCertApplied, natVar_spec (eager := eager) (env := env) (fe := fe),
-        listU8Ty_spec (eager := eager) (env := env) (fe := fe),
-        internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      vcgen [Arena.strCertApplied, natVar_spec (knot := knot) (env := env) (fe := fe),
+        listU8Ty_spec (knot := knot) (env := env) (fe := fe),
+        internE_specC (knot := knot) (env := env) (fe := fe)] <;>
       -- `gen := 16`, `ematch := 10`: the applied spine's nodes carried along the
       -- interns' extension chain
       finish (gen := 16) (ematch := 10)
@@ -88,9 +88,9 @@ theorem strCertApplied_spec {eager : Bool} {env : Env} {fe : IFEnv} (s₀ : ASta
     obtain ⟨H2, t', hh2, ht', rfl⟩ := denoteEList_cons_inv ht
     obtain rfl := denoteEList_nil_inv ht'
     sym only [bridge_grind, ConLeche.strCertApplied, listU8TyE] =>
-      vcgen [Arena.strCertApplied, natVar_spec (eager := eager) (env := env) (fe := fe),
-        listU8Ty_spec (eager := eager) (env := env) (fe := fe),
-        internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      vcgen [Arena.strCertApplied, natVar_spec (knot := knot) (env := env) (fe := fe),
+        listU8Ty_spec (knot := knot) (env := env) (fe := fe),
+        internE_specC (knot := knot) (env := env) (fe := fe)] <;>
       -- `gen := 16`, `ematch := 10`: the applied spine's nodes carried along the
       -- interns' extension chain
       finish (gen := 16) (ematch := 10)
@@ -99,9 +99,9 @@ theorem strCertApplied_spec {eager : Bool} {env : Env} {fe : IFEnv} (s₀ : ASta
     obtain ⟨H2, t2, hh2, ht2, rfl⟩ := denoteEList_cons_inv ht1
     obtain ⟨H3, t3, hh3, ht3, rfl⟩ := denoteEList_cons_inv ht2
     sym only [bridge_grind, ConLeche.strCertApplied, listU8TyE] =>
-      vcgen [Arena.strCertApplied, natVar_spec (eager := eager) (env := env) (fe := fe),
-        listU8Ty_spec (eager := eager) (env := env) (fe := fe),
-        internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      vcgen [Arena.strCertApplied, natVar_spec (knot := knot) (env := env) (fe := fe),
+        listU8Ty_spec (knot := knot) (env := env) (fe := fe),
+        internE_specC (knot := knot) (env := env) (fe := fe)] <;>
       -- `gen := 16`, `ematch := 10`: the applied spine's nodes carried along the
       -- interns' extension chain
       finish (gen := 16) (ematch := 10)
@@ -435,7 +435,7 @@ theorem checkStrCertsAt_bridge {env : Env} {fe : IFEnv}
   simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
   obtain ⟨ue, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hue⟩ := AM.of_run (P := fun t => t = s1) rfl g2
-    (utf8EncodeStored_spec (eager := false) (env := env) (fe := fe) s1 hck1)
+    (utf8EncodeStored_spec (knot := false) (env := env) (fe := fe) s1 hck1)
   have c2 : CoreStep env fe s1 s2 := ⟨hck2, hx2, hp2⟩
   have c02 := c1.trans c2
   obtain ⟨ok, s3, g3, r3⟩ := AM.bind_ok r2
@@ -547,7 +547,7 @@ theorem checkStrCertPin_bridge
   simp only [Arena.checkStrCertPin] at hrun
   obtain ⟨g, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
-    (strCertEnvGuard_spec (eager := false) (env := env) (fe := fe) s hck)
+    (strCertEnvGuard_spec (knot := false) (env := env) (fe := fe) s hck)
   have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
   cases hg : ConLeche.strCertEnvGuard env with
   | false =>
@@ -559,7 +559,7 @@ theorem checkStrCertPin_bridge
   simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
   obtain ⟨stmts, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hst⟩ := AM.of_run (P := fun t => t = s1) rfl g2
-    (strCertStmts_spec (eager := false) (env := env) (fe := fe) s1 hck1)
+    (strCertStmts_spec (knot := false) (env := env) (fe := fe) s1 hck1)
   have c2 : CoreStep env fe s1 s2 := ⟨hck2, hx2, hp2⟩
   have c02 := c1.trans c2
   obtain ⟨c3, hF⟩ := checkStrCertLoop_bridge hk henv pins pinsP [] s2 s' hck2

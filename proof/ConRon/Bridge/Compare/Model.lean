@@ -13,7 +13,7 @@ stated over its CACHED fold (`DeclsRun`), but every step of it is a pure fact on
 `checkDeclStepC_run`/`checkRecordC_justified_run` have run.  So the per-step lemmas are reused as
 they are (`justStep`, `sharedStep`, `declStepS`, the
 renaming and its copy), and the three folds over them are restated here, over the pure fold and
-the mixed run: `sideFoldM` (`sideFold`) and `mixed_model` (`solution_envModel_run`); the pure
+the mixed run: `MixedRun.solved` and `mixed_model` (`solution_envModel_run`); the pure
 fold's is upstream's `pureRun_proofs` at `PureRun.of_foldlM`.
 
 `justifyWhy_of_cone` is `justifyWhy_cone`'s converse: a shared cone covering what the type reads
@@ -28,7 +28,6 @@ public import ConLeche.Semantics.DeclRun
 public import ConLeche.Kernel.CheckDecl
 public import ConLeche.Kernel.Install
 public import ConLeche.Model.Solution.Fold
-public import ConLeche.Model.Modular.Step
 public import ConLeche.Model.Capstone
 public import ConLeche.Model.Fold
 public import ConLeche.Verify.Cached.PureRun
@@ -36,7 +35,6 @@ import ConLeche.Model.Solution
 import ConLeche.Model.Solution.Justified
 import ConLeche.Model.Modular.Valid
 import ConLeche.Model.Modular.Proofs
-import ConLeche.Model.DeclsRun
 import ConLeche.Model.CopyStmt
 import ConLeche.Model.IndTier
 import ConLeche.Verify.Cached.PushChain
@@ -70,7 +68,7 @@ reserved names' check passed, and its axiom pushed. -/
 @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
     (env' : Env) : Prop :=
   (justifiable pd = none ∧
-    ConLeche.checkDecl .verified (pureOps .verified) pinsP env pd = .ok env') ∨
+    ConLeche.checkDecl .verified (pureOps .verified) false pinsP env pd = .ok env') ∨
   (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
     justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
     ConstantValRun env cv cv.type)
@@ -132,17 +130,6 @@ theorem MixedRun.envWF {ds : List Declaration} {env env' : Env}
   induction h with
   | nil => exact hw
   | cons hs _ ih => exact ih (hs.envWF hw)
-
-/-- con-leche: ConLeche/Verify/Cached/Scoped.lean:771 declsRun_scoped — a step keeps the
-environment read-scoped. -/
-theorem MixedStep.scoped {env env' : Env} {pd : Declaration} (hw : EnvWF env) (hS : Scoped env)
-    (h : MixedStep pinsP JS env pd env') : Scoped env' := by
-  have hw₁ := h.envWF hw
-  rcases h with ⟨-, hF⟩ | ⟨cv, hj, rfl, -, -, hrun⟩
-  · exact checkDecl_scoped hw hS hF (checkDecl_pushes hF) (checkDecl_fresh hF).2
-  · obtain ⟨hop, hred, hstr⟩ := justifiable_names hj
-    exact hS.cons_of hw₁ (fun _ _ _ _ _ he => nomatch he) (fun _ _ he => nomatch he)
-      (footprint_of_nil hop hred hstr)
 
 /-! ## The push chain -/
 
@@ -331,171 +318,36 @@ section Models
 
 variable {V : Type w} [SetTheory V]
 
-/-- con-leche: ConLeche/Model/Solution/Fold.lean:98 sideFold — **the input's fold, with the
-solution**, over the mixed run: a justified record's step is `justStep` at the justified arm's
-facts (con-leche's `checkRecordC_justified_run`'s conclusion, which the arm is), any other record's
-`declStepS`/`sharedStep` at its pure `checkDecl` (con-leche's `checkDeclStepC_run`'s); the
-push chain, the environment, its well-formedness and scoping are the run's own
-(`MixedStep.pushes`, `MixedRun.chain`, `MixedStep.envWF`, `MixedStep.scoped`). -/
-theorem sideFoldM (hind : IndTier V) {envS Ef : Env} (hJ : JS.idx = mkFEnv envS)
-    (mS : EnvModel V (renEnv Ef envS)) (hcovS : LfpCover mS []) (hNS : NatFacts (renEnv Ef envS))
-    (hPLS : ProofLeaves (renEnv Ef envS) mS.M)
-    (htS : ∀ t ∈ envS.tables, envS.findTable? t.structName = some t ∧
-      ∃ cv caps, envS.find? t.structName = some (.indInfo cv caps)) :
-    ∀ {ds : List Declaration} {E E' : Env},
-      MixedRun pinsP JS ds E E' → E' = Ef →
-      (∀ pd ∈ ds, ∀ block nP, pd = .indDecl block nP → ∀ b ∈ block, ∀ b' ∈ block,
-        b'.name ∈ JS.mates.getD b.name #[]) →
-      ∀ {L : List Declaration}, E = streamEnv L → NodupNames E →
-      Scoped E → ∀ mp : EnvModel V E, LfpCover mp [] → NatFacts E →
-      (∀ x, (E.find? x).isSome = true → Shared JS Ef x → mp.M x = mS.M x) →
-      ∃ mq : EnvModel V Ef, LfpCover mq [] := by
-  intro ds E E' hrun
-  induction hrun with
-  | nil E =>
-    intro hq _ L _ _ _ mp hcov _ _
-    subst hq
-    exact ⟨mp, hcov⟩
-  | @cons pd ds E E₁ E' hstep rest ih =>
-    intro hq hmat L hL hnd hscE mp hcov hN hagree
-    have hwE : EnvWF E := mp.wf
-    have hscE₁ : Scoped E₁ := hstep.scoped hwE hscE
-    obtain ⟨he₁, hndd, hfrd⟩ := hstep.pushes
-    have hch1 : PushChain E (mkFEnv E₁) := by
-      rw [he₁]; exact pushChain_step (PushChain.refl E) hndd hfrd
-    have hchR : PushChain E₁ (mkFEnv E') := rest.chain (PushChain.refl E₁)
-    have hfe₁ : E₁ = streamEnv (L ++ [pd]) := by
-      rw [he₁, ← streamEnv_append, hL]; rfl
-    have hnd₁ : NodupNames E₁ := hch1.2.2.1 hnd
-    have hwf₁ : EnvWF E₁ := hstep.envWF hwE
-    have hold₁ : ∀ x, (E.find? x).isSome = true → E₁.find? x = E.find? x :=
-      fun x h => pushChain_find_old hch1 h
-    have holdR : ∀ x, (E₁.find? x).isSome = true → Ef.find? x = E₁.find? x := fun x h => by
-      rw [← hq]; exact pushChain_find_old hchR h
-    have hEF : ∀ x ci, E₁.find? x = some ci → Ef.find? x = some ci := by
-      intro x ci h
-      rw [holdR x (by rw [h]; rfl), h]
-    have hEFt : ∀ x, (E₁.find? x).isSome = true → Ef.findTable? x = E₁.findTable? x :=
-      fun x h => by rw [← hq]; exact pushChain_table_old hchR h
-    have hEE₁ : ∀ x ci, E.find? x = some ci → E₁.find? x = some ci := fun x ci h => by
-      rw [hold₁ x (by rw [h]; rfl), h]
-    have hEE₁t : ∀ x, (E.find? x).isSome = true → E₁.findTable? x = E.findTable? x :=
-      fun x h => pushChain_table_old hch1 h
-    -- the new names are the record's
-    have hnew : ∀ x, (E₁.find? x).isSome = true → (E.find? x).isSome = false →
-        ∃ c ∈ declConstants pd, c.name = x := by
-      intro x hx hxo
-      obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hx
-      have hm := Env.find?_mem hc
-      rw [he₁] at hm
-      simp only [Env.pushDelta, List.mem_append, List.mem_reverse] at hm
-      rcases hm with hm | hm
-      · exact ⟨c, hm, Env.find?_name hc⟩
-      · exfalso
-        have : (E.find? c.name).isSome = true := find?_isSome_of_mem' hm
-        rw [Env.find?_name hc] at this
-        rw [this] at hxo; exact nomatch hxo
-    have hmat₁ := hmat pd List.mem_cons_self
-    have hmatR : ∀ pd ∈ ds, _ := fun pd' h => hmat pd' (List.mem_cons_of_mem _ h)
-    have hst : ∀ c ∈ declConstants pd, Ef.find? c.name = some c := by
-      intro c hc
-      have : E₁.find? c.name = some c := by
-        rw [hfe₁]
-        exact streamEnv_find?_of_mem (hfe₁ ▸ hnd₁) (List.mem_append_right _ List.mem_cons_self) hc
-      exact hEF _ _ this
-    rcases hstep with ⟨hj, hF⟩ | ⟨cv, hj, hE₁, hwhy, hb, hrunV⟩
-    · -- a record's own step
-      obtain ⟨⟨mReg, hleafReg, hcovReg, -⟩, hNReg⟩ := declStepS hind mp hcov hN
-        (checkDeclRun_ofEnvFactsK hF) (checkDecl_fresh hF).2 (checkDecl_new hF)
-        (checkDecl_pushes hF)
-      by_cases hsh : ∃ c ∈ declConstants pd, Shared JS Ef c.name
-      · obtain ⟨c, hc, hsc⟩ := hsh
-        have hall : ∀ x, (E₁.find? x).isSome = true → (E.find? x).isSome = false →
-            Shared JS Ef x := by
-          intro x hx hxo
-          obtain ⟨c', hc', rfl⟩ := hnew x hx hxo
-          exact record_shared hmat₁ hst hc hc' hsc
-        have htE : ∀ t ∈ E.tables, E.findTable? t.structName = some t ∧
-            ∃ cv caps, E.find? t.structName = some (.indInfo cv caps) := by
-          subst hL; exact fun t ht => stream_tables_mem hnd ht
-        have hnd₁' : NodupNames (streamEnv (L ++ [pd])) := by rw [← hfe₁]; exact hnd₁
-        have htC : ∀ t ∈ E₁.tables, E₁.findTable? t.structName = some t ∧
-            ∃ cv caps, E₁.find? t.structName = some (.indInfo cv caps) := by
-          rw [hfe₁]; exact fun t ht => stream_tables_mem hnd₁' ht
-        obtain ⟨mp', hcov', hN', hold', hnew'⟩ := sharedStep (C := E₁) hJ mp hcov hN mS hcovS
-          hNS hagree hEE₁ hEE₁t hEF hEFt hall hnd₁ hscE.entryScopedP hscE₁.entryScopedP
-          (fun d cv caps h x hx => by subst hL; exact stream_ctors hnd h x hx)
-          (fun d cv caps h x hx => by rw [hfe₁] at h ⊢; exact stream_ctors hnd₁' h x hx)
-          htC htE htS
-        refine ih hq hmatR (L := L ++ [pd]) hfe₁ hnd₁ hscE₁ mp' hcov' hN' fun x hx hsx => ?_
-        by_cases hxo : (E.find? x).isSome = true
-        · rw [hold' x hxo]; exact hagree x hxo hsx
-        · exact hnew' x hx (by simpa using hxo)
-      · refine ih hq hmatR (L := L ++ [pd]) hfe₁ hnd₁ hscE₁ mReg hcovReg hNReg
-          fun x hx hsx => ?_
-        by_cases hxo : (E.find? x).isSome = true
-        · rw [← hleafReg x hxo]; exact hagree x hxo hsx
-        · obtain ⟨c, hc, rfl⟩ := hnew x hx (by simpa using hxo)
-          exact absurd ⟨c, hc, hsx⟩ hsh
-    · -- the justification route
-      subst hE₁
-      have hEf : Ef.find? cv.name = some (.axiomInfo cv) := by
-        refine hEF _ _ ?_
-        show (ConstantInfo.axiomInfo cv :: E.consts).find? (·.name == cv.name) = _
-        simp only [List.find?_cons]
-        have : (ConstantInfo.axiomInfo cv).name = cv.name := rfl
-        simp [this]
-      obtain ⟨mp', hrel, hcov', hN', hleaf⟩ := justStep hJ mp hcov hN mS hPLS hagree
-        (fun x ci h => hEF x ci (hEE₁ x ci h))
-        (fun x h => (hEFt x (by rw [hold₁ x h]; exact h)).trans (hEE₁t x h))
-        hj hwhy hb hrunV hwf₁ hEf
-      refine ih hq hmatR (L := L ++ [pd]) hfe₁ hnd₁ hscE₁ mp' hcov' hN' fun x hx hsx => ?_
-      by_cases hxo : (E.find? x).isSome = true
-      · rw [← hrel x hxo]; exact hagree x hxo hsx
-      · obtain ⟨c, hc, hcn⟩ := hnew x hx (by simpa using hxo)
-        rw [(justifiable_constants hj).1, List.mem_singleton] at hc
-        subst hc
-        have hx : cv.name = x := hcn
-        subst hx
-        exact hleaf hsx
+/-- con-leche: ConLeche/Model/Solution/Run.lean:48-80 DeclsRun.solvedRun — **a mixed run is an
+accepting run with a solution** as con-leche's model tier reads one. -/
+theorem MixedRun.solved {ds : List Declaration} {E E' : Env} (h : MixedRun pinsP JS ds E E') :
+    SolvedRun false pinsP JS ds E E' := by
+  induction h with
+  | nil => exact .nil _
+  | @cons pd ds E E₁ E' hstep _ ih =>
+    rcases hstep with ⟨hj, hF⟩ | ⟨cv, hj, rfl, hwhy, hb, hrun⟩
+    · exact .own hj hF ih
+    · obtain ⟨cS, h1, h2, T, h3, h4⟩ := justifyWhy_cone hwhy
+      rw [show (mkFEnv E).find? = E.find? from funext (mkFEnv_find? _),
+        show (mkFEnv E).findTable? = E.findTable? from funext (mkFEnv_findTable? _)] at h3
+      exact .solved hj hb ⟨cS, h1, h2, T, h3, h4⟩ hrun ih
 
-/-- con-leche: ConLeche/Model/Solution.lean:37 solution_envModel_run — **a challenge's mixed run,
-with an accepted solution, carries a model**: the solution's accept is the PURE fold
-(`pureRun_proofs` at `PureRun.of_foldlM`), the challenge's the mixed
-run (`sideFoldM` in place of `sideFold`); the renaming and its copy as con-leche's. -/
+/-- con-leche: ConLeche/Model/Solution.lean:68-92 solution_envModel_run — **a challenge's mixed run,
+with an accepted solution, carries a model**: the solution's accept is the PURE fold, the challenge's
+the mixed run. -/
 theorem mixed_model (V : Type w) [SetTheory V] {dsS rs : List Declaration}
-    (hS : ConLeche.checkDeclsPure .verified (pureOps .verified) pinsP dsS =
+    (hS : ConLeche.checkDeclsPure .verified (pureOps .verified) false pinsP dsS =
       .ok (streamEnv dsS))
     (hrun : MixedRun pinsP ⟨mkFEnv (streamEnv dsS), recordMates rs.toArray⟩ rs Env.empty
       (streamEnv rs)) :
     Nonempty (EnvModel V (streamEnv rs)) := by
-  have hS' : dsS.foldlM (ConLeche.checkDecl .verified (pureOps .verified) pinsP) Env.empty =
-      .ok (streamEnv dsS) := hS
-  -- the solution's model
-  let m₀ : EnvModel V Env.empty := EnvModel.base
-  have hcov₀ : LfpCover m₀ [] := lfpCover_empty EnvModel.base_lfpBlocks
-  have hN₀ : NatFacts Env.empty := ⟨fun h => by rcases h with h | h | h <;> exact nomatch h⟩
-  obtain ⟨mS₀, -, hcovS₀, hNS₀, hPLS₀⟩ := pureRun_proofs indTier (PureRun.of_foldlM dsS hS')
-    m₀ hcov₀ hN₀ (ProofLeaves.empty _)
+  have hpure := PureRun.of_foldlM dsS hS
   have hndS : NodupNames (streamEnv dsS) :=
-    ((PureRun.of_foldlM dsS hS').chain (PushChain.refl Env.empty)).2.2.1 List.nodup_nil
-  have htS : ∀ t ∈ (streamEnv dsS).tables, (streamEnv dsS).findTable? t.structName = some t ∧
-      ∃ cv caps, (streamEnv dsS).find? t.structName = some (.indInfo cv caps) :=
-    fun t ht => stream_tables_mem hndS ht
-  -- the renamed solution's model
-  obtain ⟨mS, hac, hcovS⟩ := EnvModel.copyStmt mS₀ hcovS₀
-    (renEnv_copies (Ef := streamEnv rs) hndS) (renEnv_stmt (streamEnv rs) (streamEnv dsS))
-  have hNS : NatFacts (renEnv (streamEnv rs) (streamEnv dsS)) :=
-    NatFacts.copies (renEnv_copies hndS) hNS₀
-  have hPLS : ProofLeaves (renEnv (streamEnv rs) (streamEnv dsS)) mS.M := by
-    rw [hac]; exact ProofLeaves.copies mS₀.wf (renEnv_copies hndS) hPLS₀
-  obtain ⟨mq, -⟩ := sideFoldM indTier (JS := ⟨mkFEnv (streamEnv dsS), recordMates rs.toArray⟩)
-    (envS := streamEnv dsS) (Ef := streamEnv rs) rfl mS hcovS hNS hPLS htS hrun rfl
-    (fun pd hpd block nP he b hb b' hb' => by
-      subst he; exact recordMates_spec (by simpa using hpd) hb hb')
-    (L := []) rfl List.nodup_nil Scoped.empty
-    m₀ hcov₀ hN₀ (fun x hx => nomatch hx)
-  exact ⟨mq⟩
+    (hpure.chain (PushChain.refl Env.empty)).2.2.1 List.nodup_nil
+  obtain ⟨MS, -, hMS⟩ := pureRun_model (V := V) indTier hpure FoldInv.empty
+  exact solvedRun_model hMS hndS (fun t ht => stream_tables_mem hndS ht) hrun.solved
+    fun pd hpd block nP he b hb b' hb' => by
+      subst he; exact recordMates_spec (by simpa using hpd) hb hb'
 
 /-- con-leche: none — **a challenge's mixed run stores distinct names**: its pushes are fresh
 (`MixedRun.chain`).  `no_constant_of_False` reads a stored constant by its name. -/
