@@ -43,11 +43,12 @@ def clampTo (n m : Nat) : Nat := if n < m then n else m
 
 /-! ## Open values -/
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:47-51 isOpen — `e` has a loose bound variable (the
-cached bound; a saturated one is not zero). -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:47-51 isOpen — `e` has a loose bound variable.  The
+cached bound, recomputed where it is saturated (`bvarB`): under that many binders a closed term can
+have a saturated one. -/
 def isOpen (e : EIdx) : AM Bool := do
-  let der ← derivedE e
-  pure ((bvarOfData der).toNat != 0)
+  let b ← bvarB coreWalkFuel e
+  pure (b != 0)
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:47-51 isOpen — is one of `args[i:]` open? -/
 def anyOpen (args : Array EIdx) (i : Nat) : AM Bool := do
@@ -643,17 +644,17 @@ def foldHead (h : EIdx) : AM (Option EIdx) := do
 /-! ## Specialising a normalised body -/
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:360-364 closeLams — `n` λs of domain `z` around `b`. -/
-def closeLamsAt (z : EIdx) : Nat → EIdx → AM EIdx
+def closeLamsNAt (z : EIdx) : Nat → EIdx → AM EIdx
   | 0, b => pure b
   | n + 1, b => do
     let x ← internLamE z b
-    closeLamsAt z n x
+    closeLamsNAt z n x
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:360-364 closeLams — `n` λs around `b`. -/
-def closeLams (n : Nat) (b : EIdx) : AM EIdx := do
+def closeLamsN (n : Nat) (b : EIdx) : AM EIdx := do
   let u ← zeroLevel
   let z ← internSortE u
-  closeLamsAt z n b
+  closeLamsNAt z n b
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:366-369 lamCount — `n` and the number of leading λs. -/
 def lamCountFrom : Nat → EIdx → Nat → AM Nat

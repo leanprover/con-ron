@@ -2156,10 +2156,10 @@ further arguments.  The raw body is stored first: a firing during its own normal
 that. -/
 def normRule (r : CoreFnsA) (fe : IFEnv) (depth i : Nat) (ctor : NIdx) (ex : Nat) (v : Option Nat)
     (n : Nat) (body : EIdx) : AM EIdx := do
-  let raw ← closeLams n body
+  let raw ← closeLamsN n body
   ruleCSet (i, ctor, ex) raw
   let w ← normBody r fe depth v body
-  let cl ← closeLams n w
+  let cl ← closeLamsN n w
   let b ← normUnderLams r fe depth v ex n cl
   ruleCSet (i, ctor, ex) b
   pure b
@@ -2397,17 +2397,6 @@ def hotValue (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (n : NIdx) (us : LsIdx) (
     hotCSet (n, us, nargs) b
     pure b
 
-/-- con-leche: ConLeche/Cached/StateC.lean iotaNumArgs — `n` and the length of an application spine,
-without building its arguments. -/
-def iotaNumArgs : Nat → EIdx → Nat → AM Nat
-  | 0, _, _ => fail (.internal "fuel exhausted: iotaNumArgs")
-  | fuel + 1, e, n => do
-    if e.tag == ETag.app then
-      match ← viewApp e with
-      | none => failDanglingE
-      | some (f, _) => iotaNumArgs fuel f (n + 1)
-    else pure n
-
 /-- con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI — a hot definition's stored value `v`,
 with no more λs than `e` has arguments, through its normalised value. -/
 def unfoldHotAt (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) (n : NIdx) (us : LsIdx)
@@ -2448,7 +2437,7 @@ def unfoldLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM (Option
     | none => failDanglingE
     | some (n, us) => do
       let o ← isOpen e
-      let nargs ← iotaNumArgs coreWalkFuel e 0
+      let nargs ← numArgs coreWalkFuel e
       if ← isPendingLitOp o n nargs then pure none
       else if ← isHotName n then unfoldHot r fe depth e n us o
       else unfoldDefinition fe e
@@ -2692,6 +2681,12 @@ def storeChainIn (pend pendC : Array EIdx) (v : EIdx) : AM Unit := do
     if ← hasSpecs then storeKeysIn pend 0 v
     else whnfCoreStoreChain false pend pendC v
 
+/-- con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI — a finished chain, stored, and its
+answer. -/
+def storeAnswerIn (pend pendC : Array EIdx) (v : EIdx) : AM EIdx := do
+  storeChainIn pend pendC v
+  pure v
+
 /-- con-leche: ConLeche/Cached/CoreC.lean:460-472 whnfCoreLookupI — the memo of `whnfCore` in `whnf`'s
 loop: the loops' own, and then the plain one, where no term mentions a specialised recursor. -/
 def whnfCoreLookupIn (e : EIdx) : AM (Option EIdx) := do
@@ -2712,16 +2707,12 @@ def whnfCoreLoopIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) 
     Nat → EIdx → Array EIdx → Array EIdx → AM EIdx
   | 0, _, _, _ => fail (.internal "fuel exhausted: whnfCore loop")
   | n + 1, e, pend, pendC => do
-    if whnfCoreStuckTag e then do
-      storeChainIn pend pendC e
-      pure e
+    if whnfCoreStuckTag e then storeAnswerIn pend pendC e
     else do
       let h ← getAppFn coreWalkFuel e
       let key := whnfCoreKey h e
       match ← whnfCoreLookupInAt key e with
-      | some x => do
-        storeChainIn pend #[] x
-        pure x
+      | some x => storeAnswerIn pend #[] x
       | none => do
         let safe := whnfCoreCheapSafe h e
         match ← whnfCoreStepIn mode r fe depth h e with
@@ -2729,8 +2720,7 @@ def whnfCoreLoopIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) 
           let stb := whnfCoreStoresDone key e v
           let pend2 ← pure (pushKey stb e pend)
           let pendC2 ← pure (pushCheapKey safe stb e pendC)
-          storeChainIn pend2 pendC2 v
-          pure v
+          storeAnswerIn pend2 pendC2 v
         | .cont e' => do
           let pend1 ← pure (pushKey key e pend)
           let pendC1 ← pure (pushCheapKey safe key e pendC)
@@ -2833,9 +2823,9 @@ def whnfThrough (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx :
 A term with a loose bound variable (none that the checker builds) does not enter the loop, nor does
 any where the configuration does not evaluate loops partially. -/
 def whnfTop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx := do
-  let on := (← get).pins.loopPartialEval
-  let o ← isOpen e
-  if on && !o then whnfThrough r fe depth e else whnfBody r fe depth e
+  if (← get).pins.loopPartialEval then
+    if ← isOpen e then whnfBody r fe depth e else whnfThrough r fe depth e
+  else whnfBody r fe depth e
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:480-487 lookupInM — the memo of `whnf` inside its loop. -/
 def whnfLookupIn (e : EIdx) : AM (Option EIdx) := do

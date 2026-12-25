@@ -5646,22 +5646,26 @@ pub fn whnf_arg_in(
         Ok(w) => {
             if w.tag() == ETAG_LIT {
                 Ok(w)
-            } else if is_open(pers, st, e) {
-                Ok(w)
             } else {
-                match is_whnf_answer(pers, st, fe, &w) {
+                match is_open(pers, st, e) {
                     Err(er) => Err(er),
                     Ok(true) => Ok(w),
                     Ok(false) => {
-                        match unspec(pers, st, e) {
+                        match is_whnf_answer(pers, st, fe, &w) {
                             Err(er) => Err(er),
-                            Ok(out) => {
-                                let l: LoopState = take_loops(st);
-                                match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, &out) {
+                            Ok(true) => Ok(w),
+                            Ok(false) => {
+                                match unspec(pers, st, e) {
                                     Err(er) => Err(er),
-                                    Ok(x) => {
-                                        put_loops(st, l);
-                                        Ok(x)
+                                    Ok(out) => {
+                                        let l: LoopState = take_loops(st);
+                                        match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, &out) {
+                                            Err(er) => Err(er),
+                                            Ok(x) => {
+                                                put_loops(st, l);
+                                                Ok(x)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -10272,21 +10276,27 @@ pub fn prepare_in_loop(
         Err(er) => Err(er),
         Ok(v) => {
             let first: bool = !is_k && head_normalised_first(pers, fe, rules);
-            if is_open(pers, st, major) {
-                prepare_open(pers, st, mode, eager, lane, fuel, fe, depth, is_k, first, major, v)
-            } else if is_k {
-                if major_view_is_ctor(&v) {
-                    Ok(v)
-                } else {
-                    rescue_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major)
-                }
-            } else if major_view_is_ctor(&v) || first {
-                prepare_after(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v)
-            } else {
-                match rescue_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major) {
-                    Err(er) => Err(er),
-                    Ok(v1) => {
-                        prepare_after(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v1)
+            match is_open(pers, st, major) {
+                Err(er) => Err(er),
+                Ok(true) => {
+                    prepare_open(pers, st, mode, eager, lane, fuel, fe, depth, is_k, first, major, v)
+                },
+                Ok(false) => {
+                    if is_k {
+                        if major_view_is_ctor(&v) {
+                            Ok(v)
+                        } else {
+                            rescue_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major)
+                        }
+                    } else if major_view_is_ctor(&v) || first {
+                        prepare_after(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v)
+                    } else {
+                        match rescue_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major) {
+                            Err(er) => Err(er),
+                            Ok(v1) => {
+                                prepare_after(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v1)
+                            }
+                        }
                     }
                 }
             }
@@ -10318,13 +10328,17 @@ pub fn iota_fire_in(
                 Err(er) => Err(er),
                 Ok(body) => {
                     let vs: Vec<EIdx> = iota_vals_at(&pn, args, clamp_to(r_p, args.len()), margs, clamp_to(cn_p, margs.len()));
-                    let o: bool = is_open(pers, st, e);
-                    match inst_rev_range_at(pers, st, o, &body, &vs, 0, vs.len()) {
+                    match is_open(pers, st, e) {
                         Err(er) => Err(er),
-                        Ok(red) => {
-                            match mark_hyps(pers, st, c, &red) {
+                        Ok(o) => {
+                            match inst_rev_range_at(pers, st, o, &body, &vs, 0, vs.len()) {
                                 Err(er) => Err(er),
-                                Ok(()) => Ok(red),
+                                Ok(red) => {
+                                    match mark_hyps(pers, st, c, &red) {
+                                        Err(er) => Err(er),
+                                        Ok(()) => Ok(red),
+                                    }
+                                }
                             }
                         }
                     }
@@ -10408,10 +10422,14 @@ pub fn iota_in_loop_at(
                                 Err(er) => Err(er),
                                 Ok(red) => Ok(Some(red)),
                             }
-                        } else if is_open(pers, st, e) {
-                            Ok(None)
                         } else {
-                            iota_outside(pers, st, mode, eager, lane, fuel, fe, depth, m_i, e, args.len() as u64)
+                            match is_open(pers, st, e) {
+                                Err(er) => Err(er),
+                                Ok(true) => Ok(None),
+                                Ok(false) => {
+                                    iota_outside(pers, st, mode, eager, lane, fuel, fe, depth, m_i, e, args.len() as u64)
+                                }
+                            }
                         }
                     }
                 }
@@ -10935,13 +10953,18 @@ pub fn loop_rule(
     sr: &SpecRec,
     major: &EIdx,
 ) -> Result<Option<(IRecRule, Vec<EIdx>)>, CheckError> {
-    if !sr.is_k && 1 < sr.rules.len() && !is_open(pers, st, major) {
-        loop_rule_two(pers, st, mode, eager, lane, fuel, fe, depth, sr, major)
-    } else {
-        match prepare_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, &sr.rec_n, sr.is_k, &sr.rules, major) {
-            Err(er) => Err(er),
-            Ok(MajorView::Ctor(m, _, _, _, _, _, _)) => rule_at_major(pers, st, sr, &m),
-            Ok(MajorView::Stuck(_)) => Ok(None),
+    match is_open(pers, st, major) {
+        Err(er) => Err(er),
+        Ok(o) => {
+            if !sr.is_k && 1 < sr.rules.len() && !o {
+                loop_rule_two(pers, st, mode, eager, lane, fuel, fe, depth, sr, major)
+            } else {
+                match prepare_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, &sr.rec_n, sr.is_k, &sr.rules, major) {
+                    Err(er) => Err(er),
+                    Ok(MajorView::Ctor(m, _, _, _, _, _, _)) => rule_at_major(pers, st, sr, &m),
+                    Ok(MajorView::Stuck(_)) => Ok(None),
+                }
+            }
         }
     }
 }
@@ -11387,22 +11410,6 @@ pub fn unfold_hot(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:466-470 iotaNumArgs
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaNumArgs` — `n` and the length of an application
-/// spine, without building its arguments.
-pub fn iota_num_args(pers: &PersTier, st: &AState, fuel: u64, e: &EIdx, n: u64) -> Result<u64, CheckError> {
-    if fuel == 0 {
-        fail(CheckError::Internal(code_points(&M_FUEL_WHNF_SPINE)))
-    } else if e.tag() == ETAG_APP {
-        match view_app(pers, st, e) {
-            None => fail_dangling_e(),
-            Some((f, _)) => iota_num_args(pers, st, fuel - 1, &f, n + 1),
-        }
-    } else {
-        Ok(n)
-    }
-}
-
 /// con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 unfoldLoop` — **δ in `whnf`**, once a recursor is
 /// specialised: a hot definition through its normalised value, any other one as it is stored.  An
@@ -11425,18 +11432,22 @@ pub fn unfold_loop(
                 match view_const(pers, st, &h) {
                     None => fail_dangling_e(),
                     Some((n, us)) => {
-                        let o: bool = is_open(pers, st, e);
-                        match iota_num_args(pers, st, CORE_WALK_FUEL, e, 0) {
+                        match is_open(pers, st, e) {
                             Err(er) => Err(er),
-                            Ok(nargs) => {
-                                match is_pending_lit_op(st, o, &n, nargs) {
+                            Ok(o) => {
+                                match num_args(pers, st, CORE_WALK_FUEL, e) {
                                     Err(er) => Err(er),
-                                    Ok(true) => Ok(None),
-                                    Ok(false) => {
-                                        if is_hot_name(st, &n) {
-                                            unfold_hot(pers, st, mode, eager, lane, fuel, fe, depth, e, &n, &us, o)
-                                        } else {
-                                            unfold_definition(pers, st, fe, e)
+                                    Ok(nargs) => {
+                                        match is_pending_lit_op(st, o, &n, nargs) {
+                                            Err(er) => Err(er),
+                                            Ok(true) => Ok(None),
+                                            Ok(false) => {
+                                                if is_hot_name(st, &n) {
+                                                    unfold_hot(pers, st, mode, eager, lane, fuel, fe, depth, e, &n, &us, o)
+                                                } else {
+                                                    unfold_definition(pers, st, fe, e)
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -11751,10 +11762,10 @@ pub fn proj_in_loop(
             match knot_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, pe) {
                 Err(er) => Err(er),
                 Ok(c) => {
-                    if is_open(pers, st, pe) {
-                        proj_open_in(pers, st, mode, fe, sn, i, &c)
-                    } else {
-                        proj_closed_in(pers, st, mode, fe, e, sn, i, &c)
+                    match is_open(pers, st, pe) {
+                        Err(er) => Err(er),
+                        Ok(true) => proj_open_in(pers, st, mode, fe, sn, i, &c),
+                        Ok(false) => proj_closed_in(pers, st, mode, fe, e, sn, i, &c),
                     }
                 }
             }
@@ -11799,8 +11810,12 @@ pub fn whnf_core_head_in(
                                 }
                             }
                             Ok(None) => {
-                                let o: bool = is_open(pers, st, e);
-                                whnf_app_in(pers, st, mode, eager, lane, fuel, fe, depth, o, &v, &hv.0, hv.1, same, args, nodes, 0)
+                                match is_open(pers, st, e) {
+                                    Err(er) => Err(er),
+                                    Ok(o) => {
+                                        whnf_app_in(pers, st, mode, eager, lane, fuel, fe, depth, o, &v, &hv.0, hv.1, same, args, nodes, 0)
+                                    }
+                                }
                             }
                         }
                     } else {
@@ -11858,12 +11873,18 @@ pub fn whnf_core_step_let_in(
     v: &EIdx,
     b: &EIdx,
 ) -> Result<WhnfStep, CheckError> {
-    if has_specs(st) && is_open(pers, st, v) {
-        Ok(WhnfStep::Done(e.dup2()))
-    } else {
-        match instantiate1_fast(pers, st, CORE_WALK_FUEL, b, v, 0) {
-            Err(er) => Err(er),
-            Ok(x) => Ok(WhnfStep::Cont(x)),
+    let hot: bool = has_specs(st);
+    match is_open(pers, st, v) {
+        Err(er) => Err(er),
+        Ok(o) => {
+            if hot && o {
+                Ok(WhnfStep::Done(e.dup2()))
+            } else {
+                match instantiate1_fast(pers, st, CORE_WALK_FUEL, b, v, 0) {
+                    Err(er) => Err(er),
+                    Ok(x) => Ok(WhnfStep::Cont(x)),
+                }
+            }
         }
     }
 }
@@ -11979,37 +12000,73 @@ pub fn open_whnf_c_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
 /// con-leche: ConLeche/Cached/CoreC.lean:426-435 LoopState.storeCore
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 storeCoreIn` — store an answer of `whnf_core` inside
 /// `whnf`'s loop.
-pub fn store_core_in(pers: &PersTier, st: &mut AState, e: &EIdx, r: &EIdx) {
-    if is_open(pers, st, e) {
-        open_core_c_set(st, e, r)
-    } else {
-        core_c_set(st, e, r)
+pub fn store_core_in(pers: &PersTier, st: &mut AState, e: &EIdx, r: &EIdx) -> Result<(), CheckError> {
+    match is_open(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(true) => {
+            open_core_c_set(st, e, r);
+            Ok(())
+        },
+        Ok(false) => {
+            core_c_set(st, e, r);
+            Ok(())
+        }
     }
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:448-458 storeChainI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 storeKeysIn` — the keys `pend[i..]` map to `v` in the
 /// loops' memos.
-pub fn store_keys_in(pers: &PersTier, st: &mut AState, pend: &Vec<EIdx>, i: usize, v: &EIdx) {
-    let mut j: usize = i;
-    loop {
-        if j >= pend.len() {
-            return;
+pub fn store_keys_in(
+    pers: &PersTier,
+    st: &mut AState,
+    pend: &Vec<EIdx>,
+    i: usize,
+    v: &EIdx,
+) -> Result<(), CheckError> {
+    if i >= pend.len() {
+        Ok(())
+    } else {
+        match store_core_in(pers, st, &pend[i], v) {
+            Err(er) => Err(er),
+            Ok(()) => store_keys_in(pers, st, pend, i + 1, v),
         }
-        store_core_in(pers, st, &pend[j], v);
-        j = j + 1;
     }
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:448-458 storeChainI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 storeChainIn` — store a finished chain of `whnf`'s
 /// loop: in the loops' memos once a recursor is specialised, else as any other.
-pub fn store_chain_in(pers: &PersTier, st: &mut AState, pend: &Vec<EIdx>, pend_c: &Vec<EIdx>, v: &EIdx) {
+pub fn store_chain_in(
+    pers: &PersTier,
+    st: &mut AState,
+    pend: &Vec<EIdx>,
+    pend_c: &Vec<EIdx>,
+    v: &EIdx,
+) -> Result<(), CheckError> {
     if pend.len() == 0 {
+        Ok(())
     } else if has_specs(st) {
-        store_keys_in(pers, st, pend, 0, v);
+        store_keys_in(pers, st, pend, 0, v)
     } else {
         whnf_core_store_chain(st, false, pend, pend_c, v);
+        Ok(())
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 storeAnswerIn` — a finished chain, stored, and its
+/// answer.
+pub fn store_answer_in(
+    pers: &PersTier,
+    st: &mut AState,
+    pend: &Vec<EIdx>,
+    pend_c: &Vec<EIdx>,
+    v: EIdx,
+) -> Result<EIdx, CheckError> {
+    match store_chain_in(pers, st, pend, pend_c, &v) {
+        Err(er) => Err(er),
+        Ok(()) => Ok(v),
     }
 }
 
@@ -12017,34 +12074,41 @@ pub fn store_chain_in(pers: &PersTier, st: &mut AState, pend: &Vec<EIdx>, pend_c
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreLookupIn` — the memo of `whnf_core` in
 /// `whnf`'s loop: the loops' own, and then the plain one, where no term mentions a specialised
 /// recursor.
-pub fn whnf_core_lookup_in(pers: &PersTier, st: &AState, e: &EIdx) -> Option<EIdx> {
+pub fn whnf_core_lookup_in(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<Option<EIdx>, CheckError> {
     if has_specs(st) {
-        if is_open(pers, st, e) {
-            open_core_c_probe(st, e)
-        } else {
-            match core_c_probe(st, e) {
-                Some(x) => Some(x),
-                None => {
-                    if mentions_spec(pers, st, e) {
-                        None
-                    } else {
-                        whnf_core_probe(st, e)
+        match is_open(pers, st, e) {
+            Err(er) => Err(er),
+            Ok(true) => Ok(open_core_c_probe(st, e)),
+            Ok(false) => {
+                match core_c_probe(st, e) {
+                    Some(x) => Ok(Some(x)),
+                    None => {
+                        if mentions_spec(pers, st, e) {
+                            Ok(None)
+                        } else {
+                            Ok(whnf_core_probe(st, e))
+                        }
                     }
                 }
             }
         }
     } else {
-        whnf_core_probe(st, e)
+        Ok(whnf_core_probe(st, e))
     }
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreLookupInAt` — the loop's lookup.
-pub fn whnf_core_lookup_in_at(pers: &PersTier, st: &AState, key: bool, e: &EIdx) -> Option<EIdx> {
+pub fn whnf_core_lookup_in_at(
+    pers: &PersTier,
+    st: &mut AState,
+    key: bool,
+    e: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
     if key {
         whnf_core_lookup_in(pers, st, e)
     } else {
-        None
+        Ok(None)
     }
 }
 
@@ -12071,20 +12135,19 @@ pub fn whnf_core_loop_in(
             return fail(CheckError::Internal(code_points(&M_FUEL_WHNF_CORE_LOOP)));
         }
         if whnf_core_stuck_tag(&cur) {
-            store_chain_in(pers, st, &pend, &pend_c, &cur);
-            return Ok(cur);
+            return store_answer_in(pers, st, &pend, &pend_c, cur);
         }
         match get_app_fn(pers, st, CORE_WALK_FUEL, &cur) {
             Err(er) => return Err(er),
             Ok(h) => {
                 let key: bool = whnf_core_key(&h, &cur);
                 match whnf_core_lookup_in_at(pers, st, key, &cur) {
-                    Some(r) => {
+                    Err(er) => return Err(er),
+                    Ok(Some(r)) => {
                         let none_c: Vec<EIdx> = Vec::new();
-                        store_chain_in(pers, st, &pend, &none_c, &r);
-                        return Ok(r);
+                        return store_answer_in(pers, st, &pend, &none_c, r);
                     }
-                    None => {
+                    Ok(None) => {
                         let safe: bool = whnf_core_cheap_safe(&h, &cur);
                         match whnf_core_step_in(pers, st, mode, eager, lane, fuel, fe, depth, &h, &cur) {
                             Err(er) => return Err(er),
@@ -12092,8 +12155,7 @@ pub fn whnf_core_loop_in(
                                 let stb: bool = whnf_core_stores_done(key, &cur, &v);
                                 let pend2: Vec<EIdx> = push_key(stb, &cur, pend);
                                 let pend_c2: Vec<EIdx> = push_cheap_key(safe, stb, &cur, pend_c);
-                                store_chain_in(pers, st, &pend2, &pend_c2, &v);
-                                return Ok(v);
+                                return store_answer_in(pers, st, &pend2, &pend_c2, v);
                             }
                             Ok(WhnfStep::Cont(e2)) => {
                                 pend = push_key(key, &cur, pend);
@@ -12388,8 +12450,12 @@ pub fn whnf_top(
     depth: u64,
     e: &EIdx,
 ) -> Result<EIdx, CheckError> {
-    if st.pins.loop_partial_eval && !is_open(pers, st, e) {
-        whnf_through(pers, st, mode, eager, lane, fuel, fe, depth, e)
+    if st.pins.loop_partial_eval {
+        match is_open(pers, st, e) {
+            Err(er) => Err(er),
+            Ok(true) => whnf_body(pers, st, mode, eager, lane, fuel, fe, depth, e),
+            Ok(false) => whnf_through(pers, st, mode, eager, lane, fuel, fe, depth, e),
+        }
     } else {
         whnf_body(pers, st, mode, eager, lane, fuel, fe, depth, e)
     }
@@ -12397,17 +12463,19 @@ pub fn whnf_top(
 
 /// con-leche: ConLeche/Cached/CoreC.lean:480-487 lookupInM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfLookupIn` — the memo of `whnf` inside its loop.
-pub fn whnf_lookup_in(pers: &PersTier, st: &AState, e: &EIdx) -> Option<EIdx> {
-    if is_open(pers, st, e) {
-        open_whnf_c_probe(st, e)
-    } else {
-        match loop_whnf_c_probe(st, e) {
-            Some(x) => Some(x),
-            None => {
-                if mentions_spec(pers, st, e) {
-                    None
-                } else {
-                    whnf_probe(st, e)
+pub fn whnf_lookup_in(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<Option<EIdx>, CheckError> {
+    match is_open(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(true) => Ok(open_whnf_c_probe(st, e)),
+        Ok(false) => {
+            match loop_whnf_c_probe(st, e) {
+                Some(x) => Ok(Some(x)),
+                None => {
+                    if mentions_spec(pers, st, e) {
+                        Ok(None)
+                    } else {
+                        Ok(whnf_probe(st, e))
+                    }
                 }
             }
         }
@@ -12416,11 +12484,17 @@ pub fn whnf_lookup_in(pers: &PersTier, st: &AState, e: &EIdx) -> Option<EIdx> {
 
 /// con-leche: ConLeche/Cached/CoreC.lean:489-492 storeInM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfStoreIn`.
-pub fn whnf_store_in(pers: &PersTier, st: &mut AState, e: &EIdx, r: &EIdx) {
-    if is_open(pers, st, e) {
-        open_whnf_c_set(st, e, r)
-    } else {
-        loop_whnf_c_set(st, e, r)
+pub fn whnf_store_in(pers: &PersTier, st: &mut AState, e: &EIdx, r: &EIdx) -> Result<(), CheckError> {
+    match is_open(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(true) => {
+            open_whnf_c_set(st, e, r);
+            Ok(())
+        },
+        Ok(false) => {
+            loop_whnf_c_set(st, e, r);
+            Ok(())
+        }
     }
 }
 
@@ -15959,13 +16033,16 @@ pub fn knot_whnf_in(
         Ok(e.dup2())
     } else {
         match whnf_lookup_in(pers, st, e) {
-            Some(r) => Ok(r),
-            None => {
+            Err(er) => Err(er),
+            Ok(Some(r)) => Ok(r),
+            Ok(None) => {
                 match whnf_body_in(pers, st, mode, eager, LANE_FULL, fuel - 1, fe, depth, e) {
                     Err(er) => Err(er),
                     Ok(r) => {
-                        whnf_store_in(pers, st, e, &r);
-                        Ok(r)
+                        match whnf_store_in(pers, st, e, &r) {
+                            Err(er) => Err(er),
+                            Ok(()) => Ok(r),
+                        }
                     }
                 }
             }

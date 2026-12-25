@@ -6,12 +6,12 @@ sides differ in shape: the twin gets the redex cut out of the spine, with the
 length of the spine beside it, con-leche the whole spine; the comparands are
 interned lists against lists; the argument vectors are lists against arrays; the
 twin tests nested what con-leche tests in one conjunction, or the other way
-round.  con-leche marks the induction hypotheses of the reduct (`markHypsM`);
-with the loops off that is no step (`markHypsM_cn`).
+round.
 -/
 module
 
 public import ConRon.Bridge.Core.Certs
+public import ConRon.Bridge.Core.LoopBase
 public import ConLeche.Verify.Cached.DiscC3
 import ConRon.Bridge.ExprOps.Spine
 import ConRon.Bridge.ExprOps.Subst

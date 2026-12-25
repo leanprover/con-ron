@@ -42,14 +42,6 @@ attribute [simrel] StepRel.done StepRel.cont
 
 /-! ## The stuck spine -/
 
-@[sim] theorem mkAppNFrom_sim (hs : CRel env fe s cs) {f : EIdx} {f' : Expr} {as : Array EIdx}
-    {A : Array Expr} (hf : DenE s.store f f') (ha : ArrRel DenE s.store as A) (i : Nat) :
-    Sim env fe DenE s cs (mkAppNFrom f as i) (pure (Expr.mkAppN f' (A.toList.drop i))) :=
-  .of_triple (ExprOps.mkAppNFrom_spec _ s f as i rfl hs.state (by rw [hf]; rfl)
-      (by rw [denEs_iff.mp (ha.drop i)]; rfl)) hs
-    fun _ _ ⟨h1, h2, _, h4, h5, h6⟩ => ⟨h1, h2, h4, h5, by
-      exact h6 _ _ hf (denEs_iff.mp (ha.drop i))⟩
-
 @[sim] theorem iotaRecAt_sim' (hR : RulesOK env) (K : KnotRel env fe r rc)
     (hs : CRel env fe s cs) (d : Nat) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {cv : IConstantVal} {cv' : ConstantVal} {mI rP : Nat} {isK : Bool}
@@ -67,10 +59,6 @@ attribute [simrel] StepRel.done StepRel.cont
   exact iotaRecAt_sim K (prepareMajor_sim K) hs d hc hus hcv hrs he hf (hR _ _ _ _ _ _ hf) ha
     (by rw [ha.length, List.length_take, Array.length_toList]; omega)
 
-@[simrel] theorem argsArr_rel {st : EStore} {as : List EIdx} {e : Expr}
-    (h : ListRel DenE st as e.getAppArgs) : ArrRel DenE st as.toArray (Cached.getAppArgsArr e) := by
-  unfold ArrRel; rw [Cached.getAppArgsArr_toList]; simpa using h
-
 @[simrel] theorem takeEidx_rel {st : EStore} {as : Array EIdx} {e : Expr}
     (h : ListRel DenE st as.toList e.getAppArgs) (k : Nat) :
     ListRel DenE st (takeEidx as k).toList ((Cached.getAppArgsArr e).toList.take k) := by
@@ -80,10 +68,6 @@ attribute [sim_simp] Cached.iotaNumArgs_eq_length Nat.zero_add List.size_toArray
 
 attribute [sim_grind =] Cached.getAppArgsArr_size Array.length_toList
 
-@[sim_simp] theorem mkAppRange_size (f : Expr) (A : Array Expr) (i : Nat) :
-    Cached.mkAppRange f A i A.size = Expr.mkAppN f (A.toList.drop i) := by
-  rw [Cached.mkAppRange_eq, List.take_of_length_le (by simp)]
-
 @[sim] theorem whnfStuck_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
     (d : Nat) {at' : Cached.CoreAt} (hl : at'.inLoops = false) {h e : EIdx} {h' e' : Expr}
     (hh : DenE s.store h h') (he : DenE s.store e e') :
@@ -92,21 +76,6 @@ attribute [sim_grind =] Cached.getAppArgsArr_size Array.length_toList
   unfold Arena.whnfStuck Cached.whnfStuckI Cached.iotaAtI; sim
 
 /-! ## The β spine -/
-
-@[sim] theorem instantiateRevRange_sim (hs : CRel env fe s cs) {e : EIdx} {e' : Expr}
-    {as : Array EIdx} {A : Array Expr} (he : DenE s.store e e') (ha : ArrRel DenE s.store as A)
-    (a b : Nat) : Sim env fe DenE s cs (instantiateRevRange coreWalkFuel e as a b 0)
-      (pure (Cached.instRevRangeAt false e' A a b)) :=
-  .of_triple (ExprOps.instantiateRevRange_spec coreWalkFuel s e as a b 0
-      (A.extract a b).toList.reverse hs.state
-      (by
-        rw [ExprOps.InstLVec, List.reverse_reverse]
-        refine denEs_iff.mp ?_
-        simpa using (ha.drop a).take (b - a))
-      (by rw [he]; rfl)) hs
-    fun _ _ ⟨h1, h2, h3, h4, _, h6⟩ => ⟨h1, h2, h3, h4, by
-      show DenE _ _ (Expr.instantiateRevRange e' A a b)
-      rw [Expr.instantiateRevRange_spec]; exact h6 _ he⟩
 
 theorem betaPeel_sim (d a : Nat) {as : Array EIdx} {A : Array Expr} (n : Nat) :
     ∀ {i : Nat} {t : EIdx} {t' : Expr} {s cs}, as.size - i ≤ n → CRel env fe s cs →

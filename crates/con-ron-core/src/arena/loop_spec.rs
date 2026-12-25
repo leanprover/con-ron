@@ -126,23 +126,28 @@ pub fn clamp_to(n: u64, m: usize) -> usize {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/LoopSpec.lean:47-51 isOpen
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:1-1 isOpen` — `e` has a loose bound variable (the
-/// cached bound; a saturated one is not zero).
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:1-1 isOpen` — `e` has a loose bound variable.  The
+/// cached bound, recomputed where it is saturated (`bvar_b`): under that many binders a closed term
+/// can have a saturated one.
 #[inline(always)]
-pub fn is_open(pers: &PersTier, st: &AState, e: &EIdx) -> bool {
-    let der: u64 = derived_e(pers, st, e);
-    expr::bvar_of_data(der) != 0
+pub fn is_open(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, CheckError> {
+    match bvar_b(pers, st, CORE_WALK_FUEL, e) {
+        Err(er) => Err(er),
+        Ok(b) => Ok(b != 0),
+    }
 }
 
 /// con-leche: ConLeche/Cached/LoopSpec.lean:47-51 isOpen
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:1-1 anyOpen` — is one of `args[i..]` open?
-pub fn any_open(pers: &PersTier, st: &AState, args: &Vec<EIdx>, i: usize) -> bool {
+pub fn any_open(pers: &PersTier, st: &mut AState, args: &Vec<EIdx>, i: usize) -> Result<bool, CheckError> {
     if i >= args.len() {
-        false
-    } else if is_open(pers, st, &args[i]) {
-        true
+        Ok(false)
     } else {
-        any_open(pers, st, args, i + 1)
+        match is_open(pers, st, &args[i]) {
+            Err(er) => Err(er),
+            Ok(true) => Ok(true),
+            Ok(false) => any_open(pers, st, args, i + 1),
+        }
     }
 }
 
@@ -508,8 +513,12 @@ pub fn spec_unfold_head(
     if sr.k == 0 {
         Ok(sr.out.dup2())
     } else {
-        let o: bool = any_open(pers, st, args, 0);
-        inst_rev_range_at(pers, st, o, &sr.out, args, 0, clamp_to(sr.k, args.len()))
+        match any_open(pers, st, args, 0) {
+            Err(er) => Err(er),
+            Ok(o) => {
+                inst_rev_range_at(pers, st, o, &sr.out, args, 0, clamp_to(sr.k, args.len()))
+            }
+        }
     }
 }
 
@@ -1927,12 +1936,16 @@ pub fn specialise_spec(
                             match specialise(pers, st, fe, fuel - 1, &args[p]) {
                                 Err(er) => Err(er),
                                 Ok(major) => {
-                                    let o: bool = any_open(pers, st, &args, 0);
-                                    match inst_pre(pers, st, o, &sr.pre, &args, k, 0, Vec::new()) {
+                                    match any_open(pers, st, &args, 0) {
                                         Err(er) => Err(er),
-                                        Ok(pre) => {
-                                            let args2: Vec<EIdx> = set_eidx(&args, p, major);
-                                            spec_app(pers, st, &sr.rec_n, &sr.us, sr.m_i, sr.r_p, sr.is_k, &sr.rules, sr.n_p, pre, &sr.projs, &args2, k)
+                                        Ok(o) => {
+                                            match inst_pre(pers, st, o, &sr.pre, &args, k, 0, Vec::new()) {
+                                                Err(er) => Err(er),
+                                                Ok(pre) => {
+                                                    let args2: Vec<EIdx> = set_eidx(&args, p, major);
+                                                    spec_app(pers, st, &sr.rec_n, &sr.us, sr.m_i, sr.r_p, sr.is_k, &sr.rules, sr.n_p, pre, &sr.projs, &args2, k)
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -2006,11 +2019,13 @@ pub fn mark_hyp(pers: &PersTier, st: &mut AState, c: &NIdx, a: &EIdx) -> Result<
                     None => fail_dangling_e(),
                     Some(c2) => {
                         if c2.eq2(c) {
-                            if is_open(pers, st, a) {
-                                Ok(())
-                            } else {
-                                hyps_set(st, a);
-                                Ok(())
+                            match is_open(pers, st, a) {
+                                Err(er) => Err(er),
+                                Ok(true) => Ok(()),
+                                Ok(false) => {
+                                    hyps_set(st, a);
+                                    Ok(())
+                                }
                             }
                         } else {
                             Ok(())

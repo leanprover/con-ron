@@ -162,6 +162,14 @@ theorem Sim.get {f : AState → AM γ} {g : Cached.CState → Cached.CheckCM δ}
     (h : Sim env fe dw s cs (f s) (g cs)) :
     Sim env fe dw s cs (MonadState.get >>= f) (MonadState.get >>= g) := h
 
+/-- con-leche: none — con-leche reads its state where the twin calls a reader. -/
+theorem Sim.conGet {m : AM γ} {g : Cached.CState → Cached.CheckCM δ}
+    (h : Sim env fe dw s cs m (g cs)) : Sim env fe dw s cs m (MonadState.get >>= g) := h
+
+/-- con-leche: none — the twin reads its state alone. -/
+theorem Sim.twinGet {f : AState → AM γ} {c : Cached.CheckCM δ}
+    (h : Sim env fe dw s cs (f s) c) : Sim env fe dw s cs (MonadState.get >>= f) c := h
+
 /-- con-leche: none — a test on both sides. -/
 theorem Sim.ite {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Cached.CheckCM δ}
     (h : p ↔ q) (ht : p → q → Sim env fe dw s cs a c) (hf : ¬ p → ¬ q → Sim env fe dw s cs b d) :

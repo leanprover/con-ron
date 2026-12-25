@@ -307,6 +307,10 @@ def stepCall (g : MVarId) : TacticM (Option (List MVarId)) := g.withContext do
   let (y, _) := nextAction sg.c
   if x.isAppOf ``MonadState.get && y.isAppOf ``MonadState.get then
     return some (← g.apply (← mkConstWithFreshMVarLevels ``Sim.get))
+  if y.isAppOf ``MonadState.get then
+    return some (← g.apply (← mkConstWithFreshMVarLevels ``Sim.conGet))
+  if x.isAppOf ``MonadState.get then
+    return some (← g.apply (← mkConstWithFreshMVarLevels ``Sim.twinGet))
   for l in ← lemmasFor y do
     -- con-leche's own steps
     if (← inferType l).getForallBody.isAppOf ``Cn then

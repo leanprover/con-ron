@@ -151,8 +151,9 @@ them. -/
 def internAllPins (pins : List NatOpPinSet) (cfg : ConLeche.Cached.Config) :
     AM (List INatOpPinSet) := do
   let s ← get
-  set { s with pins := { s.pins with maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms,
-                                  loopPartialEval := cfg.loopPartialEval } }
+  set { s with pins := { s.pins with
+    maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms
+    loopPartialEval := cfg.loopPartialEval } }
   let _ ← BasisKind.decls .eqK
   let _ ← BasisKind.decls .natK
   let _ ← BasisKind.decls .emptyK

@@ -24,6 +24,12 @@ structure KnotRel (env : Env) (fe : IFEnv) (r : CoreFnsA) (rc : Cached.CoreFnsC)
     Sim env fe DenE s cs (r.whnfCore cheap d i) (rc.whnfCore at' d e)
   whnf : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
     Sim env fe DenE s cs (r.whnf d i) (rc.whnf d e)
+  whnfCoreIn : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
+    Sim env fe DenE s cs (r.whnfCoreIn d i) (rc.whnfCore .loops d e)
+  whnfIn : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
+    Sim env fe DenE s cs (r.whnfIn d i) (rc.whnfIn d e)
+  whnfRule : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
+    Sim env fe DenE s cs (r.whnfRule d i) (rc.whnfRule d e)
   infer : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
     Sim env fe DenE s cs (r.infer d i) (rc.infer false d e)
   inferIO : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
@@ -33,7 +39,8 @@ structure KnotRel (env : Env) (fe : IFEnv) (r : CoreFnsA) (rc : Cached.CoreFnsC)
   defeqE : ∀ {s cs i e j f} (d : Nat), CRel env fe s cs → DenE s.store i e → DenE s.store j f →
     Sim env fe EqV s cs (r.defeqE d i j) (rc.defeqE d e f)
 
-attribute [sim] KnotRel.whnfCore KnotRel.whnf KnotRel.infer KnotRel.inferIO KnotRel.defeq
+attribute [sim] KnotRel.whnfCore KnotRel.whnf KnotRel.whnfCoreIn KnotRel.whnfIn KnotRel.whnfRule
+  KnotRel.infer KnotRel.inferIO KnotRel.defeq
   KnotRel.defeqE
 
 /-- con-leche: none — the entry points an inference body uses, at the grade `io`. -/
