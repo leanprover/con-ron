@@ -14,13 +14,6 @@
     46      (accepted : (checkDecls cfg pins ds).isOk) :
     47      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
 
-== con-leche/ConLeche/Verify/Cached/MainC.lean#L41-L45
-    41  theorem checkDecls_inv (ha : cfg.allowAxioms = false) {ds : Array Declaration} {env' : Env}
-    42      (h : checkDecls cfg pins ds = .ok env') :
-    43      (∃ M : Name → List Nat → V, FoldInv V env' M) ∧ (env'.consts.map (·.name)).Nodup :=
-    44    ConLeche.Model.checkDeclsPure_inv (cfg := cfg.toCheckConfig) hv ha ((checkDecls_iff hv).mp h)
-    45  
-
 == proof/ConRon/MainTheorem.lean#L122-L125
    122  theorem main_json_model (V : Type w) [SetTheory V] {file : String} {fs : FS}
    123      (h : ConRon.CanGive ["--", file] fs 0) :
