@@ -77677,3 +77677,28 @@ statements of its own.  Theorem 1 of every run ends at con-leche's two functions
 `WorkerAccepted` names the size now, and `closure_sees_isModel` joins workers of one size.  The premise says what a run does,
 where all workers get the one command line's option.
 
+**Numbers** (`instructions:u`, one run each, `--jobs=1`, against master `ac64d917`).
+
+| input | before | now |
+|---|---:|---:|
+| `Init`, 61,002 declarations | 174.707 G | 174.781 G (+0.04 %) |
+| `grind-field-kernel-cancel` | 12.471 G | 12.518 G (+0.4 %) |
+| `gf3-matrix-product` | 43.388 G | 43.395 G (+0.02 %) |
+| `magma-list-deep-n21` | 1.964 G | 1.994 G (+1.5 %) |
+
+con-leche measured +0.4 % on `grind-ring-5` for the refusal's test in the loops' fast path; here the cost was not taken apart.
+
+**Lines** before and after: the Rust 161,241 → 161,483, the twin 43,247 → 43,398, `Bridge` 116,022 → 114,524 (−1,498),
+`Refine2` 156,039 → 156,125, `MainTheorem` 11,678 → 11,624.
+
+**Tests.**  `diff-e2e.sh`: 917 of 917 with the option on and off.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the
+scheduler), as before; with the option off the five cases more that pin the workers' command lines, as before.
+
+**What failed first.**  `refuse_big_nat` and `refuse_big_major` had the lockstep judgement of a total read (`LSV`), but they can fail
+(`LSR`).  The staged modular lemmas exposed the difference about the flags' size, above.
+
+**For con-agua**, which runs con-ron with loops off and axioms not allowed: `refuse_big_major` in
+`lit_to_ctor_if_nat`, the three renames and the order of `Config`'s fields reach it, and `flags_state` if it runs a worker.
+
+**Not done.**  con-leche's equivalences would give con-ron more about rejects only together with a completeness of the
+twin: Theorems 1 and 2 say what an accept means, and con-ron may stop with `Native` where con-leche has a verdict.

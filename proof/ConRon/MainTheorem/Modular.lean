@@ -623,6 +623,7 @@ theorem module_phase_in_ok {F : Type} {finst : frontend.checker_io.CheckerFs F} 
     obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     simp at h
   | Ok u =>
+  obtain ⟨jws, hjws, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨cache, hcache, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨r2, w2, c2⟩, hjobs, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨ix1, e1⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -633,10 +634,10 @@ theorem module_phase_in_ok {F : Type} {finst : frontend.checker_io.CheckerFs F} 
   cases u2
   refine ⟨ix0, st1, tier, frozen, fws, fws', by rw [hii, bind_ok]; exact hbi, hfz, hfws, hinf, ?_⟩
   have hfold := jobs_in_order_loop_fold finst fsv tier mode ipins ds w.pins w.values sp w.start n
-    _ 0#usize fws cache rfl hjobs
+    _ 0#usize jws cache rfl hjobs
   rw [module_jobs_val hn] at hfold
-  refine parallelAll_of_fold (s₀ := (fws, cache)) ?_ (by simpa using hfold)
-  simp only [oleanWorkerInit, hfws, hcache, bind_ok]
+  refine parallelAll_of_fold (s₀ := (jws, cache)) ?_ (by simpa using hfold)
+  simp only [oleanWorkerInit, hjws, hcache, bind_ok]
 
 /-- **The imports a run adds to a module's header**, con-leche's: none, or at a compared
 challenge `import all` of its solution (`Graph.solutionImport`). -/
@@ -876,7 +877,7 @@ theorem modular_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
   | intro hsnap h1g hpk hroots hgraph =>
   obtain ⟨CC, rk, good, hr, edges, inj, hhdr⟩ := rust_graph hsnap h1g hpk hroots hgraph
   obtain ⟨_, -, _, pins0, -, hw0⟩ := hwork (ConRon.Refine.absName rName) (.root (by simp))
-  refine ConLeche.Driver.Compose.closure_sees_isModel (pins := ConRon.Refine.absPins pins0) V CC rk
+  refine ConLeche.Driver.Compose.closure_sees_isModel (lim := ConLeche.maxNatSizeDefault) (pins := ConRon.Refine.absPins pins0) V CC rk
     good edges inj (fun M hM => ?_) (hr _ (by simp))
   obtain ⟨e, he, rfl⟩ := List.mem_map.1 hM
   obtain ⟨mName, hmn, dv, pins, hdv, hw⟩ := hwork e.1 (hhdr e he)
@@ -1485,7 +1486,7 @@ theorem modular_one_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche
     obtain ⟨pins, hw⟩ := hwork k hk (hwf _ (List.getElem_mem hk))
     exact ⟨pins, _, rfl, hw⟩
   obtain ⟨pins0, _, -, hw0⟩ := hacc (ConRon.Refine.absName rName) (hr _ (by simp))
-  refine ConLeche.Driver.Compose.closure_sees_isModel (pins := ConRon.Refine.absPins pins0) V CC rk
+  refine ConLeche.Driver.Compose.closure_sees_isModel (lim := ConLeche.maxNatSizeDefault) (pins := ConRon.Refine.absPins pins0) V CC rk
     good edges inj (fun M hM => ?_) (hr _ (by simp))
   obtain ⟨pins, mName, hmn, hw⟩ := hacc M hM
   have hpe : pins = pins0 := by
