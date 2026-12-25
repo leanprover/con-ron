@@ -132,6 +132,33 @@ theorem internAppRebuilt_sim (hs : CRel env fe s cs) {node f a : EIdx} {same : B
   | true => have hn := hn rfl; sim
   | false => sim
 
+/-- con-leche: ConLeche/Cached/CoreC.lean:1477-1508 whnfAppI — the argument loop takes one more
+argument. -/
+theorem SpineInv.next {γ δ : Type} {dw : EStore → γ → δ → Prop} (hs : CRel env fe s cs) {h₀ : Expr}
+    {A : Array Expr} {as nodes : Array EIdx} {i : Nat} {hd : EIdx} {va : Array EIdx} {same : Bool}
+    {v : EIdx} {v' : Expr} (H : SpineInv h₀ A as nodes i hd va same s.store v v') (hi : i < as.size)
+    (hiA : i < A.size) {f : EIdx → AM γ} {c : Cached.CheckCM δ}
+    (hk : ∀ ap s₁, CRel env fe s₁ cs → SpineInv h₀ A as nodes (i + 1) hd (va.push as[i])
+      (ap == nodes[i]!) s₁.store ap (.app v' A[i]) → Sim env fe dw s₁ cs (f ap) c) :
+    Sim env fe dw s cs (internAppRebuilt nodes[i]! same v as[i] >>= f) c := by
+  have hin : i < nodes.size := by rw [H.size]; exact hi
+  have ha : DenE s.store as[i] A[i] := by
+    have := H.args.get (i := i) (by simpa using hi) default (.bvar 0)
+    simpa [List.getD_eq_getElem?_getD, hi, hiA] using this
+  have htk : A.toList.take (i + 1) = A.toList.take i ++ [A[i]] := by
+    rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hiA)]; simp
+  rw [getElem!_pos nodes i hin] at hk ⊢
+  have hnode := H.nodes i hin
+  refine Sim.twin (internAppRebuilt_sim hs H.v ha fun h => ?_) fun ap s₁ hap hs₁ hx _ => ?_
+  · rw [htk, Expr.mkAppN_append_one] at hnode; rwa [H.same h]
+  have hnode := (RelMono.mono hx hnode : DenE _ _ _)
+  exact hk ap s₁ hs₁ ⟨hap, RelMono.mono hx H.hd, by
+      rw [Array.toList_push]
+      exact (RelMono.mono hx H.va : ListRel DenE _ _ _).append (.cons (RelMono.mono hx ha) .nil),
+      RelMono.mono hx H.args, H.size, fun j hj => RelMono.mono hx (H.nodes j hj), fun h => by
+        obtain rfl := eq_of_beq h
+        exact DenE.fun _ _ _ hap hnode⟩
+
 /-- con-leche: ConLeche/Cached/CoreC.lean:1477-1508 whnfAppI — **the argument loop**. -/
 theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' : Cached.CoreAt}
     (hl : at'.inLoops = false) {h₀ : Expr} {A : Array Expr} {as nodes : Array EIdx} (n : Nat) :
@@ -154,7 +181,6 @@ theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' 
     by_cases hi : i < as.size
     case neg => rw [dite_eq_right hi, dite_eq_right (by omega)]; sim
     have hiA : i < A.size := by omega
-    have hin : i < nodes.size := by rw [H.size]; exact hi
     rw [dite_eq_left hi, dite_eq_left hiA]
     have ha : DenE s.store as[i] A[i] := by
       have := H.args.get (i := i) (by simpa using hi) default (.bvar 0)
@@ -187,35 +213,20 @@ theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' 
             else Cached.whnfAppI mode (mkFEnv env) rc d at' false fa A (i + 1)
           | _ => Cached.whnfAppI mode (mkFEnv env) rc d at' false fa A (i + 1)
         | _ => Cached.whnfAppI mode (mkFEnv env) rc d at' false fa A (i + 1)) := by
-      have htk : A.toList.take (i + 1) = A.toList.take i ++ [A[i]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hiA)]; simp
-      rw [getElem!_pos nodes i hin]
-      have hnode := H.nodes i hin
-      refine Sim.twin (internAppRebuilt_sim hs hv ha fun h => ?_) fun ap s₁ hap hs₁ hx _ => ?_
-      · rw [htk, Expr.mkAppN_append_one] at hnode; rwa [H.same h]
-      have hnode := (RelMono.mono hx hnode : DenE _ _ _)
-      have H₁ : SpineInv h₀ A as nodes (i + 1) hd (va.push as[i]) (ap == nodes[i]) s₁.store ap
-          (.app v' A[i]) :=
-        ⟨hap, RelMono.mono hx H.hd, by
-          rw [Array.toList_push]
-          exact (RelMono.mono hx H.va : ListRel DenE _ _ _).append (.cons (RelMono.mono hx ha) .nil),
-          RelMono.mono hx H.args, H.size, fun j hj => RelMono.mono hx (H.nodes j hj), fun h => by
-            obtain rfl := eq_of_beq h
-            exact DenE.fun _ _ _ hap hnode⟩
+      refine H.next hs hi hiA fun ap s₁ hs₁ H₁ => ?_
       have hargs := H₁.args
       have hhd := H₁.hd
       have hva := H₁.va
-      clear hnode H hv ha hs
+      clear H hv ha hs
       simp only [pure_bind]
-      generalize Expr.app v' A[i] = F at hap H₁ hhd hva ⊢
+      generalize Expr.app v' A[i] = F at H₁ hhd hva ⊢
       have ih : ∀ {s cs}, CRel env fe s cs → SpineInv h₀ A as nodes (i + 1) hd (va.push as[i])
-          (ap == nodes[i]) s.store ap F → Sim env fe StepRel s cs
-            (Arena.whnfApp mode r fe d ap hd (va.push as[i]) (ap == nodes[i]) as nodes (i + 1))
+          (ap == nodes[i]!) s.store ap F → Sim env fe StepRel s cs
+            (Arena.whnfApp mode r fe d ap hd (va.push as[i]) (ap == nodes[i]!) as nodes (i + 1))
             (Cached.whnfAppI mode (mkFEnv env) rc d at' false F A (i + 1)) :=
         fun hs h => ih (by omega) hs h
       generalize (va.push as[i]) = va at *
-      generalize (ap == nodes[i]) = same at *
-      clear hap
+      generalize (ap == nodes[i]!) = same at *
       have hap := H₁.v
       unfold Arena.whnfAppIota Cached.iotaAtI
       sim
