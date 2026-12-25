@@ -268,9 +268,6 @@ theorem opt_eidx_dup_id {o o' : Option arena.handle.EIdx}
     obtain ⟨y, hy, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     rw [← Result.ok_injective h, dupId_eidx _ _ hy]
 
-@[lockstep] theorem opt_eidx_dup_ls (o : Option arena.handle.EIdx) :
-    LSP (arena.loop_spec.opt_eidx_dup o) (fun r => r = o) := fun _ h => opt_eidx_dup_id h
-
 @[lockstep] theorem out_c_probe_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (k : arena.handle.EIdx) :
     LSV pers (fun a b => b = Option.map (Option.map absEIdx) a) (arena.loop_spec.out_c_probe st k)

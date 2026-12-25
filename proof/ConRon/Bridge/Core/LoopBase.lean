@@ -503,8 +503,6 @@ theorem Rd.look {α : Type} {m : AM α} {a : α} (h : m s = .ok (a, s)) : Rd s m
     Rd s (openWhnfCProbe i) (fun r => r = s.caches.loops.openWhnfC[i]?) := .look rfl
 @[sim] theorem outCProbe_rd (i : EIdx) :
     Rd s (outCProbe i) (fun r => r = s.caches.loops.outC[i]?) := .look rfl
-@[sim] theorem inCProbe_rd (i : EIdx) :
-    Rd s (inCProbe i) (fun r => r = s.caches.loops.inC[i]?) := .look rfl
 
 theorem hasSpecs_eq (hs : CRel env fe s cs) :
     (s.caches.loops.specs.size != 0) = !cs.loops.specs.isEmpty := by
@@ -520,9 +518,6 @@ theorem hasSpecs_eq (hs : CRel env fe s cs) :
     Sim env fe EqV s cs Arena.hasSpecs Cached.hasSpecsM := by
   intro r s' hr; cases hr
   exact ⟨_, _, rfl, hasSpecs_eq hs, hs, .refl _⟩
-
-@[sim] theorem isHotM_loops (hs : CRel env fe s cs) :
-    Sim env fe EqV s cs Arena.hasSpecs (Cached.isHotM .loops) := hasSpecs_sim hs
 
 @[sim] theorem hasHyps_rd (hs : CRel env fe s cs) :
     Rd s Arena.hasHyps (fun r => r = !cs.loops.hyps.isEmpty) := by
@@ -544,12 +539,6 @@ theorem setLoops_sim {l' : ILoopState} {g : Cached.LoopState → Cached.LoopStat
   rw [hm] at hr; cases hr
   exact ⟨(), _, rfl, rfl, hs.setLoops hl he,
     .of_store rfl rfl⟩
-
-@[sim] theorem specIxSet_sim (h : DenE s.store i e) :
-    Sim env fe EqV s cs (specIxSet (i, a) b)
-      (Cached.modifyLoops fun l => { l with specIx := l.specIx.insert (e, a) b }) :=
-  setLoops_sim hs rfl { hs.loops with
-    specIx := hs.loops.specIx.insert DenEK.fun (DenEK.inj hs.state.wf) ⟨h, rfl⟩ rfl } rfl
 
 @[sim] theorem ruleCSet_sim (h : DenN s.store n n') (hv : DenE s.store i e) :
     Sim env fe EqV s cs (ruleCSet (a, n, b) i)

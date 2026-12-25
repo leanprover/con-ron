@@ -153,18 +153,6 @@ theorem SimU.bind {m : AM α} {x : StateM OutT β} {f : α → AM γ} {g : β �
   obtain ⟨h6, h7, h8⟩ := hk _ _ _ _ h3 h4 h5.ext _ _ h2
   exact ⟨h6, h7, h5.trans h8⟩
 
-theorem SimU.twin {m : AM α} {v : β} {f : α → AM γ} {x : StateM OutT δ}
-    (h : Sim env fe dv s (setOut cs t) m (pure v))
-    (hk : ∀ a s', dv s'.store a v → CRel env fe s' (setOut cs t) → Ext s.store s'.store →
-      SimU env fe dw s' cs t (f a) x) :
-    SimU env fe dw s cs t (m >>= f) x := by
-  intro r s' hr
-  obtain ⟨a, s₁, h1, h2⟩ := ConRon.Bridge.AM.bind_ok hr
-  obtain ⟨_, _, h3, h4, h5, h6⟩ := h _ _ h1
-  cases h3
-  obtain ⟨h7, h8, h9⟩ := hk _ _ h4 h5 h6.ext _ _ h2
-  exact ⟨h7, h8, h6.trans h9⟩
-
 theorem SimU.tail {m : AM α} {v : β} (h : Sim env fe dv s (setOut cs t) m (pure v)) :
     SimU env fe dv s cs t m (pure v) := by
   intro r s' hr

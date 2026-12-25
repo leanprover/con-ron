@@ -426,9 +426,6 @@ theorem DenSpec.push {st : EStore} {l : Array ISpecRec} {l' : Array Cached.SpecR
   rw [Array.toList_push, Array.toList_push]
   exact ListRel.append h (.cons h1 .nil)
 
-@[simrel] theorem takePre_rel {st : EStore} {as : Array EIdx} {A : Array Expr} (h : ArrRel DenE st as A)
-    (n : Nat) : ArrRel DenE st (eidxCopyUpto as n 0 #[]) (A.extract 0 n) := extract_rel h 0 n
-
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — a new one. -/
 theorem newSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {mI rP nP k : Nat} {isK : Bool} {rs : List IRecRule}

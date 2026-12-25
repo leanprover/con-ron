@@ -374,9 +374,6 @@ theorem absEIdxNat_key {h : arena.handle.EIdx} {d : Std.U64} {k : arena.monad.EI
     (hk : arena.monad.eidx_nat_key h d = ok k) : absEIdxNat k = (absEIdx h, absU d) :=
   eidx_nat_key_abs hk
 
-theorem run_get_bind {β : Type} (k : AState → AM β) (lst : AState) :
-    ((get : AM AState) >>= k).run lst = (k lst).run lst := rfl
-
 theorem i_rec_rules_dup_val {rs v : alloc.vec.Vec arena.env.IRecRule}
     (h : arena.env.i_rec_rules_dup rs = ok v) : v.val = rs.val := by
   rw [PC2.i_rec_rules_dup_ls rs v h]

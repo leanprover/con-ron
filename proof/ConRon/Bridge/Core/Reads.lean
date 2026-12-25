@@ -280,18 +280,10 @@ theorem headAndArgs_rd (hs : CRel env fe s cs) {h : EIdx} {e : Expr} (hd : DenE 
   internE_sim hs (viewOK_fvar (by rw [ht]; rfl)) fun _ hx => by
     simp only [denoteEView, show denoteE _ _ = _ from hx.expr _ _ ht, Option.map_some]
 
-@[sim] theorem internFVarE_sim (hs : CRel env fe s cs) {t : EIdx} {t' : Expr}
-    (ht : DenE s.store t t') (k : Nat) :
-    Sim env fe DenE s cs (internFVarE k t) (pure (.fvar k t')) := internFVar_sim hs ht k
-
 @[sim] theorem internSort_sim (hs : CRel env fe s cs) {u : LIdx} {u' : Level}
     (hu : DenL s.store u u') : Sim env fe DenE s cs (internE (.sort u)) (pure (.sort u')) :=
   internE_sim hs (viewOK_sort (lview_isSome (by rw [hu]; rfl))) fun _ hx => by
     simp only [denoteEView, show denoteL _ _ = _ from denoteL_ext hu hx, Option.map_some]
-
-@[sim] theorem internSortE_sim (hs : CRel env fe s cs) {u : LIdx} {u' : Level}
-    (hu : DenL s.store u u') : Sim env fe DenE s cs (internSortE u) (pure (.sort u')) :=
-  internSort_sim hs hu
 
 @[sim] theorem internForallEE_sim (hs : CRel env fe s cs) {t b : EIdx} {t' b' : Expr}
     (ht : DenE s.store t t') (hb : DenE s.store b b') :

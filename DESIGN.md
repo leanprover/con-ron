@@ -77619,3 +77619,16 @@ different inlining of the shared functions, spread over all of them; no single f
 `gf3-matrix-product` was +8.6 % at first.  The field of a literal's constructor form was computed as `nat::sub(n, 1)`,
 one pass over all limbs, where the plain path has `nat::pred`, a copy that stops at the first borrow.
 
+**Lines** before and after the port: the Rust 155,925 → 161,241 (+5,316, of which 1,070 are doc lines), the twin 41,157 → 43,247
+(+2,090), `Bridge` 110,493 → 116,022 (+5,529), `Refine2` 151,948 → 156,039 (+4,091).  The estimate was 3,000 / 1,300 /
+1,200–1,500 / 3,700.  `Bridge` is far over it: the estimate counted the state relation and one simulation per function, but
+where con-leche walks a term with structural recursion and a memo and the twin with fuel over handles, a simulation in step
+does not exist and each walk needs an induction of its own (`LoopOut`, `LoopSpecialise`, `LoopHot`: 1,900 lines).
+
+**Tests.**  `diff-e2e.sh`: 917 of 917 with the option on and off, con-leche's `loop_pe*` fixtures included; display gate 7/7,
+command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the scheduler's log, stack verdict and memory
+limit), as before.  With the option off five more cases differ: they pin the text of the workers' command lines, which
+then carry `--no-loop-partial-evaluation`, as con-leche's do.
+
+**What failed first.**  The census of unused declarations found 27, of which 13 are lemmas of the forms (deleted) and 14 `rfl`
+lemmas of the simp sets (allowlisted, as for #223).

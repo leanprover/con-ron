@@ -355,15 +355,6 @@ theorem whnfAppIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) (op
 
 /-! ## The projection -/
 
-theorem reduceProj_step (hs : CRel env fe s cs) (i : Nat) {sn : NIdx} {sn' : ConLeche.Name}
-    (hn : DenN s.store sn sn') {c : EIdx} {c' : Expr} (hc : DenE s.store c c') {γ δ : Type}
-    {dw : EStore → γ → δ → Prop} {f : Option EIdx → AM γ} {g : Option Expr → Cached.CheckCM δ}
-    (hk : ∀ o o' s₁, OptRel DenE s₁.store o o' → CRel env fe s₁ cs → Ext s.store s₁.store →
-      Sim env fe dw s₁ cs (f o) (g o')) :
-    Sim env fe dw s cs (Arena.reduceProjCore mode fe sn i c >>= f)
-      (g (Cached.reduceProjCoreF (mkFEnv env) mode.verifiedChecks sn' i c')) :=
-  Sim.twin (reduceProjCore_sim hs i hn hc) fun o s₁ ho hs₁ hx _ => hk o _ s₁ ho hs₁ hx
-
 /-- con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI -/
 theorem projInLoop_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d i : Nat) {sn : NIdx}
     {sn' : ConLeche.Name} (hn : DenN s.store sn sn') {e p : EIdx} {p' : Expr}

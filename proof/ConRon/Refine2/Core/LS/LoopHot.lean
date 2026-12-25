@@ -22,11 +22,6 @@ open ConRon.Refine.HashMap2 (Inv KeysOk RelOn)
 /-- A vector of names, as the twin's array. -/
 def absNIdxArr (v : alloc.vec.Vec arena.handle.NIdx) : Array NIdx := (v.val.map absNIdx).toArray
 
-theorem absNIdxArr_push {out out1 : alloc.vec.Vec arena.handle.NIdx} {x : arena.handle.NIdx}
-    (h : alloc.vec.Vec.push out x = ok out1) :
-    absNIdxArr out1 = (absNIdxArr out).push (absNIdx x) := by
-  simp [absNIdxArr, ConRon.Refine.vec_push_val h]
-
 /-- The walk's answer: the names, and the nodes seen. -/
 abbrev CalleesR (p : alloc.vec.Vec arena.handle.NIdx × ron.hashmap2.HashMap2 arena.handle.EIdx Bool)
     (b : Std.HashMap EIdx Bool × Array NIdx) : Prop :=
@@ -48,25 +43,10 @@ theorem seen_get_abs {rm : ron.hashmap2.HashMap2 arena.handle.EIdx Bool} {lm : S
   rw [← hm.1 e trivial, ← hto]
   cases r <;> (cases Result.ok_injective h; rfl)
 
-theorem seen_insert_abs {rm rm' : ron.hashmap2.HashMap2 arena.handle.EIdx Bool}
-    {lm : Std.HashMap EIdx Bool} (hm : ExprOps.LMemoRel rm lm) {e : arena.handle.EIdx}
-    {old : Option Bool}
-    (h : ron.hashmap2.HashMap2.insert arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable
-      arena.handle.EIdx.Insts.Con_ron_coreRonHashmapEq2 rm e true = ok (old, rm')) :
-    ExprOps.LMemoRel rm' (lm.insert (absEIdx e) true) :=
-  memo_insert_step eidx_eq2 absEIdx_inj hm.2 hm.1 h
-
 @[lockstep] theorem seen_get_ls {rm : ron.hashmap2.HashMap2 arena.handle.EIdx Bool}
     {lm : Std.HashMap EIdx Bool} (hm : ExprOps.LMemoRel rm lm) (e : arena.handle.EIdx) :
     LSP (arena.loop_spec.seen_get rm e) (fun b => (lm[absEIdx e]?).isSome = b) :=
   fun _ h => seen_get_abs hm h
-
-@[lockstep] theorem seen_insert_ls {rm : ron.hashmap2.HashMap2 arena.handle.EIdx Bool}
-    {lm : Std.HashMap EIdx Bool} (hm : ExprOps.LMemoRel rm lm) (e : arena.handle.EIdx) :
-    LSP (ron.hashmap2.HashMap2.insert arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable
-      arena.handle.EIdx.Insts.Con_ron_coreRonHashmapEq2 rm e true)
-      (fun p => ExprOps.LMemoRel p.2 (lm.insert (absEIdx e) true)) :=
-  fun p h => seen_insert_abs hm (old := p.1) (rm' := p.2) h
 
 /-- Both walks, at a fuel. -/
 structure CalleesAll (n : Nat) : Prop where
