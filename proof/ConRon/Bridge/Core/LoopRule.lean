@@ -103,7 +103,56 @@ theorem mkFEnv_find : (mkFEnv env).find? = env.find? := funext fun _ => mkFEnv_f
     rw [hr.k, hl.nfields]
     exact normRule_sim K hs₂ d i hl.ctor ex _ _ hb
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1283-1297 specRuleI -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1292-1306 normSpecRuleI — for a rule that is not stored
+(`hcr`): con-leche looks once more, the twin does not. -/
+theorem normSpecRule_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d i : Nat)
+    {sr : ISpecRec} {sr' : Cached.SpecRec} {rl : IRecRule} {rl' : RecRule}
+    (hr : DenSpec s.store sr sr') (hl : DenRule s.store rl rl') (ex : Nat)
+    (hcr : cs.loops.ruleC[(i, rl'.ctor, ex)]? = none) :
+    Sim env fe DenE s cs (Arena.normSpecRule r fe d i sr rl ex)
+      (Cached.normSpecRuleI (mkFEnv env) rc d i sr' rl' ex) := by
+  unfold Arena.normSpecRule Cached.normSpecRuleI
+  refine Sim.conGet ?_
+  have hroot : Sim env fe DenE s cs (Arena.specRuleRoot r fe d i sr rl ex)
+      (Cached.specRuleRootI (mkFEnv env) rc d i sr' rl' ex) := specRuleRoot_sim K hs d i hr hl ex
+  have hps := hr.projs
+  have hrt := hr.root
+  have hsp := specs_rel hs sr.root
+  rw [hrt] at hsp ⊢
+  generalize sr.projs = ps at hps ⊢
+  generalize hps' : sr'.projs = ps' at hps ⊢
+  cases hps with
+  | nil => exact hroot
+  | @cons p p' ps ps' h1 h2 =>
+    simp only [List.length_cons, Nat.add_eq_zero_iff, Nat.succ_ne_self, and_false, ite_false]
+    refine Sim.read (specAt_rd _) fun o ho => ?_
+    subst ho
+    generalize s.caches.loops.specs[sr'.root]? = a at hsp ⊢
+    generalize cs.loops.specs[sr'.root]? = b at hsp ⊢
+    cases hsp with
+    | none => exact hroot
+    | some hroot' =>
+      dsimp only
+      refine Sim.conGet ?_
+      rw [hcr]
+      dsimp only
+      unfold Arena.specRuleProj
+      rw [hr.k, hl.nfields, hrt]
+      refine Sim.bind (specRuleRoot_sim K hs d sr'.root hroot' hl 0) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+      have hr := (RelMono.mono hx hr : DenSpec _ _ _)
+      have hl := (RelMono.mono hx hl : DenRule _ _ _)
+      refine Sim.read (lamBody_rd hs₁ hb _) fun b₁ hb₁ => ?_
+      refine Sim.twin (mkProjs_sim hs₁ hb₁ hr.projs) fun body s₂ hbody hs₂ hx _ => ?_
+      have hr := (RelMono.mono hx hr : DenSpec _ _ _)
+      have hl := (RelMono.mono hx hl : DenRule _ _ _)
+      refine Sim.twin (specNatVar_sim hs₂ hr hl) fun v s₃ hv hs₃ hx _ => ?_
+      cases hv
+      have hl := (RelMono.mono hx hl : DenRule _ _ _)
+      have hbody := (RelMono.mono hx hbody : DenE _ _ _)
+      rw [hps'] at hbody
+      exact normRule_sim K hs₃ d i hl.ctor ex _ _ hbody
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1308-1321 specRuleI -/
 @[sim] theorem specRule_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d i : Nat)
     {sr : ISpecRec} {sr' : Cached.SpecRec} {rl : IRecRule} {rl' : RecRule}
     (hr : DenSpec s.store sr sr') (hl : DenRule s.store rl rl') (ex : Nat) :
@@ -113,68 +162,28 @@ theorem mkFEnv_find : (mkFEnv env).find? = env.find? := funext fun _ => mkFEnv_f
   refine Sim.conGet (Sim.read (ruleCProbe_rd _) fun o ho => ?_)
   subst ho
   have h := ruleC_rel hs (a := i) (b := ex) hl.ctor
-  have hroot : Sim env fe DenE s cs (Arena.specRuleRoot r fe d i sr rl ex)
-      (Cached.specRuleRootI (mkFEnv env) rc d i sr' rl' ex) := specRuleRoot_sim K hs d i hr hl ex
-  -- a rule that is there is what the root's rule would be
-  have hhit : ∀ {x}, s.caches.loops.ruleC[(i, rl.ctor, ex)]? = some x →
-      Arena.specRuleRoot r fe d i sr rl ex s = .ok (x, s) := by
-    intro x hx
-    unfold Arena.specRuleRoot
-    simp only [bind, StateT.bind, Except.bind, ruleCProbe, get, getThe, MonadStateOf.get, StateT.get,
-      pure, StateT.pure, Except.pure, hx]
-  have hps := hr.projs
-  have hrt := hr.root
-  have hsp := specs_rel hs sr.root
-  rw [hrt] at hsp ⊢
-  cases hx : s.caches.loops.ruleC[(i, rl.ctor, ex)]? with
-  | some x =>
-    have key : Sim env fe DenE s cs (pure x) (Cached.specRuleRootI (mkFEnv env) rc d i sr' rl' ex) := by
-      intro y s' hy; cases hy; exact hroot _ _ (hhit hx)
-    rw [hx] at h
-    generalize hcr : cs.loops.ruleC[(i, rl'.ctor, ex)]? = b at h
-    cases h with | some h =>
-    dsimp only
-    split
-    · refine Sim.conGet ?_
-      rw [hcr]; exact Sim.pure hs h
-    · exact key
+  dsimp only
+  generalize s.caches.loops.ruleC[(i, rl.ctor, ex)]? = a at h ⊢
+  generalize hcr : cs.loops.ruleC[(i, rl'.ctor, ex)]? = b at h ⊢
+  cases h with
+  | some h => exact Sim.pure hs h
   | none =>
-    rw [hx] at h
-    generalize hcr : cs.loops.ruleC[(i, rl'.ctor, ex)]? = b at h
-    cases h
     dsimp only
-    generalize sr.projs = ps at hps ⊢
-    generalize hps' : sr'.projs = ps' at hps ⊢
-    cases hps with
-    | nil => exact hroot
-    | @cons p p' ps ps' h1 h2 =>
-      simp only [List.length_cons, Nat.add_eq_zero_iff, Nat.succ_ne_self, and_false, ite_false]
-      refine Sim.read (specAt_rd _) fun o ho => ?_
-      subst ho
-      generalize s.caches.loops.specs[sr'.root]? = a at hsp ⊢
-      generalize cs.loops.specs[sr'.root]? = b at hsp ⊢
-      cases hsp with
-      | none => exact hroot
-      | some hroot' =>
-        dsimp only
-        refine Sim.conGet ?_
-        rw [hcr]
-        dsimp only
-        unfold Arena.specRuleProj
-        rw [hr.k, hl.nfields, hrt]
-        refine Sim.bind (specRuleRoot_sim K hs d sr'.root hroot' hl 0) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
-        have hr := (RelMono.mono hx hr : DenSpec _ _ _)
-        have hl := (RelMono.mono hx hl : DenRule _ _ _)
-        refine Sim.read (lamBody_rd hs₁ hb _) fun b₁ hb₁ => ?_
-        refine Sim.twin (mkProjs_sim hs₁ hb₁ hr.projs) fun body s₂ hbody hs₂ hx _ => ?_
-        have hr := (RelMono.mono hx hr : DenSpec _ _ _)
-        have hl := (RelMono.mono hx hl : DenRule _ _ _)
-        refine Sim.twin (specNatVar_sim hs₂ hr hl) fun v s₃ hv hs₃ hx _ => ?_
-        cases hv
-        have hl := (RelMono.mono hx hl : DenRule _ _ _)
-        have hbody := (RelMono.mono hx hbody : DenE _ _ _)
-        rw [hps'] at hbody
-        exact normRule_sim K hs₃ d i hl.ctor ex _ _ hbody
+    refine Sim.read (hasFired_rd _ _) fun b hb => ?_
+    subst hb
+    rw [show s.caches.loops.fired[(sr.root, rl.ctor)]?.isSome = _ from fired_rel hs hl.ctor, hr.root]
+    split
+    · exact normSpecRule_sim K hs d i hr hl ex hcr
+    · unfold Arena.specRuleStored
+      rw [hr.root]
+      refine Sim.bind (specRuleBody_sim hs sr'.root hr hl) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+      have hr := (RelMono.mono hx hr : DenSpec _ _ _)
+      have hl := (RelMono.mono hx hl : DenRule _ _ _)
+      refine Sim.bind (markFired_sim hs₁ hl.ctor) fun _ _ s₂ cs₂ _ hs₂ hx _ => ?_
+      have hr := (RelMono.mono hx hr : DenSpec _ _ _)
+      refine Sim.twin (mkProjs_sim hs₂ (RelMono.mono hx hb) hr.projs) fun body s₃ hbody hs₃ _ _ => ?_
+      rw [hr.k, hl.nfields]
+      exact closeLamsN_sim hs₃ _ hbody
 
 /-! ## The rule a major premise fires -/
 

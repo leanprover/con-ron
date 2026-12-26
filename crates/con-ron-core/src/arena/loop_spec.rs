@@ -13,7 +13,7 @@ use crate::arena::core::{
     nat_shift_right_name, nat_sub_name, nat_xor_name, rec_fire_level_count, rule_body_at, zero_level,
     CORE_WALK_FUEL,
 };
-use crate::arena::core_state::{spec_key, HotKey, SpecKey, SpecRec};
+use crate::arena::core_state::{fired_key, spec_key, HotKey, SpecKey, SpecRec};
 use crate::arena::env;
 use crate::arena::env::{IConstantInfo, IConstantVal, IFEnv, IRecRule};
 use crate::arena::expr_ops::{
@@ -125,7 +125,7 @@ pub fn clamp_to(n: u64, m: usize) -> usize {
 // Open values
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:49-50 isOpen
+/// con-leche: ConLeche/Cached/LoopSpec.lean:53-54 isOpen
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:46-51 isOpen` — `e` has a loose bound variable.  The
 /// cached bound, recomputed where it is saturated (`bvar_b`): under that many binders a closed term
 /// can have a saturated one.
@@ -137,7 +137,7 @@ pub fn is_open(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, Check
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:49-50 isOpen
+/// con-leche: ConLeche/Cached/LoopSpec.lean:53-54 isOpen
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:53-58 anyOpen` — is one of `args[i..]` open?
 pub fn any_open(pers: &PersTier, st: &mut AState, args: &Vec<EIdx>, i: usize) -> Result<bool, CheckError> {
     if i >= args.len() {
@@ -151,7 +151,7 @@ pub fn any_open(pers: &PersTier, st: &mut AState, args: &Vec<EIdx>, i: usize) ->
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:53-56 instRevRangeAt
+/// con-leche: ConLeche/Cached/LoopSpec.lean:57-60 instRevRangeAt
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:60-64 instRevRangeAt` — `instantiate_rev_range` at
 /// values that may be open (`opn`): the substitution then lifts them under binders.
 pub fn inst_rev_range_at(
@@ -171,7 +171,7 @@ pub fn inst_rev_range_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:436-440 mkAppRange
+/// con-leche: ConLeche/Cached/StateC.lean:440-444 mkAppRange
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:66-72 mkAppRange` — `f` applied to `args[i..j]`.
 pub fn mk_app_range(
     pers: &PersTier,
@@ -195,12 +195,12 @@ pub fn mk_app_range(
 // The specialised recursors' constants
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:59-62 specBase
+/// con-leche: ConLeche/Cached/LoopSpec.lean:63-66 specBase
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:76-78 specBase` — the number the specialised
 /// recursors are counted from: past what the derived word's free-variable range can hold.
 pub const SPEC_BASE: u64 = 32768;
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:64-68 specConst
+/// con-leche: ConLeche/Cached/LoopSpec.lean:68-72 specConst
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:80-87 specConst` — **the constant of the specialised
 /// recursor number `i`**: a free variable typed by a free variable of the same index.
 pub fn spec_const(pers: &PersTier, st: &mut AState, i: u64) -> Result<EIdx, CheckError> {
@@ -225,7 +225,7 @@ pub fn spec_const(pers: &PersTier, st: &mut AState, i: u64) -> Result<EIdx, Chec
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:71-74 specNum?
+/// con-leche: ConLeche/Cached/LoopSpec.lean:75-78 specNum?
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:89-106 specNum?` — the number of a specialised
 /// recursor's constant.
 pub fn spec_num(pers: &PersTier, st: &AState, e: &EIdx) -> Result<Option<u64>, CheckError> {
@@ -263,7 +263,7 @@ pub fn spec_num(pers: &PersTier, st: &AState, e: &EIdx) -> Result<Option<u64>, C
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:75-77 mentionsSpec
+/// con-leche: ConLeche/Cached/LoopSpec.lean:79-81 mentionsSpec
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:108-112 mentionsSpec` — can `e` mention a specialised
 /// recursor?
 #[inline(always)]
@@ -272,7 +272,7 @@ pub fn mentions_spec(pers: &PersTier, st: &AState, e: &EIdx) -> bool {
     expr::fvar_of_data(der) == expr::sat_range()
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:87-89 hasSpecsM
+/// con-leche: ConLeche/Cached/LoopSpec.lean:91-93 hasSpecsM
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:114-117 hasSpecs` — the declaration has specialised a
 /// recursor.
 #[inline(always)]
@@ -280,7 +280,7 @@ pub fn has_specs(st: &AState) -> bool {
     st.caches.loops.specs.len() != 0
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:91-95 specHeadM
+/// con-leche: ConLeche/Cached/LoopSpec.lean:95-99 specHeadM
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:119-121 specAt` — the specialised recursor number `i`.
 pub fn spec_at(st: &AState, i: u64) -> Option<P<SpecRec>> {
     if i < st.caches.loops.specs.len() as u64 {
@@ -290,7 +290,7 @@ pub fn spec_at(st: &AState, i: u64) -> Option<P<SpecRec>> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:91-95 specHeadM
+/// con-leche: ConLeche/Cached/LoopSpec.lean:95-99 specHeadM
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:123-132 specHead` — the specialised recursor a spine is
 /// headed by.
 pub fn spec_head(pers: &PersTier, st: &AState, e: &EIdx) -> Result<Option<(u64, P<SpecRec>)>, CheckError> {
@@ -313,19 +313,19 @@ pub fn spec_head(pers: &PersTier, st: &AState, e: &EIdx) -> Result<Option<(u64, 
 // The tables, read and written
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:136-140 specsPush`.
 pub fn specs_push(st: &mut AState, sr: SpecRec) {
     st.caches.loops.specs.push(ptr::new(sr))
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:142-145 specIxSet`.
 pub fn spec_ix_set(st: &mut AState, k: EIdxNat, i: u64) {
     let _ = st.caches.loops.spec_ix.insert(k, i);
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:147-149 specIxProbe`.
 pub fn spec_ix_probe(st: &AState, k: &EIdxNat) -> Option<u64> {
     match st.caches.loops.spec_ix.get(k) {
@@ -334,7 +334,7 @@ pub fn spec_ix_probe(st: &AState, k: &EIdxNat) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:151-156 specIxSetIfNew` — an insert that keeps an entry
 /// that is there.
 pub fn spec_ix_set_if_new(st: &mut AState, k: EIdxNat, i: u64) {
@@ -344,13 +344,13 @@ pub fn spec_ix_set_if_new(st: &mut AState, k: EIdxNat, i: u64) {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:158-161 projIxSet`.
 pub fn proj_ix_set(st: &mut AState, k: SpecKey, i: u64) {
     let _ = st.caches.loops.proj_ix.insert(k, i);
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:163-165 projIxProbe`.
 pub fn proj_ix_probe(st: &AState, k: &SpecKey) -> Option<u64> {
     match st.caches.loops.proj_ix.get(k) {
@@ -359,13 +359,13 @@ pub fn proj_ix_probe(st: &AState, k: &SpecKey) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:167-170 ruleCSet`.
 pub fn rule_c_set(st: &mut AState, k: SpecKey, b: &EIdx) {
     let _ = st.caches.loops.rule_c.insert(k, b.dup2());
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:172-174 ruleCProbe`.
 pub fn rule_c_probe(st: &AState, k: &SpecKey) -> Option<EIdx> {
     match st.caches.loops.rule_c.get(k) {
@@ -374,13 +374,13 @@ pub fn rule_c_probe(st: &AState, k: &SpecKey) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:176-179 hotCSet`.
 pub fn hot_c_set(st: &mut AState, k: HotKey, b: &EIdx) {
     let _ = st.caches.loops.hot_c.insert(k, b.dup2());
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:181-183 hotCProbe`.
 pub fn hot_c_probe(st: &AState, k: &HotKey) -> Option<EIdx> {
     match st.caches.loops.hot_c.get(k) {
@@ -389,13 +389,13 @@ pub fn hot_c_probe(st: &AState, k: &HotKey) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:185-188 hotSet`.
 pub fn hot_set(st: &mut AState, c: &NIdx) {
     let _ = st.caches.loops.hot.insert(c.dup2(), true);
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:190-192 isHotName` — is the definition hot?
 pub fn is_hot_name(st: &AState, c: &NIdx) -> bool {
     match st.caches.loops.hot.get(c) {
@@ -404,31 +404,48 @@ pub fn is_hot_name(st: &AState, c: &NIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:80-85 modifyLoops
+/// con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:194-197 hypsSet`.
-pub fn hyps_set(st: &mut AState, e: &EIdx) {
-    let _ = st.caches.loops.hyps.insert(e.dup2(), true);
+pub fn hyps_set(st: &mut AState, e: &EIdx, cj: &NIdx) {
+    let _ = st.caches.loops.hyps.insert(e.dup2(), cj.dup2());
     st.caches.loops.has_hyps = true
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:199-202 isHyp` — has an ι step produced `e` as an
-/// induction hypothesis?
-pub fn is_hyp(st: &AState, e: &EIdx) -> bool {
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:199-202 hypCtor` — the constructor whose rule has
+/// produced `e` as an induction hypothesis, if one has.
+pub fn hyp_ctor(st: &AState, e: &EIdx) -> Option<NIdx> {
     match st.caches.loops.hyps.get(e) {
+        Some(r) => Some(r.dup2()),
+        None => None,
+    }
+}
+
+/// con-leche: ConLeche/Cached/LoopSpec.lean:399-401 markFiredM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:204-208 markFired` — record that the rule for `cj` of
+/// the specialised recursor number `i` has fired.
+pub fn mark_fired(st: &mut AState, i: u64, cj: &NIdx) {
+    let _ = st.caches.loops.fired.insert(fired_key(i, cj), true);
+}
+
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:210-213 hasFired` — has the rule for `cj` of the
+/// specialised recursor number `i` fired?
+pub fn has_fired(st: &AState, i: u64, cj: &NIdx) -> bool {
+    match st.caches.loops.fired.get(&fired_key(i, cj)) {
         Some(_) => true,
         None => false,
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:109-114 recordOut
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:209-212 outCSet`.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:113-118 recordOut
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:220-223 outCSet`.
 pub fn out_c_set(st: &mut AState, e: &EIdx, r: &Option<EIdx>) {
     let _ = st.caches.loops.out_c.insert(e.dup2(), opt_eidx_dup(r));
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:109-114 recordOut
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:214-217 inCSet` — the way back.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:113-118 recordOut
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:225-228 inCSet` — the way back.
 pub fn in_c_set(st: &mut AState, r: &EIdx, e: &EIdx) {
     let _ = st.caches.loops.in_c.insert(r.dup2(), e.dup2());
 }
@@ -441,8 +458,8 @@ pub fn opt_eidx_dup(r: &Option<EIdx>) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:219-221 outCProbe`.
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:230-232 outCProbe`.
 pub fn out_c_probe(st: &AState, e: &EIdx) -> Option<Option<EIdx>> {
     match st.caches.loops.out_c.get(e) {
         Some(r) => Some(opt_eidx_dup(r)),
@@ -450,8 +467,8 @@ pub fn out_c_probe(st: &AState, e: &EIdx) -> Option<Option<EIdx>> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:223-225 inCProbe`.
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:234-236 inCProbe`.
 pub fn in_c_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.loops.in_c.get(e) {
         Some(r) => Some(r.dup2()),
@@ -459,8 +476,8 @@ pub fn in_c_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:109-114 recordOut
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:227-233 recordOut` — record that `e` unfolds to `r`, in
+/// con-leche: ConLeche/Cached/LoopSpec.lean:113-118 recordOut
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:238-244 recordOut` — record that `e` unfolds to `r`, in
 /// both directions.
 pub fn record_out(st: &mut AState, e: &EIdx, r: &Option<EIdx>) {
     out_c_set(st, e, r);
@@ -475,15 +492,15 @@ pub fn record_out(st: &mut AState, e: &EIdx, r: &Option<EIdx>) {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/StateC.lean:158-159 SpecRec.majorPos
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:237-239 ISpecRec.majorPos` — the position of the major
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:248-250 ISpecRec.majorPos` — the position of the major
 /// premise among a specialised recursor's arguments.
 #[inline(always)]
 pub fn major_pos(sr: &SpecRec) -> u64 {
     sr.k + crate::kernel::expr_ops::sub_nat(sr.m_i, sr.r_p)
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:103-109 SpecRec.unfold
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:241-247 mkProjs` — the projections `ps[i..]`, innermost
+/// con-leche: ConLeche/Cached/LoopSpec.lean:107-113 SpecRec.unfold
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:252-258 mkProjs` — the projections `ps[i..]`, innermost
 /// first, around `e`.
 pub fn mk_projs(
     pers: &PersTier,
@@ -502,8 +519,8 @@ pub fn mk_projs(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:103-109 SpecRec.unfold
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:249-254 specUnfoldHead` — the recursor at its prefix.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:107-113 SpecRec.unfold
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:260-265 specUnfoldHead` — the recursor at its prefix.
 pub fn spec_unfold_head(
     pers: &PersTier,
     st: &mut AState,
@@ -522,8 +539,8 @@ pub fn spec_unfold_head(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:103-109 SpecRec.unfold
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:256-263 specUnfold` — `R args`, for `R` the constant of
+/// con-leche: ConLeche/Cached/LoopSpec.lean:107-113 SpecRec.unfold
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:267-274 specUnfold` — `R args`, for `R` the constant of
 /// `sr`, as the recursor's application.
 pub fn spec_unfold(
     pers: &PersTier,
@@ -548,8 +565,8 @@ pub fn spec_unfold(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:265-273 mkAppRev` — `f` applied to `args[..n]`, the last
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:276-284 mkAppRev` — `f` applied to `args[..n]`, the last
 /// one first: a spine's arguments as the walk has pushed them.
 pub fn mk_app_rev(
     pers: &PersTier,
@@ -570,8 +587,8 @@ pub fn mk_app_rev(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:275-287 unspecSpine` — its local `spine`: the head's
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:286-298 unspecSpine` — its local `spine`: the head's
 /// answer `r` applied to the arguments, `None` where nothing has changed.
 pub fn unspec_spine(
     pers: &PersTier,
@@ -601,8 +618,8 @@ pub fn unspec_spine(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:289-293 orSelf` — the answer, or the term itself.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:300-304 orSelf` — the answer, or the term itself.
 #[inline(always)]
 pub fn or_self(r: &Option<EIdx>, e: &EIdx) -> EIdx {
     match r {
@@ -611,8 +628,8 @@ pub fn or_self(r: &Option<EIdx>, e: &EIdx) -> EIdx {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:315-340 unspecGo` — **unfold every specialised recursor
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:326-351 unspecGo` — **unfold every specialised recursor
 /// in the spine `e args`** (`args` in push order, `chg`: one of them has changed); `None` where
 /// there is none, so that a term without one stays the same handle.  The memo is the
 /// declaration's (`out_c`, `in_c`); a spine's entry is its topmost node.
@@ -666,8 +683,8 @@ pub fn unspec_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:301-311 unspecFVar` — its `fvar` clause: a specialised
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:312-322 unspecFVar` — its `fvar` clause: a specialised
 /// recursor's constant, unfolded at the arguments.
 pub fn unspec_fvar(
     pers: &PersTier,
@@ -692,8 +709,8 @@ pub fn unspec_fvar(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:295-299 eidxRevUpto` — the entries of `args[..n]`, the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:306-310 eidxRevUpto` — the entries of `args[..n]`, the
 /// last one first, after `out`.
 pub fn eidx_rev_upto(args: &Vec<EIdx>, n: usize, out: Vec<EIdx>) -> Vec<EIdx> {
     if n == 0 {
@@ -707,8 +724,8 @@ pub fn eidx_rev_upto(args: &Vec<EIdx>, n: usize, out: Vec<EIdx>) -> Vec<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:342-353 unspecApp` — its `app` clause: the argument, then
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:353-364 unspecApp` — its `app` clause: the argument, then
 /// on down the spine.
 pub fn unspec_app(
     pers: &PersTier,
@@ -745,8 +762,8 @@ pub fn unspec_app(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:131-171 unspecGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:355-386 unspecNode` — its clauses for a binder, a
+/// con-leche: ConLeche/Cached/LoopSpec.lean:135-175 unspecGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:366-397 unspecNode` — its clauses for a binder, a
 /// let-expression and a projection.
 pub fn unspec_node(
     pers: &PersTier,
@@ -848,8 +865,8 @@ pub fn opt_is_none(r: &Option<EIdx>) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:178-187 unspecM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:390-396 unspec` — **a term that leaves `whnf`'s loop**
+/// con-leche: ConLeche/Cached/LoopSpec.lean:182-191 unspecM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:401-407 unspec` — **a term that leaves `whnf`'s loop**
 /// mentions no specialised recursor: each one unfolded.
 pub fn unspec(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<EIdx, CheckError> {
     if has_specs(st) {
@@ -862,8 +879,8 @@ pub fn unspec(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<EIdx, CheckE
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:189-194 enterLoopM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:398-403 enterLoop` — a term that enters `whnf`'s loop, as
+/// con-leche: ConLeche/Cached/LoopSpec.lean:193-198 enterLoopM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:409-414 enterLoop` — a term that enters `whnf`'s loop, as
 /// the loop knows it if it came from there.
 pub fn enter_loop(st: &AState, e: &EIdx) -> EIdx {
     match in_c_probe(st, e) {
@@ -876,8 +893,8 @@ pub fn enter_loop(st: &AState, e: &EIdx) -> EIdx {
 // Making one
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:222-228 ctorParams
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:407-414 ctorParams` — the number of parameters of the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:226-232 ctorParams
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:418-425 ctorParams` — the number of parameters of the
 /// constructor of the first rule.
 pub fn ctor_params(pers: &PersTier, fe: &IFEnv, rules: &Vec<IRecRule>) -> u64 {
     if rules.len() == 0 {
@@ -891,8 +908,8 @@ pub fn ctor_params(pers: &PersTier, fe: &IFEnv, rules: &Vec<IRecRule>) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:230-236 isNatRules
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:416-424 isNatRules` — are the rules those for `Nat.zero`
+/// con-leche: ConLeche/Cached/LoopSpec.lean:234-240 isNatRules
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:427-435 isNatRules` — are the rules those for `Nat.zero`
 /// and `Nat.succ`, in this order?
 pub fn is_nat_rules(st: &AState, n_p: u64, rules: &Vec<IRecRule>) -> Result<bool, CheckError> {
     if rules.len() < 2 {
@@ -916,8 +933,8 @@ pub fn is_nat_rules(st: &AState, n_p: u64, rules: &Vec<IRecRule>) -> Result<bool
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:238-248 specialisable
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:426-435 specialisableRules` — its test of the rules
+/// con-leche: ConLeche/Cached/LoopSpec.lean:242-252 specialisable
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:437-446 specialisableRules` — its test of the rules
 /// `rules[i..]`.
 pub fn specialisable_rules(
     pers: &PersTier,
@@ -944,8 +961,8 @@ pub fn specialisable_rules(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:238-248 specialisable
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:437-450 specialisable` — a recursor whose every rule fires
+/// con-leche: ConLeche/Cached/LoopSpec.lean:242-252 specialisable
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:448-461 specialisable` — a recursor whose every rule fires
 /// without a certificate, at the levels `us`, and whose rules' constructors have the same number
 /// of parameters.
 pub fn specialisable(
@@ -977,8 +994,8 @@ pub fn specialisable(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:250-270 litOpsOk
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:452-461 litOpNames` — the operations computed on literals,
+/// con-leche: ConLeche/Cached/LoopSpec.lean:254-274 litOpsOk
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:463-472 litOpNames` — the operations computed on literals,
 /// the first eight.
 pub fn lit_op_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     match nat_add_name(st) {
@@ -1033,8 +1050,8 @@ pub fn lit_op_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:250-270 litOpsOk
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:452-461 litOpNames` — the other eight.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:254-274 litOpsOk
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:463-472 litOpNames` — the other eight.
 pub fn lit_op_names_rest(st: &mut AState, out: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
     match nat_gcd_name(st) {
         Err(er) => Err(er),
@@ -1088,8 +1105,8 @@ pub fn lit_op_names_rest(st: &mut AState, out: Vec<NIdx>) -> Result<Vec<NIdx>, C
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:250-270 litOpsOk
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:463-471 allDefnOrAbsent` — each of `ns[i..]` is a
+/// con-leche: ConLeche/Cached/LoopSpec.lean:254-274 litOpsOk
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:474-482 allDefnOrAbsent` — each of `ns[i..]` is a
 /// definition where it is stored.
 pub fn all_defn_or_absent(pers: &PersTier, fe: &IFEnv, ns: &Vec<NIdx>, i: usize) -> bool {
     if i >= ns.len() {
@@ -1103,8 +1120,8 @@ pub fn all_defn_or_absent(pers: &PersTier, fe: &IFEnv, ns: &Vec<NIdx>, i: usize)
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:250-270 litOpsOk
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:473-479 plainCtorOrAbsent` — a truth value is a constructor
+/// con-leche: ConLeche/Cached/LoopSpec.lean:254-274 litOpsOk
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:484-490 plainCtorOrAbsent` — a truth value is a constructor
 /// without fields where it is stored.
 pub fn plain_ctor_or_absent(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
     match env::ifenv_find(pers, fe, n) {
@@ -1114,8 +1131,8 @@ pub fn plain_ctor_or_absent(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:250-270 litOpsOk
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:481-486 ctorOrAbsent` — a constructor, or not stored.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:254-274 litOpsOk
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:492-497 ctorOrAbsent` — a constructor, or not stored.
 pub fn ctor_or_absent(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
     match env::ifenv_find(pers, fe, n) {
         None => true,
@@ -1124,8 +1141,8 @@ pub fn ctor_or_absent(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:250-270 litOpsOk
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:488-492 isStoredCtor` — stored as a constructor.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:254-274 litOpsOk
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:499-503 isStoredCtor` — stored as a constructor.
 pub fn is_stored_ctor(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
     match env::ifenv_find(pers, fe, n) {
         Some(IConstantInfo::CtorInfo(_, _, _, _)) => true,
@@ -1134,8 +1151,8 @@ pub fn is_stored_ctor(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:250-270 litOpsOk
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:494-505 litOpsOk` — the constants the core computes with
+/// con-leche: ConLeche/Cached/LoopSpec.lean:254-274 litOpsOk
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:505-516 litOpsOk` — the constants the core computes with
 /// are what it takes them for, where they are stored.  Loops are specialised only then.
 pub fn lit_ops_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
     match lit_op_names(st) {
@@ -1173,8 +1190,8 @@ pub fn lit_ops_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, 
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:293-298 prefixBVars
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:507-514 maxBVar` — the largest loose bound of `pre[i..]`
+/// con-leche: ConLeche/Cached/LoopSpec.lean:297-302 prefixBVars
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:518-525 maxBVar` — the largest loose bound of `pre[i..]`
 /// and `n`.
 pub fn max_bvar(
     pers: &PersTier,
@@ -1195,8 +1212,8 @@ pub fn max_bvar(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:274-295 looseBVarsGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:516-522 anyLoose` — does one of `pre[i..]` mention the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:278-299 looseBVarsGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:527-533 anyLoose` — does one of `pre[i..]` mention the
 /// loose variable `j`?
 pub fn any_loose(
     pers: &PersTier,
@@ -1216,8 +1233,8 @@ pub fn any_loose(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:293-298 prefixBVars
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:524-530 prefixBVars` — the loose variables below `n` of a
+/// con-leche: ConLeche/Cached/LoopSpec.lean:297-302 prefixBVars
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:535-541 prefixBVars` — the loose variables below `n` of a
 /// prefix, after those in `out`, largest first.
 pub fn prefix_bvars(
     pers: &PersTier,
@@ -1241,8 +1258,8 @@ pub fn prefix_bvars(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:300-305 renumber
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:532-548 renumber` — the values, in push order (the one for
+/// con-leche: ConLeche/Cached/LoopSpec.lean:304-309 renumber
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:543-559 renumber` — the values, in push order (the one for
 /// `#(n - 1)` first), of the bound variables below `n`: the `q`-th of the `k` parameters, `ps[q..]`
 /// the ones from there on, is `#(k - 1 - q)`; any other is not used.
 pub fn renumber(
@@ -1276,8 +1293,8 @@ pub fn renumber(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:313-330 getSpecM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:550-557 instLiftAll` — `pre[i..]` over the renumbered
+/// con-leche: ConLeche/Cached/LoopSpec.lean:317-334 getSpecM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:561-568 instLiftAll` — `pre[i..]` over the renumbered
 /// variables `vs`, after `out`.
 pub fn inst_lift_all(
     pers: &PersTier,
@@ -1301,8 +1318,8 @@ pub fn inst_lift_all(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:313-330 getSpecM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:559-566 overParams` — the prefix over its parameters `ps`.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:317-334 getSpecM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:570-577 overParams` — the prefix over its parameters `ps`.
 pub fn over_params(
     pers: &PersTier,
     st: &mut AState,
@@ -1319,9 +1336,9 @@ pub fn over_params(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:307-311 newSpecM
-/// con-leche: ConLeche/Cached/LoopSpec.lean:313-330 getSpecM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:568-580 newSpec` — its making: the next number for the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:311-315 newSpecM
+/// con-leche: ConLeche/Cached/LoopSpec.lean:317-334 getSpecM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:579-591 newSpec` — its making: the next number for the
 /// recursor at the prefix `pre`, which is the term `key`.
 #[allow(clippy::too_many_arguments)]
 pub fn new_spec(
@@ -1372,8 +1389,8 @@ pub fn new_spec(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:313-330 getSpecM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:582-597 getSpec` — **the specialised recursor of
+/// con-leche: ConLeche/Cached/LoopSpec.lean:317-334 getSpecM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:593-608 getSpec` — **the specialised recursor of
 /// `c.{us} pre`**, made on first use: its number, and the bound variables that are its parameters'
 /// values here.
 #[allow(clippy::too_many_arguments)]
@@ -1426,8 +1443,8 @@ pub fn get_spec(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:332-338 getProjSpecM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:599-608 getProjSpec` — the projection `(sn, j)` of the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:336-342 getProjSpecM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:610-619 getProjSpec` — the projection `(sn, j)` of the
 /// specialised recursor number `i`, made on first use.
 pub fn get_proj_spec(st: &mut AState, i: u64, sr: &SpecRec, sn: &NIdx, j: u64) -> u64 {
     match proj_ix_probe(st, &spec_key(i, sn, j)) {
@@ -1441,8 +1458,8 @@ pub fn get_proj_spec(st: &mut AState, i: u64, sr: &SpecRec, sn: &NIdx, j: u64) -
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:332-338 getProjSpecM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:599-608 getProjSpec` — the record with one more projection.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:336-342 getProjSpecM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:610-619 getProjSpec` — the record with one more projection.
 pub fn spec_rec_projected(sr: &SpecRec, sn: &NIdx, j: u64) -> SpecRec {
     let mut projs: Vec<(NIdx, u64)> = projs_dup_from(&sr.projs, 0, Vec::new());
     projs.push((sn.dup2(), j));
@@ -1474,8 +1491,8 @@ pub fn projs_dup_from(ps: &Vec<(NIdx, u64)>, i: usize, out: Vec<(NIdx, u64)>) ->
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:340-351 foldProjM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:610-622 foldProj` — **a projection folded into the loop**:
+/// con-leche: ConLeche/Cached/LoopSpec.lean:344-355 foldProjM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:621-633 foldProj` — **a projection folded into the loop**:
 /// `(R p⃗ i⃗ x).j` is the projected recursor's application.
 pub fn fold_proj(
     pers: &PersTier,
@@ -1511,8 +1528,8 @@ pub fn fold_proj(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:353-357 foldHeadM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:624-630 foldHead` — `fold_proj` at a spine's head.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:357-361 foldHeadM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:635-641 foldHead` — `fold_proj` at a spine's head.
 pub fn fold_head(pers: &PersTier, st: &mut AState, h: &EIdx) -> Result<Option<EIdx>, CheckError> {
     if h.tag() == ETAG_PROJ {
         match view_proj(pers, st, h) {
@@ -1528,8 +1545,8 @@ pub fn fold_head(pers: &PersTier, st: &mut AState, h: &EIdx) -> Result<Option<EI
 // Specialising a normalised body
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:361-365 closeLams
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:634-639 closeLamsNAt` — `n` λs of domain `z` around `b`.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:365-369 closeLams
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:645-650 closeLamsNAt` — `n` λs of domain `z` around `b`.
 pub fn close_lams_at(
     pers: &PersTier,
     st: &mut AState,
@@ -1547,7 +1564,7 @@ pub fn close_lams_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:361-365 closeLams
+/// con-leche: ConLeche/Cached/LoopSpec.lean:365-369 closeLams
 /// Lean twin: `proof/ConRon/Arena/Inductives/GenRec.lean:87-91 closeLams` — `n` λs around `b`.
 pub fn close_lams(pers: &PersTier, st: &mut AState, n: u64, b: &EIdx) -> Result<EIdx, CheckError> {
     match zero_level(st) {
@@ -1561,8 +1578,8 @@ pub fn close_lams(pers: &PersTier, st: &mut AState, n: u64, b: &EIdx) -> Result<
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:367-370 lamCount
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:647-655 lamCountFrom` — `n` and the number of leading λs.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:371-374 lamCount
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:658-666 lamCountFrom` — `n` and the number of leading λs.
 pub fn lam_count_from(
     pers: &PersTier,
     st: &AState,
@@ -1582,14 +1599,14 @@ pub fn lam_count_from(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:367-370 lamCount
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:657-658 lamCount` — the number of leading λs.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:371-374 lamCount
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:668-669 lamCount` — the number of leading λs.
 pub fn lam_count(pers: &PersTier, st: &AState, e: &EIdx) -> Result<u64, CheckError> {
     lam_count_from(pers, st, CORE_WALK_FUEL, e, 0)
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:372-375 withLamBody
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:660-671 withLamBody` — `v` with the body under its `k`
+/// con-leche: ConLeche/Cached/LoopSpec.lean:376-379 withLamBody
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:671-682 withLamBody` — `v` with the body under its `k`
 /// leading λs replaced by `w`.
 pub fn with_lam_body(
     pers: &PersTier,
@@ -1615,8 +1632,8 @@ pub fn with_lam_body(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:377-385 specRuleBodyM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:673-680 appBVars` — `f` applied to the bound variables
+/// con-leche: ConLeche/Cached/LoopSpec.lean:381-389 specRuleBodyM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:684-691 appBVars` — `f` applied to the bound variables
 /// `#(k - 1) … #0`.
 pub fn app_bvars(pers: &PersTier, st: &mut AState, f: &EIdx, k: u64) -> Result<EIdx, CheckError> {
     if k == 0 {
@@ -1634,8 +1651,8 @@ pub fn app_bvars(pers: &PersTier, st: &mut AState, f: &EIdx, k: u64) -> Result<E
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:377-385 specRuleBodyM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:682-687 specRuleBodyAt` — the stored rule's body `body` at
+/// con-leche: ConLeche/Cached/LoopSpec.lean:381-389 specRuleBodyM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:693-698 specRuleBodyAt` — the stored rule's body `body` at
 /// the prefix, with the specialised recursor at its parameters for the induction hypotheses' prefix.
 pub fn spec_rule_body_at(
     pers: &PersTier,
@@ -1661,8 +1678,8 @@ pub fn spec_rule_body_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:377-385 specRuleBodyM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:689-700 specRuleBody` — **the rule of the specialised
+/// con-leche: ConLeche/Cached/LoopSpec.lean:381-389 specRuleBodyM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:700-711 specRuleBody` — **the rule of the specialised
 /// recursor number `i`** (`sr`, without projections) for the constructor of `rl`, before
 /// normalisation.
 pub fn spec_rule_body(
@@ -1691,8 +1708,8 @@ pub fn spec_rule_body(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:387-393 getProjSpecsM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:702-711 getProjSpecs` — the specialised recursor number
+/// con-leche: ConLeche/Cached/LoopSpec.lean:391-397 getProjSpecsM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:713-722 getProjSpecs` — the specialised recursor number
 /// `i`, projected by `projs[q..]`.
 pub fn get_proj_specs(
     st: &mut AState,
@@ -1713,8 +1730,8 @@ pub fn get_proj_specs(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:395-403 specAppM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:713-720 appVars` — `f` applied to the bound variables
+/// con-leche: ConLeche/Cached/LoopSpec.lean:403-411 specAppM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:724-731 appVars` — `f` applied to the bound variables
 /// `ps[q..]`.
 pub fn app_vars(
     pers: &PersTier,
@@ -1738,8 +1755,8 @@ pub fn app_vars(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:395-403 specAppM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:722-730 specApp` — the recursor `c.{us}` at the prefix
+/// con-leche: ConLeche/Cached/LoopSpec.lean:403-411 specAppM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:733-741 specApp` — the recursor `c.{us}` at the prefix
 /// `pre`, projected (`projs`) and applied to `args[s..]`, as its specialised recursor's
 /// application.
 #[allow(clippy::too_many_arguments)]
@@ -1779,16 +1796,16 @@ pub fn spec_app(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:407-435 specialiseM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:732-734 setEidx` — `args` with `x` at position `i`.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:415-443 specialiseM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:743-745 setEidx` — `args` with `x` at position `i`.
 pub fn set_eidx(args: &Vec<EIdx>, i: usize, x: EIdx) -> Vec<EIdx> {
     let mut out: Vec<EIdx> = eidx_copy_upto(args, i, 0, Vec::with_capacity(args.len()));
     out.push(x);
     eidx_copy_upto(args, args.len(), i + 1, out)
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:407-435 specialiseM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:736-742 anyNonBVar` — is one of `args[i..k]` no variable?
+/// con-leche: ConLeche/Cached/LoopSpec.lean:415-443 specialiseM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:747-753 anyNonBVar` — is one of `args[i..k]` no variable?
 pub fn any_non_bvar(args: &Vec<EIdx>, i: usize, k: usize) -> bool {
     if i < k && i < args.len() {
         if args[i].tag() == ETAG_BVAR {
@@ -1801,8 +1818,8 @@ pub fn any_non_bvar(args: &Vec<EIdx>, i: usize, k: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:407-435 specialiseM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:744-752 instPre` — `pre[i..]` at the parameters
+/// con-leche: ConLeche/Cached/LoopSpec.lean:415-443 specialiseM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:755-763 instPre` — `pre[i..]` at the parameters
 /// `args[..k]`, after `out`.
 pub fn inst_pre(
     pers: &PersTier,
@@ -1828,8 +1845,8 @@ pub fn inst_pre(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:407-435 specialiseM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:756-766 specialise` — **specialise what a head-normalised
+/// con-leche: ConLeche/Cached/LoopSpec.lean:415-443 specialiseM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:767-777 specialise` — **specialise what a head-normalised
 /// body is stuck on**: the recursor at its head, through projections and major premises, becomes
 /// its specialised recursor.
 pub fn specialise(
@@ -1860,8 +1877,8 @@ pub fn specialise(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:407-435 specialiseM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:768-788 specialiseConst` — at a constant: a stored recursor
+/// con-leche: ConLeche/Cached/LoopSpec.lean:415-443 specialiseM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:779-799 specialiseConst` — at a constant: a stored recursor
 /// that can be specialised.
 pub fn specialise_const(
     pers: &PersTier,
@@ -1914,8 +1931,8 @@ pub fn specialise_const(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:407-435 specialiseM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:790-809 specialiseSpec` — at a specialised recursor: one
+/// con-leche: ConLeche/Cached/LoopSpec.lean:415-443 specialiseM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:801-820 specialiseSpec` — at a specialised recursor: one
 /// with a parameter that is no variable here is specialised to its value too.
 pub fn specialise_spec(
     pers: &PersTier,
@@ -1964,8 +1981,8 @@ pub fn specialise_spec(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:445-453 specialiseHeadM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:811-830 specialiseHead` — the spine `e` with the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:453-461 specialiseHeadM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:822-841 specialiseHead` — the spine `e` with the
 /// projection at its head specialised.
 pub fn specialise_head(
     pers: &PersTier,
@@ -2011,10 +2028,16 @@ pub fn specialise_head(
 // The hypotheses and the hot definitions
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:459-465 markHypM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:836-847 markHyp` — record `a` where it is an induction
-/// hypothesis: closed, and headed by the recursor `c`.
-pub fn mark_hyp(pers: &PersTier, st: &mut AState, c: &NIdx, a: &EIdx) -> Result<(), CheckError> {
+/// con-leche: ConLeche/Cached/LoopSpec.lean:467-474 markHypM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:847-858 markHyp` — record `a` where it is an induction
+/// hypothesis, from the rule for `cj`: closed, and headed by the recursor `c`.
+pub fn mark_hyp(
+    pers: &PersTier,
+    st: &mut AState,
+    c: &NIdx,
+    cj: &NIdx,
+    a: &EIdx,
+) -> Result<(), CheckError> {
     match get_app_fn(pers, st, CORE_WALK_FUEL, a) {
         Err(er) => Err(er),
         Ok(h) => {
@@ -2027,7 +2050,7 @@ pub fn mark_hyp(pers: &PersTier, st: &mut AState, c: &NIdx, a: &EIdx) -> Result<
                                 Err(er) => Err(er),
                                 Ok(true) => Ok(()),
                                 Ok(false) => {
-                                    hyps_set(st, a);
+                                    hyps_set(st, a, cj);
                                     Ok(())
                                 }
                             }
@@ -2043,12 +2066,13 @@ pub fn mark_hyp(pers: &PersTier, st: &mut AState, c: &NIdx, a: &EIdx) -> Result<
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:467-470 markHypsGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:849-859 markHypsGo` — along the spine.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:476-479 markHypsGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:860-870 markHypsGo` — along the spine.
 pub fn mark_hyps_go(
     pers: &PersTier,
     st: &mut AState,
     c: &NIdx,
+    cj: &NIdx,
     fuel: u64,
     e: &EIdx,
 ) -> Result<(), CheckError> {
@@ -2058,9 +2082,9 @@ pub fn mark_hyps_go(
         match view_app(pers, st, e) {
             None => fail_dangling_e(),
             Some((f, a)) => {
-                match mark_hyp(pers, st, c, &a) {
+                match mark_hyp(pers, st, c, cj, &a) {
                     Err(er) => Err(er),
-                    Ok(()) => mark_hyps_go(pers, st, c, fuel - 1, &f),
+                    Ok(()) => mark_hyps_go(pers, st, c, cj, fuel - 1, &f),
                 }
             }
         }
@@ -2069,21 +2093,27 @@ pub fn mark_hyps_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:472-475 markHypsM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:861-865 markHyps` — record the induction hypotheses among
-/// the arguments of an ι step's reduct.  The flag is the run's (`Pins::loop_partial_eval`,
-/// con-leche's `LoopState.enabled`).
+/// con-leche: ConLeche/Cached/LoopSpec.lean:481-484 markHypsM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:872-876 markHyps` — record the induction hypotheses among
+/// the arguments of an ι step's reduct, from the rule for `cj`.  The flag is the run's
+/// (`Pins::loop_partial_eval`, con-leche's `LoopState.enabled`).
 #[inline(always)]
-pub fn mark_hyps(pers: &PersTier, st: &mut AState, c: &NIdx, e: &EIdx) -> Result<(), CheckError> {
+pub fn mark_hyps(
+    pers: &PersTier,
+    st: &mut AState,
+    c: &NIdx,
+    cj: &NIdx,
+    e: &EIdx,
+) -> Result<(), CheckError> {
     if st.pins.loop_partial_eval {
-        mark_hyps_go(pers, st, c, CORE_WALK_FUEL, e)
+        mark_hyps_go(pers, st, c, cj, CORE_WALK_FUEL, e)
     } else {
         Ok(())
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:482-485 ruleNatVar
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:867-871 ruleNatVar` — the variable that is the field, in
+/// con-leche: ConLeche/Cached/LoopSpec.lean:491-494 ruleNatVar
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:878-882 ruleNatVar` — the variable that is the field, in
 /// a rule for `Nat.succ`.
 pub fn rule_nat_var(st: &AState, first: bool, ctor: &NIdx) -> Result<Option<u64>, CheckError> {
     match pin_nat_succ(st) {
@@ -2098,8 +2128,8 @@ pub fn rule_nat_var(st: &AState, first: bool, ctor: &NIdx) -> Result<Option<u64>
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:873-878 IBodySave` — the memos for open terms and the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:200-211 inBodyM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:884-889 IBodySave` — the memos for open terms and the
 /// variable, set aside for the normalisation of one body, or for a call of the core outside of the loop.
 pub struct BodySave {
     pub open_core_c: HashMap<EIdx, EIdx>,
@@ -2107,9 +2137,9 @@ pub struct BodySave {
     pub nat_var: Option<u64>,
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM
-/// con-leche: ConLeche/Cached/LoopSpec.lean:209-213 outsideM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:880-890 enterBody` — into a body in which `v` is the
+/// con-leche: ConLeche/Cached/LoopSpec.lean:200-211 inBodyM
+/// con-leche: ConLeche/Cached/LoopSpec.lean:213-217 outsideM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:891-901 enterBody` — into a body in which `v` is the
 /// field of the rule for `Nat.succ`; with `None`, out of the loop: into no body, for a call of the plain
 /// core.  The loops' other tables stay, and grow.
 pub fn enter_body(st: &mut AState, v: Option<u64>) -> BodySave {
@@ -2120,16 +2150,16 @@ pub fn enter_body(st: &mut AState, v: Option<u64>) -> BodySave {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:892-895 leaveBody` — and back.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:200-211 inBodyM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:903-906 leaveBody` — and back.
 pub fn leave_body(st: &mut AState, b: BodySave) {
     st.caches.loops.open_core_c = b.open_core_c;
     st.caches.loops.open_whnf_c = b.open_whnf_c;
     st.caches.loops.nat_var = b.nat_var
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:487-491 litOpArity?
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:897-905 litOpArity?` — the number of arguments of an
+/// con-leche: ConLeche/Cached/LoopSpec.lean:496-500 litOpArity?
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:908-916 litOpArity?` — the number of arguments of an
 /// operation the core computes on literals.
 pub fn lit_op_arity(st: &mut AState, c: &NIdx) -> Result<Option<u64>, CheckError> {
     match nat_bin_op_of_name(st, c) {
@@ -2157,8 +2187,8 @@ pub fn lit_op_arity(st: &mut AState, c: &NIdx) -> Result<Option<u64>, CheckError
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:493-500 isPendingLitOp
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:907-914 isPendingLitOp` — an operation the core computes on
+/// con-leche: ConLeche/Cached/LoopSpec.lean:502-509 isPendingLitOp
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:918-925 isPendingLitOp` — an operation the core computes on
 /// literals that is not to be unfolded: an argument is a variable (`opn`) or missing, and can be a literal
 /// later.  At the head of a body (`body`), which may be applied to further arguments, one at its number of
 /// arguments is left alone too: only its instance is computed, or unfolded.
@@ -2170,8 +2200,8 @@ pub fn is_pending_lit_op(st: &mut AState, body: bool, opn: bool, c: &NIdx, nargs
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:918-934 calleesGo` — add the definitions `e` mentions to
+/// con-leche: ConLeche/Cached/LoopSpec.lean:511-535 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:929-945 calleesGo` — add the definitions `e` mentions to
 /// `out` (a memoised walk, `seen` the nodes seen).
 pub fn callees_go(
     pers: &PersTier,
@@ -2207,8 +2237,8 @@ pub fn callees_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:918-934 calleesGo` — the walk's memo, read.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:511-535 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:929-945 calleesGo` — the walk's memo, read.
 pub fn seen_get(seen: &HashMap<EIdx, bool>, e: &EIdx) -> bool {
     match seen.get(e) {
         Some(_) => true,
@@ -2216,8 +2246,8 @@ pub fn seen_get(seen: &HashMap<EIdx, bool>, e: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:936-956 calleesNode` — the arms, past the probe.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:511-535 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:947-967 calleesNode` — the arms, past the probe.
 pub fn callees_node(
     pers: &PersTier,
     st: &AState,
@@ -2274,8 +2304,8 @@ pub fn callees_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:960-964 callees` — the definitions `e` mentions, after
+/// con-leche: ConLeche/Cached/LoopSpec.lean:511-535 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:971-975 callees` — the definitions `e` mentions, after
 /// `out`.
 pub fn callees(
     pers: &PersTier,
@@ -2288,8 +2318,8 @@ pub fn callees(
     callees_go(pers, st, fe, &mut seen, CORE_WALK_FUEL, e, out)
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:528-545 hotClosure
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:966-983 hotClosure` — the names `work[i..]` become hot,
+/// con-leche: ConLeche/Cached/LoopSpec.lean:537-554 hotClosure
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:977-994 hotClosure` — the names `work[i..]` become hot,
 /// and with a definition without λs the definitions in its value, transitively: `work` grows.
 pub fn hot_closure(
     pers: &PersTier,
@@ -2327,8 +2357,8 @@ pub fn hot_closure(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:547-551 markHotM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:985-989 markHot` — the definitions a normalised body
+/// con-leche: ConLeche/Cached/LoopSpec.lean:556-560 markHotM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:996-1000 markHot` — the definitions a normalised body
 /// mentions are hot.
 pub fn mark_hot(pers: &PersTier, st: &mut AState, fe: &IFEnv, e: &EIdx) -> Result<(), CheckError> {
     match callees(pers, st, fe, e, Vec::new()) {

@@ -923,7 +923,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16532-L16551)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16583-L16602)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -987,11 +987,11 @@ declaration guards `allLevelParamsDefined` and `constsResolve`, and the
 projection guard's window query `hasLooseBVarIn`, thread their memo as an
 argument, as con-leche does, and the port parks it in the state
 between calls, moving it out and emptying it at each entry
-([`take_walk_memo`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L684-L731)),
+([`take_walk_memo`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L724-L771)),
 or dropping it outright past 2¹⁶ slots.
 
 **Per-declaration caches**
-([`Caches`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L530-L594)).
+([`Caches`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L570-L634)).
 These are con-leche's memo tables:
 
 * `whnfCore`, `whnf`, `infer` and `inferIO`, each `EIdx ↦ EIdx`.
@@ -1013,14 +1013,17 @@ These are con-leche's memo tables:
 
 **The tables of the loops.**  A recursor that fires repeatedly on its own
 induction hypotheses is a loop.  Inside `whnf`, con-leche specialises such a
-recursor to its parameters, motives and minor premises, normalises its rules once
-and fires those, and con-ron does the same at the same steps.  A normalised
+recursor to its parameters, motives and minor premises, and con-ron does the same at
+the same steps.  A rule of the specialised recursor fires as it stands the first time,
+where the ι step that produced the induction hypothesis counts as a firing; the second
+time it is normalised, once, and every later step uses the result.  A normalised
 rule may be applied to further arguments when it fires, so an operation on literals
 at its head is left alone: the rule's instance computes it, or unfolds it.  The record
 `LoopState` in the per-declaration caches holds what this needs: the specialised
-recursors and their normalised rules, the induction hypotheses that ι steps have
-produced, the definitions that the rules call with their normalised values, and
-memos of `whnf`'s loop that no other caller reads.  A specialised recursor is an
+recursors, the rules that have fired and the normalised ones, the induction hypotheses
+that ι steps have produced, each with its rule's constructor, the definitions that the
+rules call with their normalised values, and memos of `whnf`'s loop that no other caller
+reads.  A specialised recursor is an
 ordinary stored `fvar` node, of an index that no input can contain, as in
 con-leche; whether a term mentions one is read off its derived column.  Every
 answer that leaves `whnf` has these nodes replaced by the recursors they stand for.
@@ -1416,11 +1419,11 @@ and the Rust, which is fixed by making the two programs agree, not by
 adding an invariant.
 
 **The relation.**
-[`AStateRel₀`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L460-L474)
+[`AStateRel₀`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L474-L488)
 relates the Rust `AState` to the twin's field by field (store, memos,
 caches, pins): the same data, abstracted by functions such as `absEIdx` and,
 for hash maps, by the map they represent.
-[`AStateInv`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L483-L488)
+[`AStateInv`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L497-L502)
 holds the Rust-only invariants, such as each hash map's own well-formedness.
 
 **The statement.**  A state-threading Rust function is specified by

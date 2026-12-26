@@ -232,7 +232,7 @@ theorem iotaFireIn_sim (hs : CRel env fe s cs) {mI rP : Nat} {isK : Bool} (cnP :
       let body ← Cached.ruleBodyAtM (mkFEnv env) c' cj c' cj us'
       let vs ← pure (Cached.iotaValsAt pn A rP M cnP)
       let red ← pure (Cached.instRevRangeAt (Cached.isOpen e') body vs 0 vs.size)
-      Cached.markHypsM c' red
+      Cached.markHypsM c' cj red
       pure (some red)) := by
   obtain rfl : rl'.ctor = cj := eq_of_beq (by simpa using List.find?_some hf')
   have hsz := ha.size
@@ -245,6 +245,7 @@ theorem iotaFireIn_sim (hs : CRel env fe s cs) {mI rP : Nat} {isK : Bool} (cnP :
     fun body s₂ hb hs₂ hx _ => ?_
   have hc := (RelMono.mono hx hc : DenN _ _ _)
   have he := (RelMono.mono hx he : DenE _ _ _)
+  have hj := (RelMono.mono hx hl.ctor : DenN _ _ _)
   have hv := iotaValsAt_rel' (RelMono.mono hx hpn : DenE _ _ _) (RelMono.mono hx ha)
     (RelMono.mono hx hm) rP cnP
   rw [hsz] at hv

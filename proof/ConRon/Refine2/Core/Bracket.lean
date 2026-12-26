@@ -381,31 +381,34 @@ theorem loop_state_reset {rl rl' : arena.core_state.LoopState} (hinv : LoopState
   obtain ⟨t9, e9, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t10, e10, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t11, e11, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t12, e12, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain rfl := (Result.ok_injective h).symm
   exact ⟨⟨reset_map_rel hinv.hyps e0, rfl, rfl,
       reset_map_rel hinv.specIx e1,
       reset_map_rel hinv.projIx e2,
       reset_map_rel hinv.ruleC e3,
-      reset_map_rel hinv.hot e4,
-      reset_map_rel hinv.hotC e5,
-      reset_map_rel hinv.coreC e6,
-      reset_map_rel hinv.whnfC e7,
-      reset_map_rel hinv.openCoreC e8,
-      reset_map_rel hinv.openWhnfC e9, rfl,
-      reset_map_rel hinv.outC e10,
-      reset_map_rel hinv.inC e11⟩,
+      reset_map_rel hinv.fired e4,
+      reset_map_rel hinv.hot e5,
+      reset_map_rel hinv.hotC e6,
+      reset_map_rel hinv.coreC e7,
+      reset_map_rel hinv.whnfC e8,
+      reset_map_rel hinv.openCoreC e9,
+      reset_map_rel hinv.openWhnfC e10, rfl,
+      reset_map_rel hinv.outC e11,
+      reset_map_rel hinv.inC e12⟩,
     ⟨reset_map_inv hinv.hyps e0,
       reset_map_inv hinv.specIx e1,
       reset_map_inv hinv.projIx e2,
       reset_map_inv hinv.ruleC e3,
-      reset_map_inv hinv.hot e4,
-      reset_map_inv hinv.hotC e5,
-      reset_map_inv hinv.coreC e6,
-      reset_map_inv hinv.whnfC e7,
-      reset_map_inv hinv.openCoreC e8,
-      reset_map_inv hinv.openWhnfC e9,
-      reset_map_inv hinv.outC e10,
-      reset_map_inv hinv.inC e11⟩⟩
+      reset_map_inv hinv.fired e4,
+      reset_map_inv hinv.hot e5,
+      reset_map_inv hinv.hotC e6,
+      reset_map_inv hinv.coreC e7,
+      reset_map_inv hinv.whnfC e8,
+      reset_map_inv hinv.openCoreC e9,
+      reset_map_inv hinv.openWhnfC e10,
+      reset_map_inv hinv.outC e11,
+      reset_map_inv hinv.inC e12⟩⟩
 
 theorem mode_memos_reset {rm rm' : arena.core_state.ModeMemos} (hinv : ModeMemosInv rm)
     (h : arena.core_state.ModeMemos.reset rm = ok rm') :

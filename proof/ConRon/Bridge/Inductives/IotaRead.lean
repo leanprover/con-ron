@@ -255,7 +255,7 @@ theorem liftFast_run {s s' : AState} {amt c : Nat} {e r : EIdx} {eP : Expr}
     (hok : CheckOK lim env fe s) (he : denoteE s.store e = some eP)
     (hrun : liftLooseBVarsFast coreWalkFuel amt c e s = .ok (r, s')) :
     CoreStep lim env fe s s' ∧ denoteE s'.store r = some (eP.liftLooseBVars amt c) := by
-  obtain ⟨q1, q2, -, q4, q5, -, -, q8⟩ := AM.of_run (P := fun t => t = s) rfl hrun
+  obtain ⟨q1, q2, -, q4, q5, -, q8⟩ := AM.of_run (P := fun t => t = s) rfl hrun
     (ExprOps.liftLooseBVarsFast_spec coreWalkFuel amt c s e hok.state (by rw [he]; rfl))
   exact ⟨⟨hok.mono q1 q2 q4 q5, q2, q5⟩, q8 eP he⟩
 

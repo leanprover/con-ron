@@ -105,12 +105,13 @@ structure ISpecRec where
   /-- The specialised recursor without the projections (its own number if it has none). -/
   root : Nat
 
-/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState — **the loops of a declaration**: what
+/-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState — **the loops of a declaration**: what
 the core has found to loop and has specialised so far.  Whether loops are looked for at all
 (con-leche's `enabled`) is the run's constant here (`Pins.loopPartialEval`). -/
 structure ILoopState where
-  /-- The induction hypotheses that ι steps have produced: reducing one of them is a loop. -/
-  hyps : Std.HashMap EIdx Bool
+  /-- The induction hypotheses that ι steps have produced, each with the constructor whose rule has
+  produced it: reducing one of them is a loop, in which that rule has fired. -/
+  hyps : Std.HashMap EIdx NIdx
   /-- There is one. -/
   hasHyps : Bool
   /-- The specialised recursors, by number. -/
@@ -122,6 +123,9 @@ structure ILoopState where
   /-- The normalised rules, by number, constructor and number of extra arguments: the λ-closed body
   over the parameters and the constructor's fields. -/
   ruleC : Std.HashMap (Nat × NIdx × Nat) EIdx
+  /-- The rules that have fired, by the number of the recursor without projections
+  (`ISpecRec.root`) and the constructor. -/
+  fired : Std.HashMap (Nat × NIdx) Bool
   /-- The hot definitions: those a loop's normalised rules call. -/
   hot : Std.HashMap NIdx Bool
   /-- The hot definitions' normalised values, by name, levels and number of extra arguments. -/
@@ -143,12 +147,12 @@ structure ILoopState where
   of them. -/
   inC : Std.HashMap EIdx EIdx
 
-/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState — no loop yet. -/
-def ILoopState.empty : ILoopState := ⟨∅, false, #[], ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, none, ∅, ∅⟩
+/-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState — no loop yet. -/
+def ILoopState.empty : ILoopState := ⟨∅, false, #[], ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, none, ∅, ∅⟩
 
 /-! ## The record -/
 
-/-- con-leche: ConLeche/Cached/StateC.lean:220-232 ModeMemos — **the
+/-- con-leche: ConLeche/Cached/StateC.lean:224-236 ModeMemos — **the
 mode-dependent memos**: the six entry-point tables, whose entries are results
 of the knot at ONE mode.  The level verdicts, the stored-constant caches and
 the readback memos are functions of their keys alone and are not among them.
@@ -165,11 +169,11 @@ structure ModeMemos where
   /-- The loops' tables (`ILoopState`). -/
   loops : ILoopState
 
-/-- con-leche: ConLeche/Cached/StateC.lean:220-232 ModeMemos — the empty set
+/-- con-leche: ConLeche/Cached/StateC.lean:224-236 ModeMemos — the empty set
 (each of con-leche's six fields defaults to `{}`). -/
 def ModeMemos.empty : ModeMemos := ⟨∅, ∅, ∅, ∅, ∅, ∅, ILoopState.empty⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:342-384 CState — the
+/-- con-leche: ConLeche/Cached/StateC.lean:346-388 CState — the
 per-declaration caches of the arena checker, in one record beside
 `Monad.lean`'s per-call `Memos`.  Keeping the two apart is deliberate: the
 per-call clear (`inst1Clear` and its ten siblings) and the per-declaration
@@ -228,14 +232,14 @@ structure Caches where
   /-- The declaration's loops (con-leche `CState.loops`). -/
   loops : ILoopState
 
-/-- con-leche: ConLeche/Cached/StateC.lean:342-384 CState — the empty
+/-- con-leche: ConLeche/Cached/StateC.lean:346-388 CState — the empty
 cache set: what a fresh run and every declaration start from. -/
 def Caches.empty : Caches := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ModeMemos.empty,
   ILoopState.empty⟩
 
 instance : Inhabited Caches := ⟨Caches.empty⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:600-602 CState.modeMemos — the
+/-- con-leche: ConLeche/Cached/StateC.lean:604-606 CState.modeMemos — the
 plain tower's mode memos, read out of the record. -/
 def Caches.modeMemos (c : Caches) : ModeMemos :=
   ⟨c.whnfCoreC, c.whnfCoreCheapC, c.whnfC, c.inferC, c.inferIOC, c.defeqC, c.loops⟩

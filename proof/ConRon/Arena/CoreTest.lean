@@ -817,6 +817,21 @@ private def loopAnswers (e : ConLeche.Expr) (v : Option ConLeche.Expr) : Bool :=
 -- without it the operation is computed, and refused
 #guard loopAnswers (loopT (appsT (.const ConLeche.natMulName []) [refusedT, numT 0])) none
 
+/-- con-leche: none — the loop with the refused operation at its exit, run twice at different further
+arguments: its answers, and after each run whether the exit's rule has been normalised. -/
+private def exitTwice : Except CheckError (List (EIdx × Bool)) :=
+  (·.1) <$> runLit maxNatSizeDefault true do
+    let fe ← mkIFEnvLits ⟨← internConsts mulCL.consts, []⟩
+    let zero ← internName ConLeche.natZeroName
+    [7, 8].mapM fun n => do
+      let e := .app (loopT (appsT (.const ConLeche.natMulName []) [refusedT, numT 0])) (numT n)
+      let w ← whnf MU fe F 0 (← internExprT e)
+      unless w == (← internExprT (.app zeroE (numT n))) do fail (.internal "exitTwice")
+      pure (w, (← ruleCProbe (0, zero, 1)).isSome)
+
+-- the exit fires once in a run: as it is stored in the first, normalised in the second
+#guard (exitTwice.toOption.map (·.map (·.2))) == some [false, true]
+
 end Literals
 
 end ConRon.Arena

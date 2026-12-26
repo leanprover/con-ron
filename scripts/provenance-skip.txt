@@ -129,6 +129,14 @@ ConLeche/Cached/ExprOpsC.lean ReentListP con-leche's task #576 pair avoidance fo
 ConLeche/Cached/ExprOpsC.lean reentRevP con-leche's task #576 pair avoidance for a leaf child of the cached substitution walks (`Squash` pair allocation, Lean runtime engineering); the port's walks (`arena::expr_ops::instantiate_list_go` and kin) return a bare `EIdx` with the memo in the state, so a leaf child costs no pair to begin with (task #152).
 ConLeche/Cached/ExprOpsC.lean ReentRevP con-leche's task #576 pair avoidance for a leaf child of the cached substitution walks (`Squash` pair allocation, Lean runtime engineering); the port's walks (`arena::expr_ops::instantiate_list_go` and kin) return a bare `EIdx` with the memo in the state, so a leaf child costs no pair to begin with (task #152).
 ConLeche/Cached/ExprOpsC.lean ResXP0 The cursor-free instance of it.
+ConLeche/Cached/ExprOpsC.lean substLiftP con-leche's task #695, one memo for a substitution of open values and the lifts of its values, so that equal copies are one object: what a node is rebuilt by.  The port interns every node, so equal copies are one handle, and keeps the two memos `Memos::inst1_l_c` and `Memos::lift_c`.
+ConLeche/Cached/ExprOpsC.lean LEnt The self-proving entry of that memo; as `PEnt`.
+ConLeche/Cached/ExprOpsC.lean MemoL That memo; as `substLiftP`.
+ConLeche/Cached/ExprOpsC.lean ResL A walk's result beside it; as `ResXP`.
+ConLeche/Cached/ExprOpsC.lean lkey Its packed address, amount and cursor; as `pkey`.
+ConLeche/Cached/ExprOpsC.lean MemoL.insert Its insert; as `substLiftP`.
+ConLeche/Cached/ExprOpsC.lean MemoL.shared Its probe; as `substLiftP`.
+ConLeche/Cached/ExprOpsC.lean liftValueP The lift of a value at an occurrence under `d` binders, probed in that memo; the port's is `arena::expr_ops::lift_loose_bvars_fast`, which returns the value itself at `d = 0` too.
 ConLeche/Cached/ExprOpsC.lean BEnt The `Bool` walks' self-proving entry; as `PEnt`.
 ConLeche/Cached/ExprOpsC.lean BEnt.hit Validates one; as `PEnt.hit`.
 ConLeche/Cached/ExprOpsC.lean BTab The `Bool` walks' table; as `HTab`.

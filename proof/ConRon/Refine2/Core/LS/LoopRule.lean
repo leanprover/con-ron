@@ -177,7 +177,26 @@ theorem norm_under_lams_aux {f : Nat} (hk : KnotRel f) (n : Nat) :
   rw [arena.core.spec_rule_proj, specRuleProj]
   lockstep_c2
 
-@[lockstep] theorem spec_rule_ls {f : Nat} (hk : KnotRel f)
+@[lockstep] theorem norm_spec_rule_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth i sr rl ex lst}
+    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.norm_spec_rule pers st mode eager lane fu fe depth i sr rl ex) lst
+      (normSpecRule (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absU i) (absSpecRec sr) (absIRecRule rl) (absU ex)) := by
+  rw [arena.core.norm_spec_rule, normSpecRule]
+  lockstep_c2
+
+@[lockstep] theorem spec_rule_stored_ls {pers st fe lfe sr rl lst}
+    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.spec_rule_stored pers st fe sr rl) lst
+      (specRuleStored lfe (absSpecRec sr) (absIRecRule rl)) := by
+  rw [arena.core.spec_rule_stored, specRuleStored]
+  lockstep_c2
+
+@[lockstep] theorem spec_rule_ls{f : Nat} (hk : KnotRel f)
     {pers st mode eager lane fu fe lfe depth i sr rl ex lst}
     (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :

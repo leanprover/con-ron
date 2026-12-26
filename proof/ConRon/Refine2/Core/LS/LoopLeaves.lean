@@ -482,35 +482,36 @@ theorem unspec_all (n : Nat) : UnspecLS n := by
 /-! ## The induction hypotheses -/
 
 @[lockstep] theorem mark_hyp_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (c : arena.handle.NIdx) (a : arena.handle.EIdx) :
-    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyp pers st c a) lst
-      (markHyp (absNIdx c) (absEIdx a)) := by
+    (hinv : AStateInv pers st) (c cj : arena.handle.NIdx) (a : arena.handle.EIdx) :
+    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyp pers st c cj a) lst
+      (markHyp (absNIdx c) (absNIdx cj) (absEIdx a)) := by
   rw [arena.loop_spec.mark_hyp, markHyp]
   lockstep
 
-theorem mark_hyps_go_aux (n : Nat) : ∀ {pers st lst} (c : arena.handle.NIdx) (fuel : Std.U64)
+theorem mark_hyps_go_aux (n : Nat) : ∀ {pers st lst} (c cj : arena.handle.NIdx) (fuel : Std.U64)
     (e : arena.handle.EIdx), fuel.val = n → AStateRel₀ pers st lst → AStateInv pers st →
-    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyps_go pers st c fuel e) lst
-      (markHypsGo (absNIdx c) n (absEIdx e)) := by
+    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyps_go pers st c cj fuel e) lst
+      (markHypsGo (absNIdx c) (absNIdx cj) n (absEIdx e)) := by
   induction n with
   | zero =>
-    intro pers st lst c fuel e hn hrel hinv
+    intro pers st lst c cj fuel e hn hrel hinv
     rw [arena.loop_spec.mark_hyps_go, markHypsGo, ite_eq_left (by scalar_tac)]
     lockstep
   | succ n ih =>
-    intro pers st lst c fuel e hn hrel hinv
+    intro pers st lst c cj fuel e hn hrel hinv
     rw [arena.loop_spec.mark_hyps_go, markHypsGo, ite_eq_right (by scalar_tac)]
     lockstep
 
 @[lockstep] theorem mark_hyps_go_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (c : arena.handle.NIdx) (fuel : Std.U64) (e : arena.handle.EIdx) :
-    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyps_go pers st c fuel e) lst
-      (markHypsGo (absNIdx c) (absU fuel) (absEIdx e)) := mark_hyps_go_aux _ c fuel e rfl hrel hinv
+    (hinv : AStateInv pers st) (c cj : arena.handle.NIdx) (fuel : Std.U64) (e : arena.handle.EIdx) :
+    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyps_go pers st c cj fuel e) lst
+      (markHypsGo (absNIdx c) (absNIdx cj) (absU fuel) (absEIdx e)) :=
+  mark_hyps_go_aux _ c cj fuel e rfl hrel hinv
 
 @[lockstep] theorem mark_hyps_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (c : arena.handle.NIdx) (e : arena.handle.EIdx) :
-    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyps pers st c e) lst
-      (markHyps (absNIdx c) (absEIdx e)) := by
+    (hinv : AStateInv pers st) (c cj : arena.handle.NIdx) (e : arena.handle.EIdx) :
+    LS pers (fun _ _ => True) (arena.loop_spec.mark_hyps pers st c cj e) lst
+      (markHyps (absNIdx c) (absNIdx cj) (absEIdx e)) := by
   rw [arena.loop_spec.mark_hyps, markHyps]
   refine LS.twin_get_bind ?_
   rw [hrel.pins.loopPartialEval]
