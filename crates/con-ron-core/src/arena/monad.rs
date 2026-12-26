@@ -236,13 +236,13 @@ pub struct Memos {
     pub hlbi_c: HashMap<EIdxNat, bool>,
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:564-567 instantiate1C
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:109-112 Memos.empty` — every walk
 /// starts from the empty memo (a cached walk's memo starts `none`), so this is what
 /// a top-level entry installs.  `HashMap::new` allocates nothing (task #35),
 /// so an empty table costs its header.
 impl Memos {
-    /// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
+    /// con-leche: ConLeche/Cached/ExprOpsC.lean:564-567 instantiate1C
     /// Lean twin: `proof/ConRon/Arena/Monad.lean:109-112 Memos.empty`.
     pub fn empty() -> Memos {
         Memos {
@@ -262,7 +262,7 @@ impl Memos {
         }
     }
 
-    /// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
+    /// con-leche: ConLeche/Cached/ExprOpsC.lean:564-567 instantiate1C
     /// Lean twin: `proof/ConRon/Arena/Monad.lean:109-112 Memos.empty` — the same
     /// value as `empty`, reached in place: `enter_scratch` runs this once per
     /// declaration, and `arena::core_state::reset_map`'s note is why the
@@ -296,7 +296,7 @@ impl Memos {
 // The state (`Monad.lean:110-126`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
+/// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:118-135 AState` — the checker
 /// state of (C): the arena, the per-call memo tables and — since task
 /// #97-P4c — the per-declaration caches (`whnfCore`, `whnf`, the two infer
@@ -1229,7 +1229,7 @@ pub fn intern_levels(
 // `:= ∅` term for term and allocates nothing (task #35).
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:531-562 instantiate1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:637-640 inst1Get` — probe the
 /// `instantiate1` memo.  The answer is owned, so the map's borrow ends with
 /// the lookup and the miss branch can take the state mutably again
@@ -1241,21 +1241,21 @@ pub fn inst1_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:531-562 instantiate1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:642-648 inst1Set` — record an
 /// `instantiate1` answer.
 pub fn inst1_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst1_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:564-567 instantiate1C
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:650-654 inst1Clear` — the memo is
 /// "dropped after each call, since it also depends on `v`".
 pub fn inst1_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst1_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:668-704 instantiateListXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:656-659 instLGet` — probe the
 /// `instantiateList` memo.
 pub fn inst_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1265,21 +1265,22 @@ pub fn inst_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:668-704 instantiateListXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:661-667 instLSet` — record an
 /// `instantiateList` answer.
 pub fn inst_l_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst_l_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:633-640 instantiateListC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:708-715 instantiateListC
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:669-673 instLClear` — drop the
 /// `instantiateList` memo (it depends on `vs`).
 pub fn inst_l_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst_l_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP
+/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::lift_get_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:675-678 liftGet` — probe the
 /// `liftLooseBVars` memo.
 pub fn lift_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1289,21 +1290,23 @@ pub fn lift_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP
+/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::lift_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:680-686 liftSet` — record a
 /// `liftLooseBVars` answer.
 pub fn lift_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.lift_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:328-332 liftLooseBVarsC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:418-425 liftLooseBVarsC
+/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::lift_clear_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:688-692 liftClear` — drop the
 /// `liftLooseBVars` memo (it depends on `amount`).
 pub fn lift_clear(st: &mut AState) {
     reset_map(&mut st.memos.lift_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:904-934 abstract1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:694-697 abs1Get` — probe the
 /// `abstract1` memo.
 pub fn abs1_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1313,21 +1316,22 @@ pub fn abs1_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:904-934 abstract1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:699-705 abs1Set` — record an
 /// `abstract1` answer.
 pub fn abs1_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.abs1_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:861-864 abstract1C
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:936-939 abstract1C
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:707-711 abs1Clear` — drop the
 /// `abstract1` memo (it depends on `d`).
 pub fn abs1_clear(st: &mut AState) {
     reset_map(&mut st.memos.abs1_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:375-384 enterLiftP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:449-458 enterLiftP
+/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::inst1_l_get_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:713-716 inst1LGet` — probe the
 /// `instantiateLift` memo.
 pub fn inst1_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1337,21 +1341,22 @@ pub fn inst1_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:375-384 enterLiftP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:449-458 enterLiftP
+/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::inst1_l_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:718-724 inst1LSet` — record an
 /// `instantiateLift` answer.
 pub fn inst1_l_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst1_l_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:420-424 instantiateLiftC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:495-499 instantiateLiftC
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:726-730 inst1LClear` — drop the
 /// `instantiateLift` memo (it depends on the values).
 pub fn inst1_l_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst1_l_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1321-1357 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:732-735 instLPGet` — probe the
 /// level-substitution memo.
 pub fn inst_lp_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1361,14 +1366,14 @@ pub fn inst_lp_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1321-1357 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:737-743 instLPSet` — record a
 /// level-substitution answer.
 pub fn inst_lp_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst_lp_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1284-1288 instLevelParams
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1359-1363 instLevelParams
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:745-750 instLPClear` — drop the
 /// level-substitution memo (it depends on `ks` and `us`).
 pub fn inst_lp_clear(st: &mut AState) {
@@ -1377,7 +1382,7 @@ pub fn inst_lp_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst_lp_ls_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1321-1357 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:752-755 instLPLGet` — probe the
 /// level-handle substitution memo.
 pub fn inst_lp_l_get(st: &AState, h: &LIdx) -> Option<LIdx> {
@@ -1387,14 +1392,14 @@ pub fn inst_lp_l_get(st: &AState, h: &LIdx) -> Option<LIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1321-1357 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:757-763 instLPLSet` — record a
 /// level-handle substitution.
 pub fn inst_lp_l_set(st: &mut AState, h: LIdx, r: &LIdx) {
     st.memos.inst_lp_l_c.insert(h, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1321-1357 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:765-768 instLPLsGet` — probe the
 /// level-LIST substitution memo.
 pub fn inst_lp_ls_get(st: &AState, h: &LsIdx) -> Option<LsIdx> {
@@ -1404,7 +1409,7 @@ pub fn inst_lp_ls_get(st: &AState, h: &LsIdx) -> Option<LsIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1321-1357 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:770-776 instLPLsSet` — record a
 /// level-LIST substitution.
 pub fn inst_lp_ls_set(st: &mut AState, h: LsIdx, r: &LsIdx) {

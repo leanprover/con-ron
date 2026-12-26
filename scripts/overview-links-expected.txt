@@ -1497,7 +1497,7 @@
 
 == crates/con-ron-core/src/arena/monad.rs#L298-L320
    298  
-   299  /// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
+   299  /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
    300  /// Lean twin: `proof/ConRon/Arena/Monad.lean:118-135 AState` — the checker
    301  /// state of (C): the arena, the per-call memo tables and — since task
    302  /// #97-P4c — the per-declaration caches (`whnfCore`, `whnf`, the two infer
@@ -1749,27 +1749,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L16532-L16551
- 16532  /// its eleven journals — P3 needs it to state that flushing is sound.
- 16533  pub fn flush_caches(st: &mut AState) {
- 16534      st.caches.reset();
- 16535  }
- 16536  
- 16537  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 16538  /// Lean twin: `proof/ConRon/Arena/Core.lean:4322-4330 dropScratch` —
- 16539  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 16540  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 16541  /// worker's store is frozen for its whole life, so between two jobs it is
- 16542  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 16543  /// is interned there.
- 16544  pub fn leave_record(st: &mut AState) {
- 16545      flush_caches(st);
- 16546      st.store.clear_scratch();
- 16547  }
- 16548  
- 16549  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 16550  /// Lean twin: `proof/ConRon/Arena/Core.lean:4332-4339 enterScratch` —
- 16551  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L16554-L16573
+ 16554  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 16555  pub fn flush_caches(st: &mut AState) {
+ 16556      st.caches.reset();
+ 16557  }
+ 16558  
+ 16559  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 16560  /// Lean twin: `proof/ConRon/Arena/Core.lean:4322-4330 dropScratch` —
+ 16561  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 16562  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 16563  /// worker's store is frozen for its whole life, so between two jobs it is
+ 16564  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 16565  /// is interned there.
+ 16566  pub fn leave_record(st: &mut AState) {
+ 16567      flush_caches(st);
+ 16568      st.store.clear_scratch();
+ 16569  }
+ 16570  
+ 16571  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 16572  /// Lean twin: `proof/ConRon/Arena/Core.lean:4332-4339 enterScratch` —
+ 16573  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L66-L89
     66  
@@ -1971,122 +1971,122 @@
     48  //! cutoff the original does not have needs its own licence proved.
     49  //!
 
-== crates/con-ron-core/src/arena/core_state.rs#L684-L731
-   684  /// con-leche: none — arena infrastructure (task #97-PERF-WALKMEMO)
-   685  /// The slot count past which `take_walk_memo` hands back a FRESH table
-   686  /// instead of a cleared one; see its note for how the value was chosen.
-   687  pub const WALK_MEMO_KEEP: usize = 1 << 16;
-   688  
-   689  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2520-2524 allLevelParamsDefinedC
-   690  /// con-leche: ConLeche/Cached/StateC.lean:756-758 constsResolveFC
-   691  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
-   692  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
-   693  /// **the parked walk memo, moved out of the state and emptied** (task
-   694  /// #97-PERF-WALKMEMO).  The slot is left holding `HashMap::new()` (which
-   695  /// allocates nothing) for the length of the walk, and the entry puts the
-   696  /// grown table back afterwards; either way the table this returns is empty,
-   697  /// so the walk starts where the twin's does.
-   698  ///
-   699  /// **nanoda's guard** (`nanoda_lib/src/expr.rs`, `inst`): a table past
-   700  /// `WALK_MEMO_KEEP` slots is dropped rather than kept, so that one huge walk
-   701  /// does not leave a huge table behind for every later call.  `reset_map`'s
-   702  /// `clear_fit` already decays such a table, one eighth of its high-water mark
-   703  /// a call, so the guard only decides which of the two is cheaper for an
-   704  /// outlier: re-growing from nothing, or `clear_fit`'s re-make at the decayed
-   705  /// size.  The threshold, measured on `Init` (`--verified --jobs=1`, one
-   706  /// `perf stat -e instructions:u` run each, all accepting 57 977):
-   707  ///
-   708  /// | `WALK_MEMO_KEEP` | instructions:u |
-   709  /// |---|---:|
-   710  /// | fresh `HashMap::new()` per call (before) | 211 976 016 505 |
-   711  /// | 2^10 slots (nanoda's 1024) | 208 379 555 799 |
-   712  /// | 2^12 | 206 572 063 910 |
-   713  /// | 2^14 | 205 851 105 938 |
-   714  /// | **2^16** | **205 785 515 243** |
-   715  /// | no guard (2^60) | 205 783 023 575 |
-   716  ///
-   717  /// A guard low enough to trip on ordinary calls gives the saving back — at
-   718  /// nanoda's 1024 more than half of it — because those calls re-grow by
-   719  /// doubling, which is exactly the cost this table exists to avoid.  2^16 is
-   720  /// the smallest power tried that costs nothing measurable on `Init` (2.5 M
-   721  /// instructions over no guard), so it only ever fires on an outlier.
-   722  pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
-   723      let m: HashMap<K, V> = core::mem::replace(slot, HashMap::new());
-   724      if m.capacity() > WALK_MEMO_KEEP {
-   725          HashMap::new()
-   726      } else {
-   727          let mut m2: HashMap<K, V> = m;
-   728          reset_map(&mut m2);
-   729          m2
-   730      }
-   731  }
+== crates/con-ron-core/src/arena/core_state.rs#L689-L736
+   689  /// con-leche: none — arena infrastructure (task #97-PERF-WALKMEMO)
+   690  /// The slot count past which `take_walk_memo` hands back a FRESH table
+   691  /// instead of a cleared one; see its note for how the value was chosen.
+   692  pub const WALK_MEMO_KEEP: usize = 1 << 16;
+   693  
+   694  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2595-2599 allLevelParamsDefinedC
+   695  /// con-leche: ConLeche/Cached/StateC.lean:760-762 constsResolveFC
+   696  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
+   697  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
+   698  /// **the parked walk memo, moved out of the state and emptied** (task
+   699  /// #97-PERF-WALKMEMO).  The slot is left holding `HashMap::new()` (which
+   700  /// allocates nothing) for the length of the walk, and the entry puts the
+   701  /// grown table back afterwards; either way the table this returns is empty,
+   702  /// so the walk starts where the twin's does.
+   703  ///
+   704  /// **nanoda's guard** (`nanoda_lib/src/expr.rs`, `inst`): a table past
+   705  /// `WALK_MEMO_KEEP` slots is dropped rather than kept, so that one huge walk
+   706  /// does not leave a huge table behind for every later call.  `reset_map`'s
+   707  /// `clear_fit` already decays such a table, one eighth of its high-water mark
+   708  /// a call, so the guard only decides which of the two is cheaper for an
+   709  /// outlier: re-growing from nothing, or `clear_fit`'s re-make at the decayed
+   710  /// size.  The threshold, measured on `Init` (`--verified --jobs=1`, one
+   711  /// `perf stat -e instructions:u` run each, all accepting 57 977):
+   712  ///
+   713  /// | `WALK_MEMO_KEEP` | instructions:u |
+   714  /// |---|---:|
+   715  /// | fresh `HashMap::new()` per call (before) | 211 976 016 505 |
+   716  /// | 2^10 slots (nanoda's 1024) | 208 379 555 799 |
+   717  /// | 2^12 | 206 572 063 910 |
+   718  /// | 2^14 | 205 851 105 938 |
+   719  /// | **2^16** | **205 785 515 243** |
+   720  /// | no guard (2^60) | 205 783 023 575 |
+   721  ///
+   722  /// A guard low enough to trip on ordinary calls gives the saving back — at
+   723  /// nanoda's 1024 more than half of it — because those calls re-grow by
+   724  /// doubling, which is exactly the cost this table exists to avoid.  2^16 is
+   725  /// the smallest power tried that costs nothing measurable on `Init` (2.5 M
+   726  /// instructions over no guard), so it only ever fires on an outlier.
+   727  pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
+   728      let m: HashMap<K, V> = core::mem::replace(slot, HashMap::new());
+   729      if m.capacity() > WALK_MEMO_KEEP {
+   730          HashMap::new()
+   731      } else {
+   732          let mut m2: HashMap<K, V> = m;
+   733          reset_map(&mut m2);
+   734          m2
+   735      }
+   736  }
 
-== crates/con-ron-core/src/arena/core_state.rs#L530-L594
-   530  /// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
-   531  /// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-229 Caches` — the
-   532  /// per-declaration caches of the arena checker, in one record beside
-   533  /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:
-   534  /// the per-call clear and the per-declaration drop are different operations
-   535  /// on different lifetimes.
-   536  pub struct Caches {
-   537      /// `whnfCore` at the node (con-leche `CState.whnfCoreC`).  The depth is
-   538      /// NOT in the key: a handle carries its own typing context, because an
-   539      /// `fvar` node carries its type (DESIGN.md §8.3, "Free variables").
-   540      pub whnf_core_c: HashMap<EIdx, EIdx>,
-   541      /// `whnfCore` at the node in the CHEAP-projection mode (con-leche
-   542      /// `CState.whnfCoreCheapC`, official `cheap_proj`): a separate table,
-   543      /// since the two modes' answers differ on a stuck projection.
-   544      pub whnf_core_cheap_c: HashMap<EIdx, EIdx>,
-   545      /// The full reduction loop at the node (`CState.whnfC`).
-   546      pub whnf_c: HashMap<EIdx, EIdx>,
-   547      /// Full-grade inference (`CState.inferC`).
-   548      pub infer_c: HashMap<EIdx, EIdx>,
-   549      /// **The io grade's own table** (`CState.inferIOC`): a hit here never
-   550      /// serves a full-`infer` query, and a full-`infer` hit never serves this
-   551      /// one.
-   552      pub infer_io_c: HashMap<EIdx, EIdx>,
-   553      /// Definitional equality at the ORDERED pair, with the verdict — both
-   554      /// signs, as con-leche's `defeqC` stores them.
-   555      pub defeq_c: HashMap<EIdxPair, bool>,
-   556      /// `Level.isEquiv`'s verdict at a pair of level handles.
-   557      pub lvl_eq_c: HashMap<LIdxPair, bool>,
-   558      /// `Level.isEquivList`'s verdict at a pair of universe-argument lists.
-   559      pub lvls_eq_c: HashMap<LsIdxPair, bool>,
-   560      /// A stored constant's TYPE at a universe instantiation.
-   561      pub const_ty_c: HashMap<NLsKey, EIdx>,
-   562      /// A stored definition's VALUE at a universe instantiation.
-   563      pub const_val_c: HashMap<NLsKey, EIdx>,
-   564      /// An iota rule's body under its `rulePrefix + nfields` λs at the
-   565      /// recursor's universe instantiation, keyed by the recursor, the rule's
-   566      /// constructor and the levels — the three data that determine it.
-   567      pub rule_body_c: HashMap<NNLsKey, EIdx>,
-   568      /// con-leche: none — arena infrastructure (task #97-P6-13)
-   569      /// **The readback memo DESIGN.md §8.3 promised** and nobody had built:
-   570      /// "`Level` ops … run on transient `Level` trees read back from `LIdx`
-   571      /// (*memoised readback per declaration*; levels are small)".  A level
-   572      /// handle's denotation is a function of the handle and of the tier it
-   573      /// names, so it is stable for exactly as long as the other tables
-   574      /// are, and `Caches::reset` is what makes that true.  The value is an
-   575      /// `Arc` tree, so a hit is one reference bump where a miss rebuilds the
-   576      /// whole tree node by node.
-   577      pub read_l_c: HashMap<LIdx, Level>,
-   578      /// con-leche: none — arena infrastructure (task #97-P6-13)
-   579      /// The same for a NAME handle (`readName`).
-   580      pub read_n_c: HashMap<NIdx, Name>,
-   581      /// con-leche: none — arena infrastructure (task #97-P6-13)
-   582      /// The same for an interned universe-argument LIST (`readLevels`).  A hit
-   583      /// is one `Vec` allocation and `n` reference bumps.
-   584      pub read_ls_c: HashMap<LsIdx, Vec<Level>>,
-   585      /// **The eager tower's mode memos** (con-leche `CState.eagerMemos`): the
-   586      /// six entry-point tables of the eager tower (the knot at `eager` true,
-   587      /// the `defeqE` slot), stored here between eager comparisons and swapped
-   588      /// in for each one (`arena::core::enter_eager`).  Kept for the declaration
-   589      /// like the plain ones, and apart from them: an eager entry never serves a
-   590      /// plain query, nor the other way round.
-   591      pub eager_memos: ModeMemos,
-   592      /// The declaration's loops (con-leche `CState.loops`).
-   593      pub loops: LoopState,
-   594  }
+== crates/con-ron-core/src/arena/core_state.rs#L535-L599
+   535  /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
+   536  /// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-229 Caches` — the
+   537  /// per-declaration caches of the arena checker, in one record beside
+   538  /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:
+   539  /// the per-call clear and the per-declaration drop are different operations
+   540  /// on different lifetimes.
+   541  pub struct Caches {
+   542      /// `whnfCore` at the node (con-leche `CState.whnfCoreC`).  The depth is
+   543      /// NOT in the key: a handle carries its own typing context, because an
+   544      /// `fvar` node carries its type (DESIGN.md §8.3, "Free variables").
+   545      pub whnf_core_c: HashMap<EIdx, EIdx>,
+   546      /// `whnfCore` at the node in the CHEAP-projection mode (con-leche
+   547      /// `CState.whnfCoreCheapC`, official `cheap_proj`): a separate table,
+   548      /// since the two modes' answers differ on a stuck projection.
+   549      pub whnf_core_cheap_c: HashMap<EIdx, EIdx>,
+   550      /// The full reduction loop at the node (`CState.whnfC`).
+   551      pub whnf_c: HashMap<EIdx, EIdx>,
+   552      /// Full-grade inference (`CState.inferC`).
+   553      pub infer_c: HashMap<EIdx, EIdx>,
+   554      /// **The io grade's own table** (`CState.inferIOC`): a hit here never
+   555      /// serves a full-`infer` query, and a full-`infer` hit never serves this
+   556      /// one.
+   557      pub infer_io_c: HashMap<EIdx, EIdx>,
+   558      /// Definitional equality at the ORDERED pair, with the verdict — both
+   559      /// signs, as con-leche's `defeqC` stores them.
+   560      pub defeq_c: HashMap<EIdxPair, bool>,
+   561      /// `Level.isEquiv`'s verdict at a pair of level handles.
+   562      pub lvl_eq_c: HashMap<LIdxPair, bool>,
+   563      /// `Level.isEquivList`'s verdict at a pair of universe-argument lists.
+   564      pub lvls_eq_c: HashMap<LsIdxPair, bool>,
+   565      /// A stored constant's TYPE at a universe instantiation.
+   566      pub const_ty_c: HashMap<NLsKey, EIdx>,
+   567      /// A stored definition's VALUE at a universe instantiation.
+   568      pub const_val_c: HashMap<NLsKey, EIdx>,
+   569      /// An iota rule's body under its `rulePrefix + nfields` λs at the
+   570      /// recursor's universe instantiation, keyed by the recursor, the rule's
+   571      /// constructor and the levels — the three data that determine it.
+   572      pub rule_body_c: HashMap<NNLsKey, EIdx>,
+   573      /// con-leche: none — arena infrastructure (task #97-P6-13)
+   574      /// **The readback memo DESIGN.md §8.3 promised** and nobody had built:
+   575      /// "`Level` ops … run on transient `Level` trees read back from `LIdx`
+   576      /// (*memoised readback per declaration*; levels are small)".  A level
+   577      /// handle's denotation is a function of the handle and of the tier it
+   578      /// names, so it is stable for exactly as long as the other tables
+   579      /// are, and `Caches::reset` is what makes that true.  The value is an
+   580      /// `Arc` tree, so a hit is one reference bump where a miss rebuilds the
+   581      /// whole tree node by node.
+   582      pub read_l_c: HashMap<LIdx, Level>,
+   583      /// con-leche: none — arena infrastructure (task #97-P6-13)
+   584      /// The same for a NAME handle (`readName`).
+   585      pub read_n_c: HashMap<NIdx, Name>,
+   586      /// con-leche: none — arena infrastructure (task #97-P6-13)
+   587      /// The same for an interned universe-argument LIST (`readLevels`).  A hit
+   588      /// is one `Vec` allocation and `n` reference bumps.
+   589      pub read_ls_c: HashMap<LsIdx, Vec<Level>>,
+   590      /// **The eager tower's mode memos** (con-leche `CState.eagerMemos`): the
+   591      /// six entry-point tables of the eager tower (the knot at `eager` true,
+   592      /// the `defeqE` slot), stored here between eager comparisons and swapped
+   593      /// in for each one (`arena::core::enter_eager`).  Kept for the declaration
+   594      /// like the plain ones, and apart from them: an eager entry never serves a
+   595      /// plain query, nor the other way round.
+   596      pub eager_memos: ModeMemos,
+   597      /// The declaration's loops (con-leche `CState.loops`).
+   598      pub loops: LoopState,
+   599  }
 
 == crates/con-ron-core/src/arena/core.rs#L446-L462
    446  // ---------------------------------------------------------------------------

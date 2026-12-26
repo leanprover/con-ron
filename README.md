@@ -6,7 +6,7 @@ This was written by AI under supervision from Joachim Breitner at the [Lean FRO]
 
 ## Goal
 
-The point of this exercise is that with `con-leche` having a [formal consistency proof](https://github.com/leanprover/con-leche/blob/b5b03cb86862589c7cbdbc3c42b95863d1a8117e/ConLeche/Model/PureChecker.lean#L41-L47), any remaining unsoundness bugs are most likely found in Lean’s compiler or runtime (including the bignum library used). Such a bug will very unlikely exist in the Rust compiler or runtime at the same time, so by checking a proof with both `con-leche` and `con-ron`, you gain a high level of protection against that class of bugs.
+The point of this exercise is that with `con-leche` having a [formal consistency proof](https://github.com/leanprover/con-leche/blob/4c8bec92ec5d12cecf118413a0171bf0a828cad4/ConLeche/Model/PureChecker.lean#L41-L47), any remaining unsoundness bugs are most likely found in Lean’s compiler or runtime (including the bignum library used). Such a bug will very unlikely exist in the Rust compiler or runtime at the same time, so by checking a proof with both `con-leche` and `con-ron`, you gain a high level of protection against that class of bugs.
 
 It is also a goal of con-ron to have good performance; verified code should not be slower than unverified.
 
