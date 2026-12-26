@@ -14,7 +14,7 @@ defaultTargets = ["ConRon", "ConRonTools", "ConRonArena", "ConRonBridge",
 [[require]]
 name = "con-leche"
 git = "https://github.com/leanprover/con-leche"
-rev = "b5b03cb86862589c7cbdbc3c42b95863d1a8117e"
+rev = "4c8bec92ec5d12cecf118413a0171bf0a828cad4"
 
 # The Aeneas Lean library (task #202): the maintainer's fork's `con-ron`
 # branch, which is Aeneas 1dc8ad31 (the `vendor/aeneas` submodule and the
