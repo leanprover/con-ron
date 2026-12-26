@@ -211,9 +211,9 @@ def whnfArgIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx := 
   else if ← isWhnfAnswer fe w then pure w
   else do
     let out ← unspec e
-    let l ← takeLoops
+    let b ← enterBody none
     let x ← r.whnf depth out
-    putLoops l
+    leaveBody b
     pure x
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:546-557 whnfArgI — `whnf` of an argument of an operation
@@ -1976,9 +1976,9 @@ a closed term of `whnf`'s loop, on the term that it stands for. -/
 def rescueInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (recName : NIdx) (isK : Bool) (rules : List IRecRule) (major : EIdx) : AM MajorView := do
   let out ← unspec major
-  let l ← takeLoops
+  let b ← enterBody none
   let v ← majorToCtor mode r fe depth recName isK rules out
-  putLoops l
+  leaveBody b
   if v.isCtor then pure v else pure (.stuck major)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1172-1207 prepareInLoopI — is the closed major premise `e`
@@ -1986,10 +1986,10 @@ of `whnf`'s loop a proof?  Asked of the term that it stands for. -/
 def proofInLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rules : List IRecRule) (e : EIdx) :
     AM Bool := do
   let out ← unspec e
-  let l ← takeLoops
-  let b ← majorIsProof r fe depth rules out
-  putLoops l
-  pure b
+  let b ← enterBody none
+  let x ← majorIsProof r fe depth rules out
+  leaveBody b
+  pure x
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1172-1207 prepareInLoopI — an open major premise. -/
 def prepareOpen (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (isK first : Bool) (major : EIdx)
@@ -2070,9 +2070,9 @@ def iotaOutside (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth mI : Nat) 
     (n : Nat) : AM (Option EIdx) := do
   let e1 ← dropArgs (n - (mI + 1)) e
   let out ← unspec e1
-  let l ← takeLoops
+  let b ← enterBody none
   let x ← iotaRecSpine mode r fe depth out
-  putLoops l
+  leaveBody b
   pure x
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1209-1237 iotaInLoopI — at the prepared major premise. -/

@@ -83,14 +83,14 @@
 
 use crate::arena::core_state::{
     eidx_pair, lidx_pair,
-    lsidx_pair, nls_key, nnls_key, EIdxPair, LIdxPair, LoopState, LsIdxPair, ModeMemos, NLsKey, NNLsKey,
+    lsidx_pair, nls_key, nnls_key, EIdxPair, LIdxPair, LsIdxPair, ModeMemos, NLsKey, NNLsKey,
     hot_key, spec_key, SpecRec,
 };
 use crate::arena::loop_spec::{
     clamp_to, close_lams, ctor_params, enter_body, enter_loop, fold_head, fold_proj, get_spec, has_specs, hot_c_probe,
     hot_c_set, inst_rev_range_at, is_hot_name, is_hyp, is_open, is_pending_lit_op, lam_count, leave_body, lit_ops_ok,
-    major_pos, mark_hot, mark_hyps, mentions_spec, mk_app_range, mk_projs, put_loops, rule_c_probe, rule_c_set,
-    rule_nat_var, spec_at, spec_ix_probe, spec_num, spec_rule_body, specialisable, specialise, take_loops, unspec,
+    major_pos, mark_hot, mark_hyps, mentions_spec, mk_app_range, mk_projs, rule_c_probe, rule_c_set,
+    rule_nat_var, spec_at, spec_ix_probe, spec_num, spec_rule_body, specialisable, specialise, unspec,
     with_lam_body, BodySave,
 };
 use crate::arena::env;
@@ -5697,11 +5697,11 @@ pub fn whnf_arg_in(
                                 match unspec(pers, st, e) {
                                     Err(er) => Err(er),
                                     Ok(out) => {
-                                        let l: LoopState = take_loops(st);
+                                        let b: BodySave = enter_body(st, None);
                                         match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, &out) {
                                             Err(er) => Err(er),
                                             Ok(x) => {
-                                                put_loops(st, l);
+                                                leave_body(st, b);
                                                 Ok(x)
                                             }
                                         }
@@ -10091,11 +10091,11 @@ pub fn rescue_in_loop(
     match unspec(pers, st, major) {
         Err(er) => Err(er),
         Ok(out) => {
-            let l: LoopState = take_loops(st);
+            let b: BodySave = enter_body(st, None);
             match major_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, &out) {
                 Err(er) => Err(er),
                 Ok(v) => {
-                    put_loops(st, l);
+                    leave_body(st, b);
                     if major_view_is_ctor(&v) {
                         Ok(v)
                     } else {
@@ -10125,12 +10125,12 @@ pub fn proof_in_loop(
     match unspec(pers, st, e) {
         Err(er) => Err(er),
         Ok(out) => {
-            let l: LoopState = take_loops(st);
+            let b: BodySave = enter_body(st, None);
             match major_is_proof(pers, st, mode, eager, lane, fuel, fe, depth, rules, &out) {
                 Err(er) => Err(er),
-                Ok(b) => {
-                    put_loops(st, l);
-                    Ok(b)
+                Ok(r) => {
+                    leave_body(st, b);
+                    Ok(r)
                 }
             }
         }
@@ -10409,11 +10409,11 @@ pub fn iota_outside(
             match unspec(pers, st, &e1) {
                 Err(er) => Err(er),
                 Ok(out) => {
-                    let l: LoopState = take_loops(st);
+                    let b: BodySave = enter_body(st, None);
                     match iota_rec_spine(pers, st, mode, eager, lane, fuel, fe, depth, &out) {
                         Err(er) => Err(er),
                         Ok(x) => {
-                            put_loops(st, l);
+                            leave_body(st, b);
                             Ok(x)
                         }
                     }
@@ -16424,8 +16424,8 @@ pub fn knot_defeq_e(
 /// structural recursion the proofs can induct over, and running out of it is
 /// an internal error (exit 3), never an accept.  Each knot level is native
 /// recursion, so what bounds the depth is the native stack: every checker
-/// thread is spawned with `STACK_BYTES` (1 GiB, `crates/con-ron`'s
-/// `driver.rs`, the Lean runtime's default con-leche relies on), and a
+/// thread is spawned with `STACK_BYTES` (3 GiB, `crates/con-ron`'s
+/// `driver.rs`; the Lean runtime's default con-leche relies on is 1), and a
 /// recursion deeper than it holds hits the thread's guard page, which the
 /// Rust runtime turns into `thread … has overflowed its stack` and an abort
 /// (exit 134) — an error, never an

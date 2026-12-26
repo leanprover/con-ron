@@ -126,12 +126,12 @@ CONLECHE="$CONLECHE_SRC/.lake/build/bin/con-leche"
 
 # Per-run address-space cap (KB) and timeout (s).  Address space is not
 # memory: Lean reserves address space per thread and con-ron's pool reserves
-# a 1 GiB stack per worker even at --jobs=1, so the 2.6 GB `init` cap this
+# a 3 GiB stack per worker even at --jobs=1, so the 2.6 GB `init` cap this
 # script once had (3x con-leche's 0.48 GB peak RSS) killed both con-leche
 # ("failed to create thread") and con-ron ("cannot spawn a check worker");
 # task #97-REMEASURE found it.  The caps are therefore the ones every run
-# since then used: 8 GiB for one worker on `init`/`core`, 27 000 000 KB for
-# eight workers (8 GiB of stack reservation alone), 27 GiB on `mathlib`.
+# since then used: 8 GiB for one worker on `init`/`core`, 43 777 216 KB for
+# eight workers (24 GiB of stack reservation alone), 27 GiB on `mathlib`.
 # CLAUDE.md's 3x-con-leche budget is checked on peak RSS by
 # `scripts/perf-table.py`, which names any row that exceeds it.  A checker
 # that does not fit its cap is a bug to investigate, never a reason to raise
@@ -139,7 +139,7 @@ CONLECHE="$CONLECHE_SRC/.lake/build/bin/con-leche"
 limit_kb() {
   local bin="$1" exp="$2"
   case "$exp" in
-    init|core) if [[ $bin == con-ron-j8 ]]; then echo 27000000; else echo 8388608; fi ;;
+    init|core) if [[ $bin == con-ron-j8 ]]; then echo 43777216; else echo 8388608; fi ;;
     mathlib)   echo 28311552 ;;
     *) echo "bench-baselines.sh: unknown export $exp" >&2; exit 2 ;;
   esac; }

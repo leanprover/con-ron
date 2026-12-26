@@ -107,7 +107,7 @@ attribute [local lockstep_simp] absIRecRule_ctor absIRecRule_nfields absIRecRule
       (rescueInLoop (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absNIdx rec_name) is_k (rules.val.map absIRecRule) (absEIdx major)) := by
   rw [arena.core.rescue_in_loop, rescueInLoop]
   lockstep
-  refine LS.take_loops ‹_› ‹_› fun l ll st1 lst1 hl hrel hinv => ?_
+  refine LS.enter_body (v := none) ‹_› ‹_› fun b lb st1 lst1 hb hrel hinv => ?_
   lockstep_c2
 
 @[lockstep] theorem proof_in_loop_ls {f : Nat} (hk : KnotRel f)
@@ -119,7 +119,7 @@ attribute [local lockstep_simp] absIRecRule_ctor absIRecRule_nfields absIRecRule
       (proofInLoop (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (rules.val.map absIRecRule) (absEIdx e)) := by
   rw [arena.core.proof_in_loop, proofInLoop]
   lockstep
-  refine LS.take_loops ‹_› ‹_› fun l ll st1 lst1 hl hrel hinv => ?_
+  refine LS.enter_body (v := none) ‹_› ‹_› fun b lb st1 lst1 hb hrel hinv => ?_
   lockstep_c2
 
 @[lockstep] theorem prepare_open_ls {f : Nat} (hk : KnotRel f)
@@ -194,7 +194,7 @@ attribute [local lockstep_simp] absIRecRule_ctor absIRecRule_nfields absIRecRule
       (iotaOutside (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absU m_i) (absEIdx e) (absU n)) := by
   rw [arena.core.iota_outside, iotaOutside]
   lockstep
-  refine LS.take_loops ‹_› ‹_› fun l ll st1 lst1 hl hrel hinv => ?_
+  refine LS.enter_body (v := none) ‹_› ‹_› fun b lb st1 lst1 hb hrel hinv => ?_
   lockstep_c2
 
 @[lockstep] theorem iota_in_loop_at_ls {f : Nat} (hk : KnotRel f)

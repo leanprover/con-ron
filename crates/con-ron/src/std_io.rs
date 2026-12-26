@@ -406,7 +406,7 @@ impl CheckerIo for StdIo {
                         *g = Some(c);
                     }
                 });
-                // a thread that cannot be started (the 1 GiB stacks against `ulimit -v`)
+                // a thread that cannot be started (the 3 GiB stacks against `ulimit -v`)
                 // leaves the modules to the threads that did start
                 match h {
                     Ok(h) => hs.push(h),

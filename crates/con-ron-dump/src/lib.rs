@@ -464,7 +464,7 @@ mod tests {
     /// reader that lost it would be caught here and nowhere else).
     ///
     /// The decode runs on a thread with the driver's stack
-    /// (`con_ron::driver::STACK_BYTES` is 1 GiB): the core decoder's recursion
+    /// (`con_ron::driver::STACK_BYTES` is 3 GiB): the core decoder's recursion
     /// is one frame per record, and 26 721 of them do not fit a test thread's
     /// default stack.
     #[test]

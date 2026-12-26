@@ -27,7 +27,7 @@ open scoped Lean.Order
 
 /-- con-leche: none — the run's flag for the partial evaluation of loops, at a state.  No step
 changes it: `sim` carries this over with the relations, for the steps that put tables with their own
-copy of the flag aside and back (`takeLoops`, `enterEager`). -/
+copy of the flag aside and back (`enterEager`). -/
 @[expose] def FlagIs (s : AState) (b : Bool) : Prop := s.pins.loopPartialEval = b
 
 /-- con-leche: none — what a step may do to the twin's state beside the caches: the store grows,

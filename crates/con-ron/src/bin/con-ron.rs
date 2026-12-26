@@ -142,7 +142,7 @@ fn exit_after_verdict(code: u8) -> ! {
 /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
 /// con-leche: Main.lean:56-103 main
 /// **The plumbing** (DESIGN.md §3.9): the arguments (one that is not UTF-8 is
-/// exit 3), the checking thread, its stack `driver::stack_bytes` (1 GiB, or
+/// exit 3), the checking thread, its stack `driver::stack_bytes` (3 GiB, or
 /// `LEAN_STACK_SIZE_KB`), the instance `std_io::StdIo`, the verified driver's
 /// `con_ron_core::driver::cli::run_args`, the flush and the exit — from the
 /// checking thread, so that neither the instance nor what it kept is ever
