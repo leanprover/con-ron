@@ -402,20 +402,6 @@ def enterLoop (e : EIdx) : AM EIdx := do
   | none => pure e
   | some x => pure x
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:209-213 outsideM — the loops' tables set aside, for a
--- con-leche: CHANGED since 542178dc — re-port, re-test, re-prove LoopSpec.takeLoops_bridge, then delete this line
-call of the core outside of the loop. -/
-@[noinline] def takeLoops : AM ILoopState := do
-  let s ← get
-  let l := s.caches.loops
-  set { s with caches := { s.caches with loops := ILoopState.empty } }
-  pure l
-
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:209-213 outsideM — and put back. -/
--- con-leche: CHANGED since 542178dc — re-port, re-test, re-prove LoopSpec.putLoops_bridge, then delete this line
-@[noinline] def putLoops (l : ILoopState) : AM Unit :=
-  modify fun s => { s with caches := { s.caches with loops := l } }
-
 /-! ## Making one -/
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:222-228 ctorParams — the number of parameters of the
@@ -885,16 +871,17 @@ def ruleNatVar (first : Bool) (ctor : NIdx) : AM (Option Nat) := do
   pure (if first && ctor == ns then some 0 else none)
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM — the memos for open terms and the
--- con-leche: CHANGED since 542178dc — re-port, re-test, re-prove LoopSpec.IBodySave_bridge, then delete this line
-variable, set aside for the normalisation of one body. -/
+variable, set aside for the normalisation of one body, or for a call of the core outside of the loop. -/
 structure IBodySave where
   openCoreC : Std.HashMap EIdx EIdx
   openWhnfC : Std.HashMap EIdx EIdx
   natVar : Option Nat
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM — into a body in which `v` is the field
--- con-leche: CHANGED since 542178dc — re-port, re-test, re-prove LoopSpec.enterBody_bridge, then delete this line
-of the rule for `Nat.succ`. -/
+of the rule for `Nat.succ`; the loops' other tables stay, and grow.
+
+con-leche: ConLeche/Cached/LoopSpec.lean:209-213 outsideM — with `none`, out of the loop: into no body,
+for a call of the plain core. -/
 @[noinline] def enterBody (v : Option Nat) : AM IBodySave := do
   let s ← get
   let l := s.caches.loops
@@ -902,8 +889,7 @@ of the rule for `Nat.succ`. -/
     { l with openCoreC := ∅, openWhnfC := ∅, natVar := v } } }
   pure ⟨l.openCoreC, l.openWhnfC, l.natVar⟩
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM — and out of it. -/
--- con-leche: CHANGED since 542178dc — re-port, re-test, re-prove LoopSpec.leaveBody_bridge, then delete this line
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM — and back. -/
 @[noinline] def leaveBody (b : IBodySave) : AM Unit :=
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     openCoreC := b.openCoreC, openWhnfC := b.openWhnfC, natVar := b.natVar } } }

@@ -1356,7 +1356,7 @@ pub fn type_pins_from(
 /// One record per step, stopping at the `end <count>` footer, whose count must
 /// be the number of `S` records read and after whose newline the text must
 /// end.  The recursion is the file's length, which is why the driver runs the
-/// whole check on a thread with a 1 GiB stack (`con_ron::driver::STACK_BYTES`).
+/// whole check on a thread with a 3 GiB stack (`con_ron::driver::STACK_BYTES`).
 pub fn run_records(t: &[u8], i: usize, tb: Tables) -> CheckM<Vec<NatOpPinSet>> {
     let k = byte_at(t, i);
     if k == 101 {

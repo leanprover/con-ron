@@ -1,8 +1,8 @@
 /-
-# `ConRon.Refine2.Core.LS.LoopTables` — the loops' tables: probes, writes and brackets
+# `ConRon.Refine2.Core.LS.LoopTables` — the loops' tables: probes, writes and the bracket
 
 Theorem 2 of the elementary functions of `arena::loop_spec` over `Caches.loops`: each table's lookup and
-insert, the two brackets (`take_loops`/`put_loops`, `enter_body`/`leave_body`), the numbers of the
+insert, the bracket (`enter_body`/`leave_body`), the numbers of the
 specialised recursors.
 -/
 import ConRon.Refine2.Core.Probes
@@ -529,49 +529,7 @@ theorem opt_eidx_dup_id {o o' : Option arena.handle.EIdx}
       have : ¬ i.val < i2.val := hlt
       simp only [absU]; omega)]
 
-/-! ## The brackets -/
-
-theorem put_loops_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    {l : arena.core_state.LoopState} {ll : ILoopState} (h : LoopStateRel l ll)
-    (h' : LoopStateInv l) : LSW pers (arena.loop_spec.put_loops st l) lst (putLoops ll) := by
-  intro st' hrun
-  rw [arena.loop_spec.put_loops] at hrun
-  obtain rfl := (Result.ok_injective hrun).symm
-  exact ⟨(), _, rfl, trivial, { hrel with caches := { hrel.caches with loops := h } },
-    { hinv with caches := { hinv.caches with loops := h' } }⟩
-
-/-- What `take_loops` hands out: the loops' tables, related and well-formed. -/
-def LoopsRel (l : arena.core_state.LoopState) (ll : ILoopState) : Prop :=
-  LoopStateRel l ll ∧ LoopStateInv l
-
-theorem take_loops_run (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    {l : arena.core_state.LoopState} {st' : arena.monad.AState}
-    (hrun : arena.loop_spec.take_loops st = ok (l, st')) :
-    ∃ ll lst', takeLoops.run lst = .ok (ll, lst') ∧ LoopsRel l ll ∧ AStateRel₀ pers st' lst' ∧
-      AStateInv pers st' := by
-  rw [arena.loop_spec.take_loops] at hrun
-  obtain ⟨m, hm, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨hr, hi⟩ := loop_state_empty hm
-  have h := Result.ok_injective hrun
-  simp only [Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  exact ⟨_, _, rfl, ⟨hrel.caches.loops, hinv.caches.loops⟩,
-    { hrel with caches := { hrel.caches with loops := hr } },
-    { hinv with caches := { hinv.caches with loops := hi } }⟩
-
-/-- The step `take_loops`: a total Rust step that answers and writes. -/
-theorem LS.take_loops {γ δ : Type} {R : γ → δ → Prop}
-    {k : arena.core_state.LoopState × arena.monad.AState →
-      Result (core.result.Result γ kernel.core_types.CheckError × arena.monad.AState)}
-    {g : ILoopState → AM δ} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hk : ∀ l ll st1 lst1, LoopsRel l ll → AStateRel₀ pers st1 lst1 → AStateInv pers st1 →
-      LS pers R (k (l, st1)) lst1 (g ll)) :
-    LS pers R (Std.bind (arena.loop_spec.take_loops st) k) lst (takeLoops >>= g) := by
-  intro o st' hm
-  obtain ⟨⟨l, st1⟩, h1, hm⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
-  obtain ⟨ll, lst1, hx, hl, hrel1, hinv1⟩ := take_loops_run hrel hinv h1
-  rw [run_bind_ok hx]
-  exact hk l ll st1 lst1 hl hrel1 hinv1 o st' hm
+/-! ## The bracket -/
 
 /-- What `enter_body` hands out. -/
 structure BodySaveRel (b : arena.loop_spec.BodySave) (lb : IBodySave) : Prop where
@@ -629,11 +587,6 @@ theorem LS.enter_body {γ δ : Type} {R : γ → δ → Prop} {v : Option Std.U6
         openCoreC := h.openCoreC, openWhnfC := h.openWhnfC, natVar := h.natVar } } },
     { hinv with caches := { hinv.caches with loops := { hinv.caches.loops with
         openCoreC := h.openCoreI, openWhnfC := h.openWhnfI } } }⟩
-
-/-- `put_loops` at what `take_loops` handed out. -/
-@[lockstep] theorem put_loops_ls' (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    {l : arena.core_state.LoopState} {ll : ILoopState} (h : LoopsRel l ll) :
-    LSW pers (arena.loop_spec.put_loops st l) lst (putLoops ll) := put_loops_ls hrel hinv h.1 h.2
 
 end Tables
 

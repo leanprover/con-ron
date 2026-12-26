@@ -42,11 +42,16 @@ use crate::pool::ParallelError;
 // live here, unchanged.
 // ---------------------------------------------------------------------------
 
-/// con-leche: none — the Lean runtime's per-thread stack reservation, which
-/// `Driver/Cli.lean`'s `--jobs` note measures at 1 GiB per worker.  The fold's
-/// recursion depth is the term DAG's, and so is the frontend's
+/// con-leche: none — the Lean runtime's per-thread stack reservation, 1 GiB.
+/// The fold's recursion depth is the term DAG's, and so is the frontend's
 /// (`canon_expr_eq_fast`, `occurs_const_go`), so the whole run is on one.
-pub const STACK_BYTES: usize = 1 << 30;
+///
+/// **3 GiB, where Lean has 1**: a level of the definitional equality's
+/// recursion through nested applications takes 1,600 bytes here, about 2.3
+/// times what con-leche's compiled code takes, and what con-leche accepts on
+/// its stack is to be accepted on this one (task #226;
+/// `tests/fixtures/deep_congruence.ndjson`).  Only what is touched is memory.
+pub const STACK_BYTES: usize = 3 << 30;
 
 /// con-leche: none — the Lean runtime's `LEAN_STACK_SIZE_KB`, read at the start
 /// for every thread's stack
@@ -115,8 +120,8 @@ pub fn verdict_word(code: u8) -> &'static str {
 /// con-leche: none — the port's cap on the `--jobs` default
 /// **The cap on the default worker count, and the memory arithmetic behind
 /// it.**  con-leche's default is one worker per hardware thread, and on a big
-/// machine that default *aborts*: every worker reserves ~1 GiB of address space
-/// for its stack, so 96 workers ask for 96 GiB of it and
+/// machine that default *aborts*: every worker reserves address space
+/// for its stack, 1 GiB there, so 96 workers ask for 96 GiB of it and
 /// `_tmp/corpus/baseline.md`'s last row is con-leche at its own default —
 /// exit 134, "failed to create thread", under `ulimit -v 22000000`.
 ///
@@ -126,11 +131,11 @@ pub fn verdict_word(code: u8) -> &'static str {
 /// arithmetic a caller under `ulimit -v` needs is
 ///
 /// ```text
-/// address space >= 3 x (the checker's resident set) + 1 GiB per worker
+/// address space >= 3 x (the checker's resident set) + 3 GiB per worker
 /// ```
 ///
-/// — the `3x` is CLAUDE.md's rule for the checker itself, and the per-worker
-/// gigabyte is the stack reservation `STACK_BYTES` asks for, which counts
+/// — the first `3x` is CLAUDE.md's rule for the checker itself, and the 3 GiB
+/// per worker are the stack reservation `STACK_BYTES` asks for, which counts
 /// against `ulimit -v` whether or not it is ever touched.  The *resident* cost
 /// of a worker is much smaller: one `fenv::dup` of the installed index
 /// (`pool`'s module note), tens of MB.

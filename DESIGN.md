@@ -77702,3 +77702,45 @@ scheduler), as before; with the option off the five cases more that pin the work
 
 **Not done.**  con-leche's equivalences would give con-ron more about rejects only together with a completeness of the
 twin: Theorems 1 and 2 say what an accept means, and con-ron may stop with `Native` where con-leche has a verdict.
+
+### Task #226 — con-leche sync 542178dca → b5b03cb86 (its #694): a loop's calls to the plain core keep the loops' tables; a 3 GiB thread stack (2026-12-26)
+
+**The regression.**  On the kernel arena the test `reachability` went from 83 G to 194 G instructions with the partial evaluation
+of loops (#224), as con-leche's did.  Where `whnf`'s loop asks the plain core a question (the rescue of a major premise, whether it
+is a proof, a plain ι step, an argument of an operation on literals), all tables of the loops were set aside, so each question found
+and specialised its loops again and then threw them away.
+
+**Now** such a call runs on the loops' own tables.  Only what belongs to the body that is being normalised is set aside: the memos
+for open terms and the variable (`open_core_c`, `open_whnf_c`, `nat_var`).  con-leche writes it `outsideM x := inBodyM none x`.
+Here the four call sites use `enter_body(st, None)` and `leave_body`, in the Rust and in the twin, and `take_loops`/`put_loops` with
+their lemmas are gone.
+
+**The proofs.**  con-leche had to show that its whole cached core only adds specialised recursors (`LoopKeepsC.lean`).  Nothing
+like it is needed here.  Theorem 1's relation is in step: it says that each table of the twin is con-leche's, whatever is in it.  So
+`Sim.inBody` holds at any result type, `Sim.outside` is an instance of it, and no caller changed.  Theorem 2 lost
+`LS.take_loops` and what it was made of.  No statement changed.
+
+**Numbers** (`instructions:u`, one worker, one run each, against `3b74be90`):
+
+| input | before | now |
+|---|---:|---:|
+| `reachability`, the six theorems | 229.24 G | 58.44 G (−75 %) |
+| `path_reachable` alone | 126.86 G | 47.47 G (−63 %) |
+| `short-circuit-and` | 15.978 G | 9.586 G (−40 %) |
+| `magma-list-pair-n7` / `-n21` | 4.934 / 53.25 G | 4.967 / 53.60 G (+0.7 %) |
+| `Init` | 174.782 G | 174.795 G (+0.01 %) |
+| `loop_outside` (con-leche's new fixture) | 809.3 G, 54 s | 1.24 G, 0.2 s |
+
+The other 41 perf streams of the arena, `grind-field-kernel-cancel` (12.518 G), `gf3-matrix-product` (43.395 G) and
+`magma-list-deep-n21` (1.994 G) among them, move by at most 0.2 %.  With the option off nothing changed: `reachability` 113.14 G,
+`path_reachable` 65.07 G, `Init` 179.32 G.  `loop_outside` has a timeout of 10 s in `diff-e2e.sh`, as in con-leche's table.
+
+**The stack.**  On the arena's `perf/discarded-argument-chain` con-ron overflowed its stack (exit 134), with the option on or off,
+at any number of workers; con-leche accepts it.  The recursion is that of the definitional equality into the arguments of
+an application (`defeq_body`, `defeq_lazy`, `defeq_after_whnf`, `defeq_stuck`, `defeq_apps`, `def_eq_list`, `knot_defeq`), one round
+per nested application, about a million deep.  It is con-leche's recursion too, and both had a stack of 1 GiB: con-leche needs between 700
+and 800 MiB for this file, con-ron between 1,600 and 1,800.  A round is seven frames and 1,600 bytes here.  So
+`driver::STACK_BYTES` is 3 GiB now, which is con-leche's size times what the frames are larger, rounded up: what con-leche accepts on its
+stack is to be accepted on this one.  It is address space, not memory, but it counts against `ulimit -v`; where that
+is too tight the pool runs with the workers that did start, as before.  The fixture is con-ron's own,
+`crates/con-ron/tests/fixtures/deep_congruence.ndjson`, 800,000 nested applications, run by `diff-e2e.sh`.

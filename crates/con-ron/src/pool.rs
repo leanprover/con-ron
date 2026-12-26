@@ -116,15 +116,15 @@
 //!
 //! ## Threads, stacks and the address-space arithmetic
 //!
-//! The workers are `std::thread::scope`d threads with `stack_bytes()` (1 GiB by default)
+//! The workers are `std::thread::scope`d threads with `stack_bytes()` (3 GiB by default)
 //! reserved each — which is what lets the closures borrow `&PersTier`,
 //! and `&[IDeclaration]` with no `Arc` and no `'static` bound — so a
-//! run needs `3x` the checker's resident set **plus 1 GiB of address space per
+//! run needs `3x` the checker's resident set **plus 3 GiB of address space per
 //! worker** under `ulimit -v`.
 //!
 //! **A worker the OS refuses is not a failure** (task #98-POOL).  If spawning
 //! a worker fails — out of threads, or out of address space for another
-//! 1 GiB stack — the pool runs with the workers that did spawn, and if none
+//! 3 GiB stack — the pool runs with the workers that did spawn, and if none
 //! did, the calling thread is the one worker.  The claim above holds at every
 //! worker count, so the verdict does not depend on how many spawned; only the
 //! wall time does.  (Found: `--jobs=8` under an 8 GB `ulimit -v` exited 3,

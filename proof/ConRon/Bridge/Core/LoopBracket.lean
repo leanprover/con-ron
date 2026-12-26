@@ -1,8 +1,8 @@
 /-
 # `ConRon.Bridge.Core.LoopBracket` — into a rule's body, and out of the loop
 
-`inBodyM` and `outsideM` (`Cached/LoopSpec.lean`) run a program with tables of its own; the twin does
-so by a pair of steps before and after it.  And the small tests that the loops' core takes.
+`inBodyM` (`Cached/LoopSpec.lean`) runs a program with memos of its own for the open terms, and `outsideM`
+is `inBodyM` in no body; the twin does so by a pair of steps before and after it.  And the small tests that the loops' core takes.
 -/
 module
 
@@ -23,11 +23,11 @@ open ConLeche ConRon.Arena ConRon.Bridge
 variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {α β γ δ : Type}
   {dv : EStore → α → β → Prop} {dw : EStore → γ → δ → Prop}
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:474-484 inBodyM -/
-theorem Sim.inBody {v : Option Nat} {m : AM EIdx} {c : Cached.CheckCM Expr} {k : EIdx → AM γ}
-    {g : Expr → Cached.CheckCM δ} (hs : CRel env fe s cs)
-    (h : ∀ s₁ cs₁, CRel env fe s₁ cs₁ → s₁.store = s.store → Sim env fe DenE s₁ cs₁ m c)
-    (hk : ∀ a b s' cs', DenE s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:196-207 inBodyM -/
+theorem Sim.inBody {v : Option Nat} {m : AM α} {c : Cached.CheckCM β} {k : α → AM γ}
+    {g : β → Cached.CheckCM δ} (hs : CRel env fe s cs)
+    (h : ∀ s₁ cs₁, CRel env fe s₁ cs₁ → s₁.store = s.store → Sim env fe dv s₁ cs₁ m c)
+    (hk : ∀ a b s' cs', dv s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
       s'.pins = s.pins → Sim env fe dw s' cs' (k a) (g b)) :
     Sim env fe dw s cs (do let b ← enterBody v; let w ← m; leaveBody b; k w)
       (Cached.inBodyM v c >>= g) := by
@@ -61,37 +61,19 @@ theorem Sim.inBody {v : Option Nat} {m : AM EIdx} {c : Cached.CheckCM Expr} {k :
   show Except.bind (Cached.inBodyM v c cs) _ = _
   rw [hin]; exact hx
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:196-202 outsideM -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:209-213 outsideM -/
 theorem Sim.outside {m : AM α} {c : Cached.CheckCM β} {k : α → AM γ}
     {g : β → Cached.CheckCM δ} (hs : CRel env fe s cs)
     (h : ∀ s₁ cs₁, CRel env fe s₁ cs₁ → s₁.store = s.store → Sim env fe dv s₁ cs₁ m c)
     (hk : ∀ a b s' cs', dv s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
       s'.pins = s.pins → Sim env fe dw s' cs' (k a) (g b)) :
-    Sim env fe dw s cs (do let l ← takeLoops; let w ← m; putLoops l; k w)
-      (Cached.outsideM c >>= g) := by
-  have h1 := h _ _ (hs.setLoops (c := { enabled := cs.loops.enabled }) .empty rfl) rfl
-  intro r s' hr
-  obtain ⟨b, s₁, hb, hr⟩ := AM.bind_ok hr
-  cases hb
-  obtain ⟨w, s₂, hw, hr⟩ := AM.bind_ok hr
-  obtain ⟨u, s₃, hu, hr⟩ := AM.bind_ok hr
-  cases hu
-  obtain ⟨w', cs₂, hc, hd, hs₂, hx₂⟩ := h1 _ _ hw
-  have hs₃ := hs₂.setLoops (c := cs.loops) (hs.loops.mono hx₂.ext) (by
-    rw [hs₂.flag, hs.flag, hx₂.pins])
-  obtain ⟨x, cs', hx, h2, h3, h4⟩ := (fun h => hk w w' _ _ h hs₃ hx₂.ext hx₂.pins) hd _ _ hr
-  refine ⟨x, cs', ?_, h2, h3, ⟨hx₂.ext.trans h4.ext, h4.pins.trans hx₂.pins⟩⟩
-  have hin : Cached.outsideM c cs = .ok (w', { cs₂ with loops := cs.loops }) := by
-    unfold Cached.outsideM
-    show Except.bind (c _) _ = _
-    rw [hc]; rfl
-  show Except.bind (Cached.outsideM c cs) _ = _
-  rw [hin]; exact hx
+    Sim env fe dw s cs (do let b ← enterBody none; let w ← m; leaveBody b; k w)
+      (Cached.outsideM c >>= g) := Sim.inBody hs h hk
 
 /-- con-leche: none — `Sim.outside` at the end of a program. -/
 theorem Sim.outsideTail {m : AM α} {c : Cached.CheckCM β} (hs : CRel env fe s cs)
     (h : ∀ s₁ cs₁, CRel env fe s₁ cs₁ → s₁.store = s.store → Sim env fe dv s₁ cs₁ m c) :
-    Sim env fe dv s cs (do let l ← takeLoops; let w ← m; putLoops l; Pure.pure w)
+    Sim env fe dv s cs (do let b ← enterBody none; let w ← m; leaveBody b; Pure.pure w)
       (Cached.outsideM c) := by
   have := Sim.outside (dw := dv) (k := Pure.pure) (g := Pure.pure) hs h
     fun a b s' cs' hd hs' _ _ => Sim.pure hs' hd

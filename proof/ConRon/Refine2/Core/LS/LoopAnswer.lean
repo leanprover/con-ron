@@ -46,7 +46,7 @@ open ConRon.Arena ConRon.Refine2
         (absEIdx e)) := by
   rw [arena.core.whnf_arg_in, whnfArgIn]
   lockstep
-  refine LS.take_loops ‹_› ‹_› fun l ll st1 lst1 hl hrel hinv => ?_
+  refine LS.enter_body (v := none) ‹_› ‹_› fun b lb st1 lst1 hb hrel hinv => ?_
   lockstep
 
 @[lockstep] theorem whnf_arg_ls {f : Nat} (hk : KnotRel f)

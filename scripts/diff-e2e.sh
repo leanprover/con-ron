@@ -189,6 +189,9 @@ want_for() {
 # table — each checks in seconds at most, and its regression (a `Nat.succ`
 # major taken as it stands; a literal hash of the low 64 bits) is quadratic,
 # minutes.
+# loop_outside: BELOW the default, as in con-leche's table — checks in a fraction
+# of a second, and a loop that calls the plain core without the loops' tables
+# (con-leche task #694, our task #226) is quadratic, a minute.
 # whnf_delta_loop, whnf_core_loop (con-leche task #342 R2, our task #119):
 # their expected verdict IS the timeout — exit 124, a head normalization that
 # does not terminate, run in constant stack — so a 124 there is an agreement,
@@ -206,6 +209,7 @@ declare -A E2E_TIMEOUT=(
   [k_rescue_stuck.ndjson]=10
   [strict_succ_counter.ndjson]=10
   [lit_hash_low_bits.ndjson]=10
+  [loop_outside.ndjson]=10
   [complete_c05b_nest30_pi1000.ndjson]=600
 )
 
@@ -242,7 +246,7 @@ one() { # one <suite> <label> <stream> <expected-exit>
     flags=${E2E_FLAGS[$label]}
   fi
   # `ulimit -c 0` (inside the substitution's subshell): an abort (a native
-  # stack overflow) would otherwise hand the system's core handler a 1 GiB
+  # stack overflow) would otherwise hand the system's core handler a 3 GiB
   # stack and leave a dump behind.
   out=$(ulimit -c 0; timeout "$to" "$BIN" "$MODE" --jobs="$jobs" $progress $flags "$path" 2>&1); rc=$?
   printf '=== %s/%s (expect %s)\n%s\n  exit %s\n' "$suite" "$label" "$want" "$out" "$rc" >>"$log"
@@ -304,6 +308,11 @@ while read -r exp rel; do
   fi
   one e2e "$rel" "$src" "$exp"
 done <"$CL/tests/e2e-expected.txt"
+
+# CON-RON'S OWN FIXTURE.  deep_congruence (its source beside it): 800,000 nested
+# applications compared one inside the other.  con-leche accepts it on its 1 GiB
+# stack; con-ron needs more than that (`driver::STACK_BYTES`, task #226).
+one own deep_congruence.ndjson crates/con-ron/tests/fixtures/deep_congruence.ndjson 0
 
 # THE DISPLAY GATE (con-leche task #365, its `tests/arena.sh`).  Names and
 # raw strings from the input are printed through one rendering

@@ -1277,7 +1277,7 @@ inductive arena.core.NatBinOp where
 | ShiftRight : arena.core.NatBinOp
 
 /-- [con_ron_core::arena::loop_spec::BodySave]
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2117:0-2121:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2104:0-2108:1
     Visibility: public -/
 structure arena.loop_spec.BodySave where
   open_core_c : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.EIdx

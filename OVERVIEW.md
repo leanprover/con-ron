@@ -121,7 +121,7 @@ message and a pointer to `--help`, and exits 3.
   the theorems.
 * **`--jobs=<n>`** sets the number of worker threads for the check phase
   (§6.4).  The default is one per hardware thread, at most 16.  Each worker
-  reserves 1 GiB of stack address space (`LEAN_STACK_SIZE_KB` KiB where that
+  reserves 3 GiB of stack address space (`LEAN_STACK_SIZE_KB` KiB where that
   is set, as for a Lean binary), which counts against `ulimit -v`.
   The verdict, and the declaration a rejection names, are the same at every
   `n`.
@@ -1686,7 +1686,7 @@ changed with a `CHANGED` line, which `check` rejects until the item is
 re-ported.  DESIGN.md §7 has the procedure.
 
 **Differential testing.**  `scripts/diff-e2e.sh` runs the binary on
-con-leche's own test fixtures (917 runs) and compares each exit code with
+con-leche's own test fixtures (918 runs) and compares each exit code with
 con-leche's recorded one, in both modes and at several worker counts, and
 ends with con-leche's display gate (three fixtures whose names and `safety`
 field carry control sequences, run with `--progress=1`: no raw control, bidi
