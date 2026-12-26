@@ -104,7 +104,7 @@ theorem liftList_run (n : Nat) : ∀ (ps : List EIdx) (psP : List Expr) (s₀ s'
     obtain rfl := (Option.some.inj hd).symm
     simp only [List.mapM_cons] at hrun
     obtain ⟨y, s1, k1, z1⟩ := AM.bind_ok hrun
-    obtain ⟨st1, x1, -, c1, p1, -, -, hrel⟩ := AM.of_run (P := fun t => t = s₀) rfl k1
+    obtain ⟨st1, x1, -, c1, p1, -, hrel⟩ := AM.of_run (P := fun t => t = s₀) rfl k1
       (ExprOps.liftLooseBVarsFast_spec coreWalkFuel n 0 s₀ p hok (by rw [h1]; rfl))
     have q1 : PStep s₀ s1 := PStep.of_caches st1 x1 c1 p1
     obtain ⟨ys, s2, k2, z2⟩ := AM.bind_ok z1

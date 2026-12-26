@@ -584,7 +584,7 @@ theorem kernel.level.Level._0._simpLemma_ (_0 : alloc.sync.Arc
   kernel.level.LevelNode) : (kernel.level.Level.mk _0)._0 = _0 := by rfl
 
 /-- [con_ron_core::arena::core_state::SpecRec]
-    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 345:0-369:1
+    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 379:0-403:1
     Visibility: public -/
 structure arena.core_state.SpecRec where
   rec_n : arena.handle.NIdx
@@ -602,12 +602,19 @@ structure arena.core_state.SpecRec where
   root : Std.U64
 
 /-- [con_ron_core::arena::core_state::HotKey]
-    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 300:0-304:1
+    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 334:0-338:1
     Visibility: public -/
 structure arena.core_state.HotKey where
   n : arena.handle.NIdx
   us : arena.handle.LsIdx
   k : Std.U64
+
+/-- [con_ron_core::arena::core_state::FiredKey]
+    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 300:0-303:1
+    Visibility: public -/
+structure arena.core_state.FiredKey where
+  i : Std.U64
+  n : arena.handle.NIdx
 
 /-- [con_ron_core::arena::core_state::SpecKey]
     Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 261:0-265:1
@@ -618,15 +625,16 @@ structure arena.core_state.SpecKey where
   j : Std.U64
 
 /-- [con_ron_core::arena::core_state::LoopState]
-    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 375:0-411:1
+    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 409:0-449:1
     Visibility: public -/
 structure arena.core_state.LoopState where
-  hyps : ron.hashmap2.HashMap2 arena.handle.EIdx Bool
+  hyps : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.NIdx
   has_hyps : Bool
   specs : alloc.vec.Vec (alloc.sync.Arc arena.core_state.SpecRec)
   spec_ix : ron.hashmap2.HashMap2 arena.monad.EIdxNat Std.U64
   proj_ix : ron.hashmap2.HashMap2 arena.core_state.SpecKey Std.U64
   rule_c : ron.hashmap2.HashMap2 arena.core_state.SpecKey arena.handle.EIdx
+  fired : ron.hashmap2.HashMap2 arena.core_state.FiredKey Bool
   hot : ron.hashmap2.HashMap2 arena.handle.NIdx Bool
   hot_c : ron.hashmap2.HashMap2 arena.core_state.HotKey arena.handle.EIdx
   core_c : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.EIdx
@@ -645,7 +653,7 @@ structure arena.core_state.EIdxPair where
   b : arena.handle.EIdx
 
 /-- [con_ron_core::arena::core_state::ModeMemos]
-    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 477:0-492:1
+    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 517:0-532:1
     Visibility: public -/
 structure arena.core_state.ModeMemos where
   whnf_core_c : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.EIdx
@@ -686,7 +694,7 @@ structure arena.core_state.LIdxPair where
   b : arena.handle.LIdx
 
 /-- [con_ron_core::arena::core_state::Caches]
-    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 536:0-594:1
+    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 576:0-634:1
     Visibility: public -/
 structure arena.core_state.Caches where
   whnf_core_c : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.EIdx
@@ -1277,7 +1285,7 @@ inductive arena.core.NatBinOp where
 | ShiftRight : arena.core.NatBinOp
 
 /-- [con_ron_core::arena::loop_spec::BodySave]
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2104:0-2108:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2134:0-2138:1
     Visibility: public -/
 structure arena.loop_spec.BodySave where
   open_core_c : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.EIdx
@@ -1293,7 +1301,7 @@ structure arena.expr_ops.InstRange where
   k : Std.Usize
 
 /-- [con_ron_core::arena::core::LazyResA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15256:0-15263:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15307:0-15314:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.LazyResA where
@@ -1301,7 +1309,7 @@ inductive arena.core.LazyResA where
 | Unknown : arena.handle.EIdx → arena.handle.EIdx → arena.core.LazyResA
 
 /-- [con_ron_core::arena::core::DeltaStepA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14989:0-15002:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15040:0-15053:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.DeltaStepA where

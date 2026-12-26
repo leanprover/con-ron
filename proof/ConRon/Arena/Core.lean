@@ -1310,7 +1310,6 @@ def iotaValsAt (pn : EIdx) (args : Array EIdx) (p : Nat) (margs : Array EIdx) (q
 
 /-- con-leche: ConLeche/Kernel/Core.lean:827-924 iotaRec
 con-leche: ConLeche/Cached/CoreC.lean:1052-1143 iotaRecI — **the ι step at the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.iotaRecAt_bridge, then delete this line
 stored recursor `c`**, its record (`cv mI rP isK rules`) found by the caller,
 at the levels `us`, which the caller has checked against the record, on the
 redex's arguments `sargs`, exactly `mI + 1` of them (the caller cuts the
@@ -1369,7 +1368,7 @@ def iotaRecAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
             let q := if cnP < margs.length then cnP else margs.length
             let x ← instantiateListFast coreWalkFuel body
               (iotaValsAt pn args.toArray p margs.toArray q) 0
-            markHyps c x
+            markHyps c rl.ctor x
             pure (some x)
           else do
             -- a prefix with a loose bound variable (no term the checker
@@ -2054,7 +2053,6 @@ def prepareInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     prepareAfter mode r fe depth recName isK first rules v1
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1209-1237 iotaInLoopI — the rule `rl` fires without a
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.iotaFireIn_bridge, then delete this line
 certificate: its body at the redex's prefix node, the leading arguments and the fields. -/
 def iotaFireIn (c : NIdx) (us : LsIdx) (cv : IConstantVal) (rP cnP : Nat) (rl : IRecRule)
     (e : EIdx) (args margs : Array EIdx) : AM EIdx := do
@@ -2063,11 +2061,10 @@ def iotaFireIn (c : NIdx) (us : LsIdx) (cv : IConstantVal) (rP cnP : Nat) (rl : 
   let vs := iotaValsAt pn args (clampTo rP args.size) margs (clampTo cnP margs.size)
   let o ← isOpen e
   let red ← instRevRangeAt o body vs 0 vs.size
-  markHyps c red
+  markHyps c rl.ctor red
   pure red
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1209-1237 iotaInLoopI — the ι step of the term that the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.iotaOutside_bridge, then delete this line
 closed redex, the spine `e` of `n` arguments cut after `mI + 1` of them, stands for. -/
 def iotaOutside (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth mI : Nat) (e : EIdx)
     (n : Nat) : AM (Option EIdx) := do
@@ -2079,7 +2076,6 @@ def iotaOutside (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth mI : Nat) 
   pure x
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1209-1237 iotaInLoopI — at the prepared major premise. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.iotaInLoopAt_bridge, then delete this line
 def iotaInLoopAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (c : NIdx) (us : LsIdx) (cv : IConstantVal) (mI rP : Nat) (isK : Bool)
     (rules : List IRecRule) (e : EIdx) (args : Array EIdx) : MajorView → AM (Option EIdx)
@@ -2097,7 +2093,6 @@ def iotaInLoopAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   | .stuck _ => pure none
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1209-1237 iotaInLoopI — **the ι step inside `whnf`'s
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.iotaInLoop_bridge, then delete this line
 loop**, once a recursor is specialised: with loose bound variables, only where the rule needs no
 certificate; where it needs one, the step of the term that the redex stands for. -/
 def iotaInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -2183,7 +2178,6 @@ def specRuleRoot (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (sr : ISpec
     normRule r fe depth i rl.ctor ex v (sr.k + rl.nfields) body
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1308-1321 specRuleI — the rule of the recursor `root` that
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.specRuleProj_bridge, then delete this line
 `sr` stands for projections of, projected. -/
 def specRuleProj (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (sr root : ISpecRec)
     (rl : IRecRule) (ex : Nat) : AM EIdx := do
@@ -2194,19 +2188,35 @@ def specRuleProj (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (sr root : 
   let v ← specNatVar fe sr rl
   normRule r fe depth i rl.ctor ex v n body
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1308-1321 specRuleI — **the rule of a specialised
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.specRule_bridge, then delete this line
-recursor**: one that stands for projections has the rule of the recursor without them, projected. -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1292-1306 normSpecRuleI — the normalised rule of a specialised
+recursor, which its caller has not found stored: one that stands for projections has the rule of the
+recursor without them, projected. -/
+def normSpecRule (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (sr : ISpecRec)
+    (rl : IRecRule) (ex : Nat) : AM EIdx := do
+  if sr.projs.length = 0 then specRuleRoot r fe depth i sr rl ex
+  else
+  match ← specAt sr.root with
+  | none => specRuleRoot r fe depth i sr rl ex
+  | some root => specRuleProj r fe depth i sr root rl ex
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1308-1321 specRuleI — the rule of a specialised recursor that
+fires for the first time, as it is stored; the firing is recorded. -/
+def specRuleStored (fe : IFEnv) (sr : ISpecRec) (rl : IRecRule) : AM EIdx := do
+  let body ← specRuleBody fe sr.root sr rl
+  markFired sr.root rl.ctor
+  let b ← mkProjs body sr.projs
+  closeLamsN (sr.k + rl.nfields) b
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1308-1321 specRuleI — **the rule of a specialised recursor
+that fires**: normalised (`normSpecRule`) from its second firing on, the first time as it is stored
+(`specRuleStored`). -/
 def specRule (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (sr : ISpecRec)
     (rl : IRecRule) (ex : Nat) : AM EIdx := do
   match ← ruleCProbe (i, rl.ctor, ex) with
   | some b => pure b
   | none =>
-    if sr.projs.length = 0 then specRuleRoot r fe depth i sr rl ex
-    else
-    match ← specAt sr.root with
-    | none => specRuleRoot r fe depth i sr rl ex
-    | some root => specRuleProj r fe depth i sr root rl ex
+    if ← hasFired sr.root rl.ctor then normSpecRule r fe depth i sr rl ex
+    else specRuleStored fe sr rl
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1323-1336 ruleAtMajor — **the rule that the major premise
 `m` fires**, and the arguments of its constructor. -/
@@ -2315,29 +2325,29 @@ def specIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : N
     else pure none
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1400-1420 loopIotaI — may a recursor be specialised here?
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.loopLitsOk_bridge, then delete this line
 Asked of the environment once, before the first one. -/
 def loopLitsOk (fe : IFEnv) : AM Bool := do
   if ← hasSpecs then pure true else litOpsOk fe
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1400-1420 loopIotaI — the recursor is specialised to its
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.loopIotaNew_bridge, then delete this line
-prefix `args[:rP]` here, on the second round; `tail` are the arguments past the prefix. -/
+prefix `args[:rP]` here, on the second round, where the rule that has produced the redex has fired
+once; `tail` are the arguments past the prefix. -/
 def loopIotaNew (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c : NIdx) (us : LsIdx)
     (cv : IConstantVal) (mI rP : Nat) (isK : Bool) (rules : List IRecRule) (e : EIdx)
     (args tail : Array EIdx) : AM (Option EIdx) := do
-  if ← isHyp e then
+  match ← hypCtor e with
+  | none => pure none
+  | some cj =>
     if ← loopLitsOk fe then
       if ← specialisable fe cv us mI rP isK rules then do
         let p ← getSpec c us mI rP isK rules (ctorParams fe rules)
           (eidxCopyUpto args (clampTo rP args.size) 0 #[])
+        markFired p.1 cj
         specIota mode r fe depth p.1 tail
       else pure none
     else pure none
-  else pure none
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1400-1420 loopIotaI — **the second round of a loop**: the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.loopIota_bridge, then delete this line
 redex `c.{us} args[:mI + 1]`, the prefix of the spine `e` of the arguments `args`, applied to the rest
 of them and to `rest[i:]`, fires through the recursor specialised to its prefix, where there is one
 already, or where an earlier ι step has produced the redex as an induction hypothesis. -/
@@ -2656,22 +2666,18 @@ def whnfCoreStepIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) 
     openWhnfC := s.caches.loops.openWhnfC.insert e r } } }
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.coreC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.coreCProbe_bridge, then delete this line
 def coreCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.coreC[e]?
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.openCoreC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.openCoreCProbe_bridge, then delete this line
 def openCoreCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.openCoreC[e]?
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.whnfC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.loopWhnfCProbe_bridge, then delete this line
 def loopWhnfCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.whnfC[e]?
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.openWhnfC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Core.openWhnfCProbe_bridge, then delete this line
 def openWhnfCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.openWhnfC[e]?
 

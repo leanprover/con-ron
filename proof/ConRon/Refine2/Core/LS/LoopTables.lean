@@ -45,7 +45,19 @@ theorem absHotKey_inj : Function.Injective absHotKey := by
   rw [← Result.ok_injective h, dupId_nidx _ _ hn]
   rfl
 
-@[lockstep] theorem hot_key_ls (n : arena.handle.NIdx) (us : arena.handle.LsIdx) (k : Std.U64) :
+theorem absFiredKey_inj : Function.Injective absFiredKey := by
+  rintro ⟨a, b⟩ ⟨a', b'⟩ h
+  simp only [absFiredKey, Prod.mk.injEq] at h
+  simp [absNIdx_inj h.2, UScalar.eq_of_val_eq h.1]
+
+theorem fired_key_abs {i : Std.U64} {n : arena.handle.NIdx} {k : arena.core_state.FiredKey}
+    (h : arena.core_state.fired_key i n = ok k) : absFiredKey k = (absU i, absNIdx n) := by
+  rw [arena.core_state.fired_key] at h
+  obtain ⟨n1, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [← Result.ok_injective h, dupId_nidx _ _ hn]
+  rfl
+
+@[lockstep] theorem hot_key_ls(n : arena.handle.NIdx) (us : arena.handle.LsIdx) (k : Std.U64) :
     LSP (arena.core_state.hot_key n us k)
       (fun o => TwinEq (absNIdx n, absLsIdx us, absU k) (absHotKey o)) := by
   intro o h
@@ -231,18 +243,40 @@ variable {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
   rw [← hk, ← hto]
   cases r <;> (cases Result.ok_injective hrun; rfl)
 
-@[lockstep] theorem is_hyp_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+@[lockstep] theorem hyp_ctor_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (k : arena.handle.EIdx) :
-    LSV pers (fun a b => b = a) (arena.loop_spec.is_hyp st k) st lst (isHyp (absEIdx k)) := by
+    LSV pers (fun a b => b = Option.map absNIdx a) (arena.loop_spec.hyp_ctor st k) st lst
+      (hypCtor (absEIdx k)) := by
   intro o hrun
-  rw [arena.loop_spec.is_hyp] at hrun
+  rw [arena.loop_spec.hyp_ctor] at hrun
   obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   have hto := ConRon.Refine.HashMap2.get_refines_wf eidx_eq2 hinv.caches.loops.hyps
     ConRon.Refine.HashMap2.KeysOk_true trivial hr
   have hk := hrel.caches.loops.hyps k trivial
   refine ⟨_, lst, rfl, ?_, hrel, hinv⟩
-  show lst.caches.loops.hyps[absEIdx k]?.isSome = _
+  show lst.caches.loops.hyps[absEIdx k]? = _
   rw [← hk, ← hto]
+  cases r with
+  | none => cases Result.ok_injective hrun; rfl
+  | some r =>
+    obtain ⟨x, hx, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    cases Result.ok_injective hrun
+    rw [dupId_nidx _ _ hx]
+
+@[lockstep] theorem has_fired_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (i : Std.U64) (cj : arena.handle.NIdx) :
+    LSV pers (fun a b => b = a) (arena.loop_spec.has_fired st i cj) st lst
+      (hasFired (absU i) (absNIdx cj)) := by
+  intro o hrun
+  rw [arena.loop_spec.has_fired] at hrun
+  obtain ⟨k, hk0, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hto := ConRon.Refine.HashMap2.get_refines_wf firedKey_eq2 hinv.caches.loops.fired
+    ConRon.Refine.HashMap2.KeysOk_true trivial hr
+  have hk := hrel.caches.loops.fired k trivial
+  refine ⟨_, lst, rfl, ?_, hrel, hinv⟩
+  show lst.caches.loops.fired[(absU i, absNIdx cj)]?.isSome = _
+  rw [← fired_key_abs hk0, ← hk, ← hto]
   cases r <;> (cases Result.ok_injective hrun; rfl)
 
 @[lockstep] theorem is_hot_name_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
@@ -438,13 +472,14 @@ theorem opt_eidx_dup_id {o o' : Option arena.handle.EIdx}
     { hinv with caches := { hinv.caches with loops := { hinv.caches.loops with projIx := h2 } } }⟩
 
 @[lockstep] theorem hyps_set_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (k : arena.handle.EIdx) :
-    LSW pers (arena.loop_spec.hyps_set st k) lst (hypsSet (absEIdx k)) := by
+    (k : arena.handle.EIdx) (cj : arena.handle.NIdx) :
+    LSW pers (arena.loop_spec.hyps_set st k cj) lst (hypsSet (absEIdx k) (absNIdx cj)) := by
   intro st' hrun
   rw [arena.loop_spec.hyps_set] at hrun
   obtain ⟨k1, hk1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n1, hn1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨⟨old, m⟩, hm, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  rw [dupId_eidx _ _ hk1] at hm
+  rw [dupId_eidx _ _ hk1, dupId_nidx _ _ hn1] at hm
   obtain rfl := (Result.ok_injective hrun).symm
   obtain ⟨h1, h2⟩ := memo_insert_step eidx_eq2 absEIdx_inj hinv.caches.loops.hyps
     hrel.caches.loops.hyps hm
@@ -452,7 +487,22 @@ theorem opt_eidx_dup_id {o o' : Option arena.handle.EIdx}
     { hrel with caches := { hrel.caches with loops := { hrel.caches.loops with hyps := h1, hasHyps := rfl } } },
     { hinv with caches := { hinv.caches with loops := { hinv.caches.loops with hyps := h2 } } }⟩
 
-@[lockstep] theorem hot_set_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+@[lockstep] theorem mark_fired_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (i : Std.U64) (cj : arena.handle.NIdx) :
+    LSW pers (arena.loop_spec.mark_fired st i cj) lst (markFired (absU i) (absNIdx cj)) := by
+  intro st' hrun
+  rw [arena.loop_spec.mark_fired] at hrun
+  obtain ⟨k, hk, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨⟨old, m⟩, hm, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain rfl := (Result.ok_injective hrun).symm
+  obtain ⟨h1, h2⟩ := memo_insert_step firedKey_eq2 absFiredKey_inj hinv.caches.loops.fired
+    hrel.caches.loops.fired hm
+  rw [fired_key_abs hk] at h1
+  exact ⟨(), _, rfl, trivial,
+    { hrel with caches := { hrel.caches with loops := { hrel.caches.loops with fired := h1 } } },
+    { hinv with caches := { hinv.caches with loops := { hinv.caches.loops with fired := h2 } } }⟩
+
+@[lockstep] theorem hot_set_ls(hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (k : arena.handle.NIdx) :
     LSW pers (arena.loop_spec.hot_set st k) lst (hotSet (absNIdx k)) := by
   intro st' hrun

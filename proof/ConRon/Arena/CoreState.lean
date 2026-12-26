@@ -106,12 +106,12 @@ structure ISpecRec where
   root : Nat
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState — **the loops of a declaration**: what
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove CoreState.ILoopState_bridge, then delete this line
 the core has found to loop and has specialised so far.  Whether loops are looked for at all
 (con-leche's `enabled`) is the run's constant here (`Pins.loopPartialEval`). -/
 structure ILoopState where
-  /-- The induction hypotheses that ι steps have produced: reducing one of them is a loop. -/
-  hyps : Std.HashMap EIdx Bool
+  /-- The induction hypotheses that ι steps have produced, each with the constructor whose rule has
+  produced it: reducing one of them is a loop, in which that rule has fired. -/
+  hyps : Std.HashMap EIdx NIdx
   /-- There is one. -/
   hasHyps : Bool
   /-- The specialised recursors, by number. -/
@@ -123,6 +123,9 @@ structure ILoopState where
   /-- The normalised rules, by number, constructor and number of extra arguments: the λ-closed body
   over the parameters and the constructor's fields. -/
   ruleC : Std.HashMap (Nat × NIdx × Nat) EIdx
+  /-- The rules that have fired, by the number of the recursor without projections
+  (`ISpecRec.root`) and the constructor. -/
+  fired : Std.HashMap (Nat × NIdx) Bool
   /-- The hot definitions: those a loop's normalised rules call. -/
   hot : Std.HashMap NIdx Bool
   /-- The hot definitions' normalised values, by name, levels and number of extra arguments. -/
@@ -145,8 +148,7 @@ structure ILoopState where
   inC : Std.HashMap EIdx EIdx
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState — no loop yet. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove CoreState.ILoopState.empty_bridge, then delete this line
-def ILoopState.empty : ILoopState := ⟨∅, false, #[], ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, none, ∅, ∅⟩
+def ILoopState.empty : ILoopState := ⟨∅, false, #[], ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, none, ∅, ∅⟩
 
 /-! ## The record -/
 

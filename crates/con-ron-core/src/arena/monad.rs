@@ -1280,7 +1280,6 @@ pub fn inst_l_clear(st: &mut AState) {
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::lift_get_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:675-678 liftGet` — probe the
 /// `liftLooseBVars` memo.
 pub fn lift_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1291,7 +1290,6 @@ pub fn lift_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::lift_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:680-686 liftSet` — record a
 /// `liftLooseBVars` answer.
 pub fn lift_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
@@ -1299,7 +1297,6 @@ pub fn lift_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:418-425 liftLooseBVarsC
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::lift_clear_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:688-692 liftClear` — drop the
 /// `liftLooseBVars` memo (it depends on `amount`).
 pub fn lift_clear(st: &mut AState) {
@@ -1331,7 +1328,6 @@ pub fn abs1_clear(st: &mut AState) {
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:449-458 enterLiftP
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::inst1_l_get_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:713-716 inst1LGet` — probe the
 /// `instantiateLift` memo.
 pub fn inst1_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1342,7 +1338,6 @@ pub fn inst1_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:449-458 enterLiftP
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove monad::inst1_l_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:718-724 inst1LSet` — record an
 /// `instantiateLift` answer.
 pub fn inst1_l_set(st: &mut AState, k: EIdxNat, r: &EIdx) {

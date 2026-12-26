@@ -70,7 +70,7 @@ use std::vec::Vec;
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:195-197 Caches.defeqC` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:199-201 Caches.defeqC` — the
 /// ORDERED pair of expression handles the `defeq` verdict is stored at.
 pub struct EIdxPair {
     pub a: EIdx,
@@ -97,14 +97,14 @@ impl Eq2 for EIdxPair {
     }
 }
 
-/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:195-197 Caches.defeqC
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:199-201 Caches.defeqC
 /// Build a `defeq` key, copying the two handle words.
 pub fn eidx_pair(a: &EIdx, b: &EIdx) -> EIdxPair {
     EIdxPair { a: a.dup2(), b: b.dup2() }
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:408-414 isEquiv
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:198-199 Caches.lvlEqC` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:202-203 Caches.lvlEqC` — the
 /// pair of level handles a `Level.isEquiv` verdict is cached at.
 pub struct LIdxPair {
     pub a: LIdx,
@@ -131,14 +131,14 @@ impl Eq2 for LIdxPair {
     }
 }
 
-/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:198-199 Caches.lvlEqC
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:202-203 Caches.lvlEqC
 /// Build a level-verdict key.
 pub fn lidx_pair(a: &LIdx, b: &LIdx) -> LIdxPair {
     LIdxPair { a: a.dup2(), b: b.dup2() }
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:416-421 isEquivList
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:200-201 Caches.lvlsEqC` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:204-205 Caches.lvlsEqC` — the
 /// pair of universe-argument lists a pairwise verdict is cached at.
 pub struct LsIdxPair {
     pub a: LsIdx,
@@ -165,14 +165,14 @@ impl Eq2 for LsIdxPair {
     }
 }
 
-/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:200-201 Caches.lvlsEqC
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:204-205 Caches.lvlsEqC
 /// Build a level-list-verdict key.
 pub fn lsidx_pair(a: &LsIdx, b: &LsIdx) -> LsIdxPair {
     LsIdxPair { a: a.dup2(), b: b.dup2() }
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:202-203 Caches.constTyC` — a
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:206-207 Caches.constTyC` — a
 /// stored constant's name together with a universe-argument list: the key of
 /// the two instantiated-constant caches.
 pub struct NLsKey {
@@ -200,14 +200,14 @@ impl Eq2 for NLsKey {
     }
 }
 
-/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:202-203 Caches.constTyC
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:206-207 Caches.constTyC
 /// Build an instantiated-constant key.
 pub fn nls_key(n: &NIdx, us: &LsIdx) -> NLsKey {
     NLsKey { n: n.dup2(), us: us.dup2() }
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:206-209 Caches.ruleBodyC` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:210-213 Caches.ruleBodyC` — the
 /// TRIPLE a rule's peeled body is determined by: the recursor, the rule's
 /// constructor and the levels.
 pub struct NNLsKey {
@@ -243,7 +243,7 @@ impl Eq2 for NNLsKey {
     }
 }
 
-/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:206-209 Caches.ruleBodyC
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:210-213 Caches.ruleBodyC
 /// Build an iota-rule right-hand-side key.
 pub fn nnls_key(rec_name: &NIdx, ctor: &NIdx, us: &LsIdx) -> NNLsKey {
     NNLsKey {
@@ -254,8 +254,7 @@ pub fn nnls_key(rec_name: &NIdx, ctor: &NIdx, us: &LsIdx) -> NNLsKey {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove core_state::SpecKey_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:108-144 ILoopState` — a specialised recursor's
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:108-148 ILoopState` — a specialised recursor's
 /// number, a name and a count: the key of the projected recursors (`proj_ix`: the structure and
 /// the field) and of the normalised rules (`rule_c`: the constructor and the number of extra
 /// arguments).
@@ -289,15 +288,48 @@ impl Eq2 for SpecKey {
     }
 }
 
-/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:108-144 ILoopState
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:108-148 ILoopState
 /// Build a key of the specialised recursors' tables.
 pub fn spec_key(i: u64, n: &NIdx, j: u64) -> SpecKey {
     SpecKey { i, n: n.dup2(), j }
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove core_state::HotKey_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:108-144 ILoopState` — a definition at its levels,
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:108-148 ILoopState` — a specialised recursor's
+/// number and a constructor: the key of the rules that have fired (`fired`).
+pub struct FiredKey {
+    pub i: u64,
+    pub n: NIdx,
+}
+
+/// con-leche: none — Lean's `instHashableProd`, `mixHash` over the components
+impl Hashable for FiredKey {
+    /// con-leche: none — Lean's `instHashableProd`
+    fn hash64(&self) -> u64 {
+        name::mix_hash(self.i, self.n.hash64())
+    }
+}
+
+/// con-leche: none — Lean's `instBEqProd`, componentwise
+impl Eq2 for FiredKey {
+    /// con-leche: none — Lean's `instBEqProd`
+    fn eq2(&self, other: &FiredKey) -> bool {
+        if self.i == other.i {
+            self.n.eq2(&other.n)
+        } else {
+            false
+        }
+    }
+}
+
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:108-148 ILoopState
+/// Build a key of the rules that have fired.
+pub fn fired_key(i: u64, n: &NIdx) -> FiredKey {
+    FiredKey { i, n: n.dup2() }
+}
+
+/// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:108-148 ILoopState` — a definition at its levels,
 /// and the number of extra arguments: the key of the hot definitions' values (`hot_c`).
 pub struct HotKey {
     pub n: NIdx,
@@ -329,7 +361,7 @@ impl Eq2 for HotKey {
     }
 }
 
-/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:108-144 ILoopState
+/// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/CoreState.lean:108-148 ILoopState
 /// Build a key of the hot definitions' values.
 pub fn hot_key(n: &NIdx, us: &LsIdx, k: u64) -> HotKey {
     HotKey { n: n.dup2(), us: us.dup2(), k }
@@ -371,13 +403,13 @@ pub struct SpecRec {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove core_state::LoopState_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:108-144 ILoopState` — **the loops of a declaration**:
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:108-148 ILoopState` — **the loops of a declaration**:
 /// what the core has found to loop and has specialised so far.  Whether loops are looked for at all
 /// (con-leche's `enabled`) is the run's constant here (`arena::pins::Pins::loop_partial_eval`).
 pub struct LoopState {
-    /// The induction hypotheses that ι steps have produced: reducing one of them is a loop.
-    pub hyps: HashMap<EIdx, bool>,
+    /// The induction hypotheses that ι steps have produced, each with the constructor whose rule has
+    /// produced it: reducing one of them is a loop, in which that rule has fired.
+    pub hyps: HashMap<EIdx, NIdx>,
     /// There is one.
     pub has_hyps: bool,
     /// The specialised recursors, by number.  A shared record: a firing holds the one it runs
@@ -390,6 +422,9 @@ pub struct LoopState {
     /// The normalised rules, by number, constructor and number of extra arguments: the λ-closed
     /// body over the parameters and the constructor's fields.
     pub rule_c: HashMap<SpecKey, EIdx>,
+    /// The rules that have fired, by the number of the recursor without projections
+    /// (`SpecRec::root`) and the constructor.
+    pub fired: HashMap<FiredKey, bool>,
     /// The hot definitions: those a loop's normalised rules call.
     pub hot: HashMap<NIdx, bool>,
     /// The hot definitions' normalised values, by name, levels and number of extra arguments.
@@ -414,12 +449,10 @@ pub struct LoopState {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
-/// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove core_state::impl LoopState_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:146-147 ILoopState.empty` — no loop yet.
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:150-151 ILoopState.empty` — no loop yet.
 impl LoopState {
     /// con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState
-    /// con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove core_state::empty_refines, then delete this line
-    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:146-147 ILoopState.empty`.
+    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:150-151 ILoopState.empty`.
     pub fn empty() -> LoopState {
         LoopState {
             hyps: HashMap::new(),
@@ -428,6 +461,7 @@ impl LoopState {
             spec_ix: HashMap::new(),
             proj_ix: HashMap::new(),
             rule_c: HashMap::new(),
+            fired: HashMap::new(),
             hot: HashMap::new(),
             hot_c: HashMap::new(),
             core_c: HashMap::new(),
@@ -442,11 +476,11 @@ impl LoopState {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:592-600 CState.flushed
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:146-147 ILoopState.empty` — the per-declaration
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:150-151 ILoopState.empty` — the per-declaration
 /// flush, in place.  A declaration without a loop has written none of the tables but `hyps`.
 impl LoopState {
     /// con-leche: ConLeche/Cached/StateC.lean:592-600 CState.flushed
-    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:146-147 ILoopState.empty`.
+    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:150-151 ILoopState.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.hyps);
         self.has_hyps = false;
@@ -454,6 +488,7 @@ impl LoopState {
         reset_map(&mut self.spec_ix);
         reset_map(&mut self.proj_ix);
         reset_map(&mut self.rule_c);
+        reset_map(&mut self.fired);
         reset_map(&mut self.hot);
         reset_map(&mut self.hot_c);
         reset_map(&mut self.core_c);
@@ -471,7 +506,7 @@ impl LoopState {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/StateC.lean:224-236 ModeMemos
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:151-166 ModeMemos` — **the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:155-170 ModeMemos` — **the
 /// mode-dependent memos**: the six entry-point tables, whose entries are
 /// results of the knot at ONE mode.  The level verdicts, the stored-constant
 /// caches and the readback memos are functions of their keys alone and are
@@ -497,11 +532,11 @@ pub struct ModeMemos {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:224-236 ModeMemos
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:168-170 ModeMemos.empty` — the empty
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-174 ModeMemos.empty` — the empty
 /// set (each of con-leche's six fields defaults to `{}`).
 impl ModeMemos {
     /// con-leche: ConLeche/Cached/StateC.lean:224-236 ModeMemos
-    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:168-170 ModeMemos.empty`.
+    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-174 ModeMemos.empty`.
     pub fn empty() -> ModeMemos {
         ModeMemos {
             whnf_core_c: HashMap::new(),
@@ -516,11 +551,11 @@ impl ModeMemos {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:592-600 CState.flushed
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:168-170 ModeMemos.empty` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-174 ModeMemos.empty` — the
 /// per-declaration flush of a set, in place.
 impl ModeMemos {
     /// con-leche: ConLeche/Cached/StateC.lean:592-600 CState.flushed
-    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:168-170 ModeMemos.empty`.
+    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-174 ModeMemos.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);
         reset_map(&mut self.whnf_core_cheap_c);
@@ -533,7 +568,7 @@ impl ModeMemos {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-229 Caches` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:176-233 Caches` — the
 /// per-declaration caches of the arena checker, in one record beside
 /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:
 /// the per-call clear and the per-declaration drop are different operations
@@ -599,7 +634,7 @@ pub struct Caches {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:235-238 Caches.empty` — the
 /// empty cache set: what a fresh run and every capped table start from.
 /// `ron::HashMap::new` allocates nothing (task #35), so the empty tables
 /// cost one header each.  This is what a fresh run and every capped table
@@ -607,7 +642,7 @@ pub struct Caches {
 /// reaches the same value without freeing the buckets.
 impl Caches {
     /// con-leche: ConLeche/Cached/StateC.lean:346-388 CState
-    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty`.
+    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:235-238 Caches.empty`.
     pub fn empty() -> Caches {
         Caches {
             whnf_core_c: HashMap::new(),
@@ -736,12 +771,12 @@ pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:592-600 CState.flushed
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:235-238 Caches.empty` — the
 /// per-declaration flush, as an in-place reset of the tables rather
 /// than fresh records.  `Caches::empty` stays for `AState::init`.
 impl Caches {
     /// con-leche: ConLeche/Cached/StateC.lean:592-600 CState.flushed
-    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty`.
+    /// Lean twin: `proof/ConRon/Arena/CoreState.lean:235-238 Caches.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);
         reset_map(&mut self.whnf_core_cheap_c);

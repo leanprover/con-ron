@@ -671,7 +671,6 @@ mutual
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:672-692 liftLooseBVars
 con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.liftLooseBVarsGo_bridge, then delete this line
 Bump every loose bound variable `≥ cutoff` by `amount`.  This is the
 DISPATCHER (arms split per DESIGN §8.6's ruling of 2026-09-22).  A leaf arm
 whose whole body is `pure h` has nothing to split and stays here; every arm
@@ -706,7 +705,6 @@ def liftLooseBVarsGo (amount : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
 termination_by (fuel, 0)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP — the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.liftArmApp_bridge, then delete this line
 `app` arm. -/
 def liftArmApp (amount fuel : Nat) (h : EIdx) (c : Nat) (a b : EIdx) :
     AM EIdx := do
@@ -721,7 +719,6 @@ def liftArmApp (amount fuel : Nat) (h : EIdx) (c : Nat) (a b : EIdx) :
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP — the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.liftArmLam_bridge, then delete this line
 `lam` arm; the body descends at `c + 1`. -/
 def liftArmLam (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
     AM EIdx := do
@@ -736,7 +733,6 @@ def liftArmLam (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP — the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.liftArmForallE_bridge, then delete this line
 `forallE` arm. -/
 def liftArmForallE (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
     AM EIdx := do
@@ -751,7 +747,6 @@ def liftArmForallE (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP — the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.liftArmLet_bridge, then delete this line
 `letE` arm. -/
 def liftArmLet (amount fuel : Nat) (h : EIdx) (c : Nat) (ty val body : EIdx) :
     AM EIdx := do
@@ -767,7 +762,6 @@ def liftArmLet (amount fuel : Nat) (h : EIdx) (c : Nat) (ty val body : EIdx) :
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP — the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.liftArmProj_bridge, then delete this line
 `proj` arm. -/
 def liftArmProj (amount fuel : Nat) (h : EIdx) (c : Nat) (n : NIdx) (i : Nat)
     (sub : EIdx) : AM EIdx := do
@@ -810,13 +804,14 @@ theorem liftLooseBVarsGo_succ (amount fuel : Nat) (h : EIdx) (c : Nat) :
       | .proj n i sub => liftArmProj amount fuel h c n i sub) := by
   rw [liftLooseBVarsGo]
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:418-425 liftLooseBVarsC — the
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.liftLooseBVarsFast_bridge, then delete this line
-top-level entry. -/
+top-level entry: a lift by nothing is the term itself. -/
 def liftLooseBVarsFast (fuel amount c : Nat) (e : EIdx) : AM EIdx := do
-  liftClear
-  let r ← liftLooseBVarsGo amount fuel e c
-  liftClear
-  pure r
+  if amount = 0 then pure e
+  else do
+    liftClear
+    let r ← liftLooseBVarsGo amount fuel e c
+    liftClear
+    pure r
 
 /-! ## The measures and the scope predicates -/
 
@@ -1947,7 +1942,6 @@ mutual
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:939-959 instantiateLift
 con-leche: ConLeche/Cached/ExprOpsC.lean:460-493 instantiateLiftXP
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.instantiateLiftGo_bridge, then delete this line
 Replace `bvar (d + j)` by value `j` lifted past the `d` binders crossed, and
 lower the variables above the values by their count, with con-leche's own
 `bvarB ≤ d` cutoff and the cached walk's `(handle, cursor)`-keyed memo.  The dispatcher (arms
@@ -1982,7 +1976,6 @@ def instantiateLiftGo (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
 termination_by (fuel, 0)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:460-493 instantiateLiftXP —
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.instLiftArmApp_bridge, then delete this line
 the `app` arm. -/
 def instLiftArmApp (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) (f a : EIdx) :
     AM EIdx := do
@@ -1997,7 +1990,6 @@ def instLiftArmApp (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) (f a : EI
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:460-493 instantiateLiftXP —
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.instLiftArmLam_bridge, then delete this line
 the `lam` arm. -/
 def instLiftArmLam (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     (ty body : EIdx) : AM EIdx := do
@@ -2012,7 +2004,6 @@ def instLiftArmLam (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:460-493 instantiateLiftXP —
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.instLiftArmForallE_bridge, then delete this line
 the `forallE` arm. -/
 def instLiftArmForallE (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     (ty body : EIdx) : AM EIdx := do
@@ -2027,7 +2018,6 @@ def instLiftArmForallE (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:460-493 instantiateLiftXP —
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.instLiftArmLet_bridge, then delete this line
 the `letE` arm. -/
 def instLiftArmLet (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     (ty val body : EIdx) : AM EIdx := do
@@ -2043,7 +2033,6 @@ def instLiftArmLet (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
 termination_by (fuel, 1)
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:460-493 instantiateLiftXP —
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove ExprOps.instLiftArmProj_bridge, then delete this line
 the `proj` arm. -/
 def instLiftArmProj (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) (n : NIdx)
     (i : Nat) (sub : EIdx) : AM EIdx := do

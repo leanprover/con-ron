@@ -673,13 +673,11 @@ the `instantiateList` memo (it depends on `vs`). -/
   set { s with memos := { s.memos with instLC := ∅ } }
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP — probe
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Monad.liftGet_bridge, then delete this line
 the `liftLooseBVars` memo. -/
 @[inline] def liftGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.liftC[k]?
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-416 liftLooseBVarsXP — record
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Monad.liftSet_bridge, then delete this line
 a `liftLooseBVars` answer. -/
 @[noinline] def liftSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -688,7 +686,6 @@ a `liftLooseBVars` answer. -/
   set { s with memos := { s.memos with liftC := mp.insert k r } }
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:418-425 liftLooseBVarsC — drop
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Monad.liftClear_bridge, then delete this line
 the `liftLooseBVars` memo (it depends on `amount`). -/
 @[noinline] def liftClear : AM Unit := do
   let s ← get
@@ -714,13 +711,11 @@ the `liftLooseBVars` memo (it depends on `amount`). -/
   set { s with memos := { s.memos with abs1C := ∅ } }
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:449-458 enterLiftP —
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Monad.inst1LGet_bridge, then delete this line
 probe the `instantiateLift` memo. -/
 @[inline] def inst1LGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.inst1LC[k]?
 
 /-- con-leche: ConLeche/Cached/ExprOpsC.lean:449-458 enterLiftP —
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove Monad.inst1LSet_bridge, then delete this line
 record an `instantiateLift` answer. -/
 @[noinline] def inst1LSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get

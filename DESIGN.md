@@ -77744,3 +77744,50 @@ and 800 MiB for this file, con-ron between 1,600 and 1,800.  A round is seven fr
 stack is to be accepted on this one.  It is address space, not memory, but it counts against `ulimit -v`; where that
 is too tight the pool runs with the workers that did start, as before.  The fixture is con-ron's own,
 `crates/con-ron/tests/fixtures/deep_congruence.ndjson`, 800,000 nested applications, run by `diff-e2e.sh`.
+
+### Task #227 — con-leche sync b5b03cb86 → 4c8bec92e (its #695, #696): a loop's rule is normalised at its second firing (2026-12-26)
+
+**con-leche's #696.**  #224 normalised a specialised recursor's rule when it first fired.  Many rules fire once, a loop's exit above
+all, and then the normal form is never used.  Now the first firing uses the rule as it is stored, at the prefix and with its
+induction hypotheses folded, and the second one normalises it.  The plain ι step that produced the loop's hypothesis counts
+as a firing of its rule.
+
+* `LoopState.hyps` maps a hypothesis to the constructor whose rule produced it (`hyp_ctor`, before `is_hyp`), so `mark_hyps` and what it
+  calls take that constructor.
+* `LoopState.fired` is new, keyed by `SpecRec::root` and the constructor (`FiredKey`): the firings of a recursor and of its
+  projections count together.  `mark_fired` writes it and `has_fired` reads it.
+* `spec_rule` answers the stored normal form, or normalises (`norm_spec_rule`, what `spec_rule` was after its lookup), or gives the
+  rule as it is (`spec_rule_stored`).  `loop_iota_new` marks the rule of the hypothesis as fired once the recursor is specialised.
+
+With the loops off neither table is written.
+
+**con-leche's #695** gives a substitution of open values and the lifts of its values one memo, so that equal copies are one object.  Here
+equal terms are one handle, so there was nothing to repair, and the two memos stay apart (`provenance-skip.txt`).  One thing is
+taken over: a lift by 0 returns the term at once (`lift_loose_bvars_fast`).
+
+**The proofs.**  Both tables are ones where a miss changes what is computed.  So `LoopRel` (Theorem 1) relates `hyps` with its values
+and `fired` in both directions, and `LoopStateRel` (Theorem 2) has the same two clauses.  con-leche's `normSpecRuleI` looks the rule up once more and the twin
+does not, so `normSpecRule_sim` is stated for a rule that is not stored; the old proof of `specRule_sim` needed an argument about the hit there,
+which is gone.  `liftLooseBVarsFast_spec` no longer says that the memo is empty afterwards, which nothing used.  No statement above
+these changed.
+
+**Numbers** (`instructions:u`, one worker but for Mathlib at 16, one run each, against `099bb49b`):
+
+| input | before | now |
+|---|---:|---:|
+| Mathlib v4.37.0, `--olean` | 3,733.9 G | 3,696.4 G (−1.0 %) |
+| `Init` | 174.794 G | 174.234 G (−0.3 %) |
+| `reachability`, the six theorems | 58.44 G | 58.50 G (+0.1 %) |
+| `path_reachable` alone | 47.48 G | 47.50 G (+0.1 %) |
+| `gf3-matrix-product` | 43.394 G | 42.176 G (−2.8 %) |
+| `loop_exit_once` (con-leche's new fixture) | 35.32 G, 2.9 s | 0.69 G, 0.1 s |
+| `loop_open_subst` (con-leche's new fixture) | 0.305 G | 0.305 G |
+| Mathlib, loops off | 3,671.0 G | 3,671.2 G |
+| `Init`, loops off | 179.320 G | 179.327 G |
+
+The other 43 perf streams of the arena move by at most 0.35 %.  Evaluating loops partially costs Mathlib 0.7 % now, before 1.7 %.
+
+**Tests.**  `loop_exit_once` has a timeout of 2 s and `loop_open_subst` of 5 s in `diff-e2e.sh`, as in con-leche's table.  A loop of
+three rounds normalises its exit no longer, so the tests about an operation on literals at a rule's head
+(`loop_rule_with_a_further_argument`) do not reach that case any more; `a_rule_is_normalised_at_its_second_firing` runs the
+loop twice and does, and so does its twin in `Arena/CoreTest.lean`.

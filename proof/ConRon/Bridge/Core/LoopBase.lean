@@ -396,6 +396,11 @@ theorem DenKNK.inj {st : EStore} (hwf : StoreWF st) :
     ∀ a a' e, DenKNK st a e → DenKNK st a' e → a = a' :=
   fun _ _ _ h h' => Prod.ext (h.1.trans h'.1.symm)
     (Prod.ext (DenN.inj hwf _ _ _ h.2.1 h'.2.1) (h.2.2.trans h'.2.2.symm))
+theorem DenKN.fun {st : EStore} : ∀ a e e', DenKN st a e → DenKN st a e' → e = e' :=
+  fun _ _ _ h h' => Prod.ext (h.1.symm.trans h'.1) (DenN.fun _ _ _ h.2 h'.2)
+theorem DenKN.inj {st : EStore} (hwf : StoreWF st) :
+    ∀ a a' e, DenKN st a e → DenKN st a' e → a = a' :=
+  fun _ _ _ h h' => Prod.ext (h.1.trans h'.1.symm) (DenN.inj hwf _ _ _ h.2 h'.2)
 theorem DenNLsK.fun {st : EStore} : ∀ a e e', DenNLsK st a e → DenNLsK st a e' → e = e' :=
   fun _ _ _ h h' => Prod.ext (DenN.fun _ _ _ h.1 h'.1)
     (Prod.ext (DenLs.fun _ _ _ h.2.1 h'.2.1) (h.2.2.symm.trans h'.2.2))
@@ -445,8 +450,12 @@ include hs
   hs.loops.hot.lookS DenN.fun (DenN.inj hs.state.wf) h
 
 @[simrel] theorem hyps_rel (h : DenE s.store i e) :
-    EqV s.store s.caches.loops.hyps[i]?.isSome (cs.loops.hyps.contains e) :=
-  hs.loops.hyps.lookS DenE.fun (DenE.inj hs.state.wf) h
+    OptRel DenN s.store s.caches.loops.hyps[i]? cs.loops.hyps[e]? :=
+  hs.loops.hyps.lookV DenE.fun (DenE.inj hs.state.wf) h
+
+@[simrel] theorem fired_rel (h : DenN s.store n n') :
+    EqV s.store s.caches.loops.fired[(a, n)]?.isSome (cs.loops.fired.contains (a, n')) :=
+  hs.loops.fired.lookS DenKN.fun (DenKN.inj hs.state.wf) ⟨rfl, h⟩
 
 @[simrel] theorem coreC_rel (h : DenE s.store i e) :
     OptRel DenE s.store s.caches.loops.coreC[i]? cs.loops.coreC[e]? :=
@@ -491,8 +500,10 @@ theorem Rd.look {α : Type} {m : AM α} {a : α} (h : m s = .ok (a, s)) : Rd s m
     Rd s (hotCProbe k) (fun r => r = s.caches.loops.hotC[k]?) := .look rfl
 @[sim] theorem isHotName_rd (n : NIdx) :
     Rd s (isHotName n) (fun r => r = s.caches.loops.hot[n]?.isSome) := .look rfl
-@[sim] theorem isHyp_rd (i : EIdx) :
-    Rd s (isHyp i) (fun r => r = s.caches.loops.hyps[i]?.isSome) := .look rfl
+@[sim] theorem hypCtor_rd (i : EIdx) :
+    Rd s (hypCtor i) (fun r => r = s.caches.loops.hyps[i]?) := .look rfl
+@[sim] theorem hasFired_rd (i : Nat) (n : NIdx) :
+    Rd s (hasFired i n) (fun r => r = s.caches.loops.fired[(i, n)]?.isSome) := .look rfl
 @[sim] theorem coreCProbe_rd (i : EIdx) :
     Rd s (coreCProbe i) (fun r => r = s.caches.loops.coreC[i]?) := .look rfl
 @[sim] theorem loopWhnfCProbe_rd (i : EIdx) :
@@ -553,43 +564,50 @@ theorem setLoops_sim {l' : ILoopState} {g : Cached.LoopState → Cached.LoopStat
   setLoops_sim hs rfl { hs.loops with
     hotC := hs.loops.hotC.insert DenNLsK.fun (DenNLsK.inj hs) ⟨h, hu, rfl⟩ hv } rfl
 
-@[sim] theorem hypsSet_sim (h : DenE s.store i e) :
-    Sim env fe EqV s cs (hypsSet i)
-      (Cached.modifyLoops fun l => { l with hyps := l.hyps.insert e () }) :=
+@[sim] theorem hypsSet_sim (h : DenE s.store i e) (hn : DenN s.store n n') :
+    Sim env fe EqV s cs (hypsSet i n)
+      (Cached.modifyLoops fun l => { l with hyps := l.hyps.insert e n' }) :=
   setLoops_sim hs rfl { hs.loops with
-    hyps := hs.loops.hyps.insert DenE.fun (DenE.inj hs.state.wf) h trivial
+    hyps := hs.loops.hyps.insert DenE.fun (DenE.inj hs.state.wf) h hn
     hasHyps := by simp } rfl
+
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:399-401 markFiredM -/
+@[sim] theorem markFired_sim (h : DenN s.store n n') :
+    Sim env fe EqV s cs (markFired a n) (Cached.markFiredM a n') :=
+  setLoops_sim hs rfl { hs.loops with
+    fired := hs.loops.fired.insert DenKN.fun (DenKN.inj hs.state.wf) ⟨rfl, h⟩ trivial } rfl
 
 end Write
 
 /-! ## The induction hypotheses -/
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:467-473 markHypM -/
-@[sim] theorem markHyp_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {a : EIdx} {a' : Expr}
-    (hc : DenN s.store c c') (ha : DenE s.store a a') :
-    Sim env fe EqV s cs (Arena.markHyp c a) (Cached.markHypM c' a') := by
+@[sim] theorem markHyp_sim (hs : CRel env fe s cs) {c j : NIdx} {c' j' : ConLeche.Name} {a : EIdx}
+    {a' : Expr} (hc : DenN s.store c c') (hj : DenN s.store j j') (ha : DenE s.store a a') :
+    Sim env fe EqV s cs (Arena.markHyp c j a) (Cached.markHypM c' j' a') := by
   unfold Arena.markHyp Cached.markHypM; sim
 
-theorem markHypsGo_sim {c : NIdx} {c' : ConLeche.Name} (n : Nat) :
-    ∀ {i : EIdx} {e : Expr} {s cs}, CRel env fe s cs → DenN s.store c c' → DenE s.store i e →
-      Sim env fe EqV s cs (Arena.markHypsGo c n i) (Cached.markHypsGo c' e) := by
+theorem markHypsGo_sim {c j : NIdx} {c' j' : ConLeche.Name} (n : Nat) :
+    ∀ {i : EIdx} {e : Expr} {s cs}, CRel env fe s cs → DenN s.store c c' → DenN s.store j j' →
+      DenE s.store i e →
+      Sim env fe EqV s cs (Arena.markHypsGo c j n i) (Cached.markHypsGo c' j' e) := by
   induction n with
   | zero => intros; exact Sim.fail
   | succ n ih =>
-    intro i e s cs hs hc hi
+    intro i e s cs hs hc hj hi
     unfold Arena.markHypsGo
     cases e <;> (unfold Cached.markHypsGo; sim)
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:480-483 markHypsM — the flag is the run's constant
 here. -/
-@[sim] theorem markHyps_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {i : EIdx} {e : Expr}
-    (hc : DenN s.store c c') (hi : DenE s.store i e) :
-    Sim env fe EqV s cs (Arena.markHyps c i) (Cached.markHypsM c' e) := by
+@[sim] theorem markHyps_sim (hs : CRel env fe s cs) {c j : NIdx} {c' j' : ConLeche.Name} {i : EIdx}
+    {e : Expr} (hc : DenN s.store c c') (hj : DenN s.store j j') (hi : DenE s.store i e) :
+    Sim env fe EqV s cs (Arena.markHyps c j i) (Cached.markHypsM c' j' e) := by
   show Sim _ _ _ _ _ (if s.pins.loopPartialEval then _ else _)
     (if cs.loops.enabled then _ else _)
   rw [hs.flag]
   split
-  · exact markHypsGo_sim _ hs hc hi
+  · exact markHypsGo_sim _ hs hc hj hi
   · exact Sim.pure hs rfl
 
 end ConRon.Bridge.Core

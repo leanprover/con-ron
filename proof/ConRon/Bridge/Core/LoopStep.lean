@@ -181,13 +181,16 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
     dsimp only
     refine Sim.read (dropArgs_rd hs he _) fun e₁ he₁ => ?_
     unfold Arena.loopIotaNew
-    refine Sim.read (isHyp_rd _) fun b hb => ?_
-    subst hb
-    rw [show s.caches.loops.hyps[e₁]?.isSome = _ from hyps_rel hs he₁, mkFEnv_find]
-    cases cs.loops.hyps.contains (Expr.dropArgs (A.size - (mI + 1)) e') with
-    | false => exact Sim.pure hs .none
-    | true =>
-      simp only [ite_true, Bool.not_true, Bool.false_or]
+    refine Sim.read (hypCtor_rd _) fun o ho => ?_
+    subst ho
+    have h := hyps_rel hs he₁
+    rw [mkFEnv_find]
+    generalize s.caches.loops.hyps[e₁]? = a at h ⊢
+    generalize cs.loops.hyps[Expr.dropArgs (A.size - (mI + 1)) e']? = b at h ⊢
+    cases h with
+    | none => exact Sim.pure hs .none
+    | some hj =>
+      dsimp only
       have hlits : Sim env fe EqV s cs (Arena.loopLitsOk fe)
           (pure (!(cs.loops.specs.isEmpty && !Cached.litOpsOk env.find?))) := by
         unfold Arena.loopLitsOk
@@ -203,6 +206,7 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
           exact litOpsOk_sim hs _ _ hr
       refine Sim.twin hlits fun b s₁ hb hs₁ hx _ => ?_
       cases hb
+      have hj := (RelMono.mono hx hj : DenN _ _ _)
       have hc := (RelMono.mono hx hc : DenN _ _ _)
       have hus := (RelMono.mono hx hus : DenLs _ _ _)
       have hcv := (RelMono.mono hx hcv : DenCV _ _ _)
@@ -215,6 +219,7 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
         simp only [Bool.not_false, ite_true, Bool.false_or]
         refine Sim.twin (specialisable_sim hs₁ mI rP isK hcv hus hrs) fun b s₂ hb hs₂ hx _ => ?_
         cases hb
+        have hj := (RelMono.mono hx hj : DenN _ _ _)
         have hc := (RelMono.mono hx hc : DenN _ _ _)
         have hus := (RelMono.mono hx hus : DenLs _ _ _)
         have hrs := (RelMono.mono hx hrs : ListRel DenRule _ _ _)
@@ -228,7 +233,10 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
           refine Sim.bind (getSpec_sim (mI := mI) (rP := rP) (isK := isK) hs₂ hc hus hrs hpre)
             fun p p' s₃ cs₃ hp hs₃ hx _ => ?_
           cases hp
-          exact specIota_sim K hs₃ d _ (RelMono.mono hx htail)
+          have htail := (RelMono.mono hx htail : ArrRel DenE _ _ _)
+          refine Sim.bind (markFired_sim hs₃ (RelMono.mono hx hj : DenN _ _ _))
+            fun _ _ s₄ cs₄ _ hs₄ hx _ => ?_
+          exact specIota_sim K hs₄ d _ (RelMono.mono hx htail)
 
 end Second
 

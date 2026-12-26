@@ -4,8 +4,8 @@
 The twin of con-leche's `ConLeche/Cached/LoopSpec.lean`, whose module note says what the
 partial evaluation of loops does and where: an ι step records the induction hypotheses of its
 reduct, reducing one of them is the second round of a loop, and under `whnf` it fires through
-the recursor specialised to its prefix, whose rules are normalised once.  The functions of the
-knot (`loopIota`, `specRule`, `hotValue`) are in `Arena/Core.lean`.
+the recursor specialised to its prefix, whose rules are normalised at their second firing.  The
+functions of the knot (`loopIota`, `specRule`, `hotValue`) are in `Arena/Core.lean`.
 
 **A specialised recursor is con-leche's own term here**: a free variable from index `specBase` on,
 typed by itself (`specConst`), interned as any other node.  The derived word's free-variable range
@@ -145,7 +145,6 @@ the next number. -/
     specIx := s.caches.loops.specIx.insert k i } } }
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.specIx — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.specIxProbe_bridge, then delete this line
 def specIxProbe (k : EIdx × Nat) : AM (Option Nat) := do
   pure (← get).caches.loops.specIx[k]?
 
@@ -162,7 +161,6 @@ def specIxSetIfNew (k : EIdx × Nat) (i : Nat) : AM Unit := do
     projIx := s.caches.loops.projIx.insert k i } } }
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.projIx — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.projIxProbe_bridge, then delete this line
 def projIxProbe (k : Nat × NIdx × Nat) : AM (Option Nat) := do
   pure (← get).caches.loops.projIx[k]?
 
@@ -172,7 +170,6 @@ def projIxProbe (k : Nat × NIdx × Nat) : AM (Option Nat) := do
     ruleC := s.caches.loops.ruleC.insert k b } } }
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.ruleC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.ruleCProbe_bridge, then delete this line
 def ruleCProbe (k : Nat × NIdx × Nat) : AM (Option EIdx) := do
   pure (← get).caches.loops.ruleC[k]?
 
@@ -182,7 +179,6 @@ def ruleCProbe (k : Nat × NIdx × Nat) : AM (Option EIdx) := do
     hotC := s.caches.loops.hotC.insert k b } } }
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.hotC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.hotCProbe_bridge, then delete this line
 def hotCProbe (k : NIdx × LsIdx × Nat) : AM (Option EIdx) := do
   pure (← get).caches.loops.hotC[k]?
 
@@ -192,20 +188,29 @@ def hotCProbe (k : NIdx × LsIdx × Nat) : AM (Option EIdx) := do
     hot := s.caches.loops.hot.insert c true } } }
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.hot — is the definition hot? -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.isHotName_bridge, then delete this line
 def isHotName (c : NIdx) : AM Bool := do
   pure (← get).caches.loops.hot[c]?.isSome
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:84-89 modifyLoops -/
-@[noinline] def hypsSet (e : EIdx) : AM Unit :=
+@[noinline] def hypsSet (e : EIdx) (cj : NIdx) : AM Unit :=
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
-    hyps := s.caches.loops.hyps.insert e true, hasHyps := true } } }
+    hyps := s.caches.loops.hyps.insert e cj, hasHyps := true } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.hyps — has an ι step produced `e` as an
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.isHyp_bridge, then delete this line
-induction hypothesis? -/
-def isHyp (e : EIdx) : AM Bool := do
-  pure (← get).caches.loops.hyps[e]?.isSome
+/-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.hyps — the constructor whose rule has
+produced `e` as an induction hypothesis, if one has. -/
+def hypCtor (e : EIdx) : AM (Option NIdx) := do
+  pure (← get).caches.loops.hyps[e]?
+
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:399-401 markFiredM — record that the rule for `cj` of the
+specialised recursor number `i` has fired. -/
+@[noinline] def markFired (i : Nat) (cj : NIdx) : AM Unit :=
+  modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
+    fired := s.caches.loops.fired.insert (i, cj) true } } }
+
+/-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.fired — has the rule for `cj` of the
+specialised recursor number `i` fired? -/
+def hasFired (i : Nat) (cj : NIdx) : AM Bool := do
+  pure (← get).caches.loops.fired[(i, cj)]?.isSome
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:486-489 ifHypsM — has an ι step produced an induction
 hypothesis at all?  The test alone; the branch is the caller's. -/
@@ -223,12 +228,10 @@ def hasHyps : AM Bool := do
     inC := s.caches.loops.inC.insert r e } } }
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.outC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.outCProbe_bridge, then delete this line
 def outCProbe (e : EIdx) : AM (Option (Option EIdx)) := do
   pure (← get).caches.loops.outC[e]?
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-222 LoopState.inC — the entry at a key. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.inCProbe_bridge, then delete this line
 def inCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.inC[e]?
 
@@ -842,38 +845,35 @@ end
 /-! ## The hypotheses and the hot definitions -/
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:467-474 markHypM — record `a` where it is an induction
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.markHyp_bridge, then delete this line
-hypothesis: closed, and headed by the recursor `c`. -/
-def markHyp (c : NIdx) (a : EIdx) : AM Unit := do
+hypothesis, from the rule for `cj`: closed, and headed by the recursor `c`. -/
+def markHyp (c cj : NIdx) (a : EIdx) : AM Unit := do
   let h ← getAppFn coreWalkFuel a
   if h.tag == ETag.const then
     match ← viewConstName h with
     | none => failDanglingE
     | some c' =>
       if c' == c then do
-        if ← isOpen a then pure () else hypsSet a
+        if ← isOpen a then pure () else hypsSet a cj
       else pure ()
   else pure ()
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:476-479 markHypsGo — along the spine. -/
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.markHypsGo_bridge, then delete this line
-def markHypsGo (c : NIdx) : Nat → EIdx → AM Unit
+def markHypsGo (c cj : NIdx) : Nat → EIdx → AM Unit
   | 0, _ => fail (.internal "fuel exhausted: markHyps")
   | fuel + 1, e => do
     if e.tag == ETag.app then
       match ← viewApp e with
       | none => failDanglingE
       | some (f, a) => do
-        markHyp c a
-        markHypsGo c fuel f
+        markHyp c cj a
+        markHypsGo c cj fuel f
     else pure ()
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:481-484 markHypsM — record the induction hypotheses among
--- con-leche: CHANGED since b5b03cb8 — re-port, re-test, re-prove LoopSpec.markHyps_bridge, then delete this line
-the arguments of an ι step's reduct.  The flag is the run's (`Pins.loopPartialEval`, con-leche's
-`LoopState.enabled`). -/
-def markHyps (c : NIdx) (e : EIdx) : AM Unit := do
-  if (← get).pins.loopPartialEval then markHypsGo c coreWalkFuel e else pure ()
+the arguments of an ι step's reduct, from the rule for `cj`.  The flag is the run's
+(`Pins.loopPartialEval`, con-leche's `LoopState.enabled`). -/
+def markHyps (c cj : NIdx) (e : EIdx) : AM Unit := do
+  if (← get).pins.loopPartialEval then markHypsGo c cj coreWalkFuel e else pure ()
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:491-494 ruleNatVar — the variable that is the field, in a
 rule for `Nat.succ`. -/

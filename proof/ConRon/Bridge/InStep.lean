@@ -169,15 +169,16 @@ abbrev AnyV {V W : Type} : V → W → Prop := fun _ _ => True
 
 /-- con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState — **the loops' tables, in step**: the
 same entries, under the same numbers.  A miss changes behaviour here, not only work: which recursors
-are specialised, and which number each one gets, decides the terms the core goes on with.  The
-flag `enabled` is the run's constant in the twin (`CRel.flag`). -/
+are specialised, which number each one gets, and which rule has fired and is to be normalised,
+decides the terms the core goes on with.  The flag `enabled` is the run's constant in the twin (`CRel.flag`). -/
 structure LoopRel (st : EStore) (l : ILoopState) (c : Cached.LoopState) : Prop where
-  hyps : TblRel (DenE st) AnyV l.hyps c.hyps
+  hyps : TblRel (DenE st) (DenN st) l.hyps c.hyps
   hasHyps : l.hasHyps = !c.hyps.isEmpty
   specs : ArrRel DenSpec st l.specs c.specs
   specIx : TblRel (DenEK st) Eq l.specIx c.specIx
   projIx : TblRel (DenKNK st) Eq l.projIx c.projIx
   ruleC : TblRel (DenKNK st) (DenE st) l.ruleC c.ruleC
+  fired : TblRel (DenKN st) AnyV l.fired c.fired
   hot : TblRel (DenN st) AnyV l.hot c.hot
   hotC : TblRel (DenNLsK st) (DenE st) l.hotC c.hotC
   coreC : TblRel (DenE st) (DenE st) l.coreC c.coreC
@@ -190,23 +191,23 @@ structure LoopRel (st : EStore) (l : ILoopState) (c : Cached.LoopState) : Prop w
 
 theorem LoopRel.empty {st : EStore} {b : Bool} : LoopRel st ILoopState.empty { enabled := b } :=
   ⟨.empty, by simp [ILoopState.empty], .nil, .empty, .empty, .empty, .empty, .empty, .empty, .empty,
-    .empty, .empty, rfl, .empty, .empty⟩
+    .empty, .empty, .empty, rfl, .empty, .empty⟩
 
 theorem LoopRel.mono {st st' : EStore} {l : ILoopState} {c : Cached.LoopState}
     (h : LoopRel st l c) (hx : Ext st st') : LoopRel st' l c := by
   have k : ∀ a b, DenE st a b → DenE st' a b := fun a b => hx.expr a b
   have kn : ∀ a b, DenKNK st a b → DenKNK st' a b := fun _ _ => RelMono.mono hx
-  exact ⟨h.hyps.mono k fun _ _ h => h, h.hasHyps, RelMono.mono hx h.specs,
+  exact ⟨h.hyps.mono k fun _ _ => RelMono.mono hx, h.hasHyps, RelMono.mono hx h.specs,
     h.specIx.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h, h.projIx.mono kn fun _ _ h => h,
-    h.ruleC.mono kn k, h.hot.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h,
+    h.ruleC.mono kn k, h.fired.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h, h.hot.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h,
     h.hotC.mono (fun _ _ => RelMono.mono hx) k, h.coreC.mono k k, h.whnfC.mono k k,
     h.openCoreC.mono k k, h.openWhnfC.mono k k, h.natVar, h.outC.mono k fun _ _ => RelMono.mono hx,
     h.inC.mono k k⟩
 
 theorem LoopRel.enabled {st : EStore} {l : ILoopState} {c : Cached.LoopState} (h : LoopRel st l c)
     (b : Bool) : LoopRel st l { c with enabled := b } :=
-  ⟨h.hyps, h.hasHyps, h.specs, h.specIx, h.projIx, h.ruleC, h.hot, h.hotC, h.coreC, h.whnfC,
-    h.openCoreC, h.openWhnfC, h.natVar, h.outC, h.inC⟩
+  ⟨h.hyps, h.hasHyps, h.specs, h.specIx, h.projIx, h.ruleC, h.fired, h.hot, h.hotC, h.coreC,
+    h.whnfC, h.openCoreC, h.openWhnfC, h.natVar, h.outC, h.inC⟩
 
 end Loops
 

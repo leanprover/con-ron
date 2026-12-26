@@ -192,6 +192,11 @@ want_for() {
 # loop_outside: BELOW the default, as in con-leche's table — checks in a fraction
 # of a second, and a loop that calls the plain core without the loops' tables
 # (con-leche task #694, our task #226) is quadratic, a minute.
+# loop_open_subst, loop_exit_once: BELOW the default, as in con-leche's table —
+# each checks in milliseconds.  The first is exponential where a substitution
+# copies open values per occurrence (con-leche task #695), the second reads a
+# large term 2,048 times where a loop's rule is normalised at its first firing
+# (con-leche task #696, our task #227).
 # whnf_delta_loop, whnf_core_loop (con-leche task #342 R2, our task #119):
 # their expected verdict IS the timeout — exit 124, a head normalization that
 # does not terminate, run in constant stack — so a 124 there is an agreement,
@@ -210,6 +215,8 @@ declare -A E2E_TIMEOUT=(
   [strict_succ_counter.ndjson]=10
   [lit_hash_low_bits.ndjson]=10
   [loop_outside.ndjson]=10
+  [loop_open_subst.ndjson]=5
+  [loop_exit_once.ndjson]=2
   [complete_c05b_nest30_pi1000.ndjson]=600
 )
 

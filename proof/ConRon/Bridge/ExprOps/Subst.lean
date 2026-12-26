@@ -737,16 +737,20 @@ theorem liftLooseBVarsGo_spec (amount : Nat) :
         liftArmLet, liftArmProj, ih.run,
         liftSet_specG (f := fun c e => Expr.liftLooseBVars amount c e)] <;> finish
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:532-534 liftLooseBVarsFast —
-**THEOREM 1 for `liftLooseBVars`, at the entry point**: clear, walk, clear. -/
+/-- con-leche: ConLeche/Verify/Cached/BlockPushes.lean:42-49 Expr.liftLooseBVars_amount_zero -/
+theorem liftLooseBVars_zero_eq (c : Nat) (e : Expr) : Expr.liftLooseBVars 0 c e = e := by
+  induction e generalizing c <;> simp_all [Expr.liftLooseBVars]
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:418-425 liftLooseBVarsC — **THEOREM 1 for
+`liftLooseBVars`, at the entry point**: nothing to lift by, or clear, walk, clear. -/
 theorem liftLooseBVarsFast_spec (fuel amount c : Nat) (s₀ : AState) (e : EIdx)
     (hok : StateOK s₀) (hden : (denoteE s₀.store e).isSome = true) :
     ⦃fun s => s = s₀⦄ liftLooseBVarsFast fuel amount c e
     ⦃fun r s' => StateOK s' ∧ Ext s₀.store s'.store ∧
         s'.store.scratchOn = s₀.store.scratchOn ∧ s'.caches = s₀.caches ∧ s'.pins = s₀.pins ∧
-        s'.memos.liftC = ∅ ∧ s'.memos.inst1LC = s₀.memos.inst1LC ∧
+        s'.memos.inst1LC = s₀.memos.inst1LC ∧
         LiftAt amount c s₀.store e s'.store r; ⊤⦄ := by
-  sym only [bridge_grind] =>
+  sym only [bridge_grind, liftLooseBVars_zero_eq] =>
     vcgen [liftLooseBVarsFast, (liftLooseBVarsGo_spec amount fuel).run] <;> finish
 
 /-! ## K. Theorem 1 for `instantiateLift` -/
