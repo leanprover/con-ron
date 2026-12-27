@@ -114,9 +114,6 @@ instance : RelMono DenRule :=
 /-- con-leche: none — a number and a name. -/
 @[expose] def DenKN (st : EStore) (k : Nat × NIdx) (k' : Nat × ConLeche.Name) : Prop :=
   k.1 = k'.1 ∧ DenN st k.2 k'.2
-/-- con-leche: none — a name, levels and a number. -/
-@[expose] def DenNLsK (st : EStore) (k : NIdx × LsIdx × Nat) (k' : ConLeche.Name × List Level × Nat) :
-    Prop := DenN st k.1 k'.1 ∧ DenLs st k.2.1 k'.2.1 ∧ k.2.2 = k'.2.2
 /-- con-leche: none — a projection: a structure and a field. -/
 @[expose] def DenProj (st : EStore) (k : NIdx × Nat) (k' : ConLeche.Name × Nat) : Prop :=
   DenN st k.1 k'.1 ∧ k.2 = k'.2
@@ -124,7 +121,6 @@ instance : RelMono DenRule :=
 instance : RelMono DenEK := ⟨fun hx h => ⟨hx.expr _ _ h.1, h.2⟩⟩
 instance : RelMono DenKNK := ⟨fun hx h => ⟨h.1, denoteN_ext h.2.1 hx, h.2.2⟩⟩
 instance : RelMono DenKN := ⟨fun hx h => ⟨h.1, denoteN_ext h.2 hx⟩⟩
-instance : RelMono DenNLsK := ⟨fun hx h => ⟨denoteN_ext h.1 hx, denoteLs_ext h.2.1 hx, h.2.2⟩⟩
 instance : RelMono DenProj := ⟨fun hx h => ⟨denoteN_ext h.1 hx, h.2⟩⟩
 
 end Mono

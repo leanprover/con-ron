@@ -215,7 +215,7 @@ pub const M_NO_SPLIT: [u32; 36] = [
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:66-86 targetAbs
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1130-1170 targetAbsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1142-1182 targetAbsXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:50-104 targetAbsGo` — **the
 /// member abstraction of one term**: every member at the block's levels
 /// `lvls` becomes its hole; `fvar` annotations are not entered.  Memoised on
@@ -267,7 +267,7 @@ pub fn target_abs_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1130-1170 targetAbsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1142-1182 targetAbsXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:50-104 targetAbsGo` — the
 /// walk's compound arms, each rebuilt.
 #[allow(clippy::too_many_arguments)]
@@ -340,7 +340,7 @@ pub fn target_abs_node(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:66-86 targetAbs
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1172-1174 targetAbsC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1184-1186 targetAbsC
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:106-112 targetAbs` — the
 /// executed member abstraction (one memoised DAG walk).
 pub fn target_abs(
@@ -1434,7 +1434,7 @@ pub fn target_k53_class(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:410-415 targetPiDomsWith
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2425-2430 targetPiDomsWithC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2437-2442 targetPiDomsWithC
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:453-468 targetPiDomsWith` — the
 /// domains of the first `|xs|` `∀` binders, each instantiated at the earlier
 /// `xs`.
@@ -1472,7 +1472,7 @@ pub fn target_pi_doms_with(
 // The stored family
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2415-2416 abstractPrefixC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2427-2428 abstractPrefixC
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:431-433 Expr.abstractPrefix
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:472-477 abstractPrefix` —
 /// **the free variables `0 … k-1` closed at cursor `c`**: `fvar i` becomes

@@ -290,13 +290,13 @@ structure BodyRel (f : Nat) : Prop where
       (whnfCoreLoopIn (ConRon.Refine.absMode mode)
         (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth)
         whnfCoreLoopFuel (absEIdx e) #[] #[])
-  /-- The reduction loop that runs loops specialised. -/
-  whnfBodyIn : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
+  /-- `whnf` inside its loop, past the memo. -/
+  whnfInMiss : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
     AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
     absU fu = f →
-    arena.core.whnf_body_in pers st mode eager lane fu fe depth e = ok o →
+    arena.core.whnf_in_miss pers st mode eager lane fu fe depth e = ok o →
     Sim₀ absEIdx pers lst o
-      (whnfBodyIn (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
+      (whnfInMiss (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
         (absU depth) (absEIdx e))
   /-- The reduction loop on a body that is stored. -/
   whnfRuleBody : ∀ {pers st mode eager lane fu fe lfe depth e lst o},

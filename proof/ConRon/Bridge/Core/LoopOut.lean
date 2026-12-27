@@ -28,10 +28,16 @@ theorem _root_.ConRon.Bridge.DenSpec.majorPos {st : EStore} {sr : ISpecRec} {sr'
     sr.majorPos = sr'.majorPos := by
   unfold ISpecRec.majorPos Cached.SpecRec.majorPos; rw [h.k, h.mI, h.rP]
 
+theorem _root_.ConRon.Bridge.DenSpec.isMark {st : EStore} {sr : ISpecRec} {sr' : Cached.SpecRec}
+    (h : DenSpec st sr sr') : sr.mark.isSome = sr'.mark.isSome := by
+  have := h.mark
+  revert this
+  cases sr.mark <;> cases sr'.mark <;> intro h <;> cases h <;> rfl
+
 @[sim] theorem mkProjs_sim : ∀ {ps : List (NIdx × Nat)} {ps' : List (ConLeche.Name × Nat)} {i : EIdx}
     {e : Expr} {s cs}, CRel env fe s cs → DenE s.store i e → ListRel DenProj s.store ps ps' →
     Sim env fe DenE s cs (mkProjs i ps)
-      (pure (ps'.foldl (fun e (p : ConLeche.Name × Nat) => .proj p.1 p.2 e) e)) := by
+      (pure (Cached.projChain ps' e)) := by
   intro ps
   induction ps with
   | nil => intro ps' i e s cs hs hi hp; cases hp; exact Sim.pure hs hi
@@ -43,7 +49,7 @@ theorem _root_.ConRon.Bridge.DenSpec.majorPos {st : EStore} {sr : ISpecRec} {sr'
       obtain ⟨h1, h3⟩ := h1
       cases h3
       unfold mkProjs
-      simp only [List.foldl_cons]
+      show Sim _ _ _ _ _ _ (pure (Cached.projChain ps' (.proj sn' j e)))
       sim
 
 @[sim] theorem specUnfold_sim (hs : CRel env fe s cs) {sr : ISpecRec} {sr' : Cached.SpecRec}

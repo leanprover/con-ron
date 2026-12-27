@@ -7,6 +7,7 @@ a specialised recursor, and its ι step; the second round of a loop.
 module
 
 public import ConRon.Bridge.Core.LoopIota
+public import ConRon.Bridge.Core.LoopMark
 public import ConRon.Bridge.Core.Unfold
 import ConRon.Bridge.ExprOps.Subst
 

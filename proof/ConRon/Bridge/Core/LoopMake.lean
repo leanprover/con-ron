@@ -296,7 +296,7 @@ theorem instLiftAll_sim {vs : Array EIdx} {ws : List Expr} {as : Array EIdx} (n 
     · rw [dite_eq_right hi, ListRel.drop_nil hi h]
       exact Sim.pure hs (by simpa using ho)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — its renumbered prefix. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:334-342 abstractVars — its renumbered prefix. -/
 @[expose] def overParams' (ps : List Nat) (pre : Array Expr) : Array Expr :=
   if ps.length = 0 then pre else
     let vs := Cached.renumber ps
@@ -323,6 +323,63 @@ theorem overParams_sim (hs : CRel env fe s cs) {as : Array EIdx} {A : Array Expr
     rw [List.nil_append] at h2
     rw [ite_eq_right (by simp)]
     simpa only [Array.toList_map, Expr.instantiateLiftC_spec] using h2
+
+/-- con-leche: none — the largest bound of a list: at most `1` where every one is, and `0` where none is
+open. -/
+theorem foldl_bvarB (l : List Expr) : ∀ m : Nat,
+    (l.foldl (fun n a => max n a.bvarB) m ≤ 1 ↔ m ≤ 1 ∧ l.all (·.bvarB ≤ 1) = true) ∧
+    (l.foldl (fun n a => max n a.bvarB) m = 0 ↔ m = 0 ∧ l.any Cached.isOpen = false) := by
+  induction l with
+  | nil => intro m; simp
+  | cons a l ih =>
+    intro m
+    obtain ⟨h1, h2⟩ := ih (max m a.bvarB)
+    rw [List.foldl_cons, h1, h2, List.all_cons, List.any_cons]
+    have h3 : Cached.isOpen a = false ↔ a.bvarB = 0 := by unfold Cached.isOpen; simp
+    constructor
+    · simp only [Bool.and_eq_true, decide_eq_true_eq, Nat.max_le, and_assoc]
+    · rw [Bool.or_eq_false_iff, h3, Nat.max_eq_zero_iff, and_assoc]
+
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:334-342 abstractVars — the variables, and the arguments over
+them. -/
+@[expose] def DenAbs (st : EStore) (p : List Nat × Array EIdx) (p' : List Nat × Array Expr) : Prop :=
+  p.1 = p'.1 ∧ ArrRel DenE st p.2 p'.2
+
+instance : RelMono DenAbs := ⟨fun hx h => ⟨h.1, RelMono.mono hx h.2⟩⟩
+
+theorem abstractVars_sim (hs : CRel env fe s cs) {pre : Array EIdx} {pre' : Array Expr}
+    (hp : ArrRel DenE s.store pre pre') :
+    Sim env fe DenAbs s cs (Arena.abstractVars pre) (pure (Cached.abstractVars pre')) := by
+  unfold Arena.abstractVars
+  refine Sim.twin (maxBVar_sim _ (Nat.le_refl _) hs hp) fun n s₁ hn hs₁ hx₁ _ => ?_
+  have hp := (RelMono.mono hx₁ hp : ArrRel DenE _ _ _)
+  obtain ⟨h1, h2⟩ := foldl_bvarB pre'.toList 0
+  have hn : n = pre'.toList.foldl (fun n a => max n a.bvarB) 0 := hn
+  rw [← hn] at h1 h2
+  have h1 : n ≤ 1 ↔ pre'.all (·.bvarB ≤ 1) = true := by rw [h1, Array.all_toList]; simp
+  have h2 : n = 0 ↔ pre'.any Cached.isOpen = false := by rw [h2, Array.any_toList]; simp
+  unfold Cached.abstractVars
+  by_cases hle : n ≤ 1
+  · rw [ite_eq_left hle, ite_eq_left (h1.mp hle)]
+    refine Sim.pure hs₁ ⟨?_, hp⟩
+    cases ho : pre'.any Cached.isOpen with
+    | false => rw [ite_eq_left (h2.mpr ho)]; rfl
+    | true => rw [ite_eq_right (fun h => by rw [h2.mp h] at ho; exact nomatch ho)]; rfl
+  · rw [ite_eq_right hle, ite_eq_right (fun h => hle (h1.mpr h))]
+    refine Sim.twin (prefixBVars_sim _ (out := []) hs₁ hp) fun ps s₂ hps hs₂ hx₂ _ => ?_
+    rw [List.nil_append, EqV, hn, ← prefixBVars_eq] at hps
+    subst hps
+    have hp := (RelMono.mono hx₂ hp : ArrRel DenE _ _ _)
+    have hdesc : (Cached.prefixBVars pre'.toList).Pairwise (· > ·) := by
+      rw [prefixBVars_eq]
+      exact List.Pairwise.filter _ (List.pairwise_reverse.mpr (List.pairwise_lt_range.imp fun h => h))
+    refine Sim.twin (overParams_sim hs₂ hdesc hp) fun pre₁ s₃ hp₁ hs₃ _ _ => ?_
+    refine Sim.pure hs₃ ?_
+    unfold overParams' at hp₁
+    dsimp only
+    cases hps : Cached.prefixBVars pre'.toList with
+    | nil => rw [hps] at hp₁; exact ⟨rfl, hp₁⟩
+    | cons p ps => rw [hps] at hp₁; exact ⟨rfl, hp₁⟩
 
 /-! ## A new one -/
 
@@ -369,13 +426,6 @@ theorem isNatRules_rd (hs : CRel env fe s cs) (nP : Nat) {rs : List IRecRule} {r
       refine ⟨rfl, ?_⟩
       unfold Cached.isNatRules
       simp only [nameIsC_eq, DenN.beq_eq hs h1.ctor hz, DenN.beq_eq hs h2.ctor hn, h1.nfields, h2.nfields]
-
-theorem _root_.ConRon.Bridge.TblRel.congr {H E V W : Type} [BEq H] [LawfulBEq H] [Hashable H]
-    [LawfulHashable H] [BEq E] [LawfulBEq E] [Hashable E] [LawfulHashable E] {dk : H → E → Prop}
-    {dv : V → W → Prop} {t : Std.HashMap H V} {c c' : Std.HashMap E W} (h : TblRel dk dv t c)
-    (hc : ∀ e : E, c'[e]? = c[e]?) : TblRel dk dv t c' where
-  fwd a r hr := let ⟨e, v, h1, h2, h3⟩ := h.fwd a r hr; ⟨e, v, h1, h2, (hc e).trans h3⟩
-  bwd e v he := h.bwd e v ((hc e).symm.trans he)
 
 /-- con-leche: none — the twin's `specIxSetIfNew`, on the table. -/
 @[expose] def insNew {K V : Type} [BEq K] [Hashable K] (t : Std.HashMap K V) (a : K) (r : V) :
@@ -426,71 +476,49 @@ theorem DenSpec.push {st : EStore} {l : Array ISpecRec} {l' : Array Cached.SpecR
   rw [Array.toList_push, Array.toList_push]
   exact ListRel.append h (.cons h1 .nil)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — a new one. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:344-364 getSpecM — a new one. -/
 theorem newSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {mI rP nP k : Nat} {isK : Bool} {rs : List IRecRule}
-    {rs' : List RecRule} {pre : Array EIdx} {pre' : Array Expr} {key : EIdx} {key' : Expr}
+    {rs' : List RecRule} {pre : Array EIdx} {pre' : Array Expr} {key out : EIdx} {key' out' : Expr}
     (hc : DenN s.store c c')
     (hus : DenLs s.store us us') (hr : ListRel DenRule s.store rs rs')
-    (hp : ArrRel DenE s.store pre pre') (hk : DenE s.store key key') :
-    Sim env fe EqV s cs (newSpec c us mI rP isK rs nP k pre key) (do
-      let out ← Cached.unspecM key'
-      Cached.newSpecM (fun i =>
-        { recN := c', us := us', k, pre := pre', out, mI, rP, isK, rules := rs', nP
+    (hp : ArrRel DenE s.store pre pre') (hk : DenE s.store key key') (ho : DenE s.store out out') :
+    Sim env fe EqV s cs (newSpec c us mI rP isK rs nP k pre key out)
+      (Cached.newSpecM (fun i =>
+        { recN := c', us := us', k, pre := pre', out := out', mI, rP, isK, rules := rs', nP
           isNat := Cached.isNatRules nP rs', root := i })
-        (fun i l => { l with specIx := (l.specIx.insert (key', k) i).insertIfNew (out, k) i })) := by
+        (fun i l => { l with specIx := (l.specIx.insert (key', k) i).insertIfNew (out', k) i })) := by
   unfold newSpec
-  refine Sim.bind (unspec_sim hs hk) fun out out' s₁ cs₁ ho hs₁ hx _ => ?_
-  have hc := (RelMono.mono hx hc : DenN _ _ _)
-  have hus := (RelMono.mono hx hus : DenLs _ _ _)
-  have hr := (RelMono.mono hx hr : ListRel DenRule _ _ _)
-  have hp := (RelMono.mono hx hp : ArrRel DenE _ _ _)
-  have hk := hx.expr _ _ hk
-  refine Sim.read (isNatRules_rd hs₁ nP hr) fun nat hnat => ?_
+  refine Sim.read (isNatRules_rd hs nP hr) fun nat hnat => ?_
   subst hnat
   intro r s' hrun
-  have hsz : s₁.caches.loops.specs.size = cs₁.loops.specs.size := hs₁.loops.specs.size
-  have hl := hs₁.loops
-  have h1 := hl.specIx.insert DenEK.fun (DenEK.inj hs₁.state.wf) (a := (key, k)) (e := (key', k))
+  have hsz : s.caches.loops.specs.size = cs.loops.specs.size := hs.loops.specs.size
+  have hl := hs.loops
+  have h1 := hl.specIx.insert DenEK.fun (DenEK.inj hs.state.wf) (a := (key, k)) (e := (key', k))
     ⟨hk, rfl⟩ hsz
-  have h2 := h1.insertIfNew DenEK.fun (DenEK.inj hs₁.state.wf) (a := (out, k)) (e := (out', k))
+  have h2 := h1.insertIfNew DenEK.fun (DenEK.inj hs.state.wf) (a := (out, k)) (e := (out', k))
     ⟨ho, rfl⟩ hsz
-  have hrun' : r = s₁.caches.loops.specs.size ∧ s' = { s₁ with caches := { s₁.caches with
-      loops := { s₁.caches.loops with
-        specs := s₁.caches.loops.specs.push { recN := c, us, k, pre, out, mI, rP, isK, rules := rs, nP, isNat := Cached.isNatRules nP rs', projs := [], root := s₁.caches.loops.specs.size }
-        specIx := insNew (s₁.caches.loops.specIx.insert (key, k) s₁.caches.loops.specs.size) (out, k)
-          s₁.caches.loops.specs.size } } } := by
+  have hrun' : r = s.caches.loops.specs.size ∧ s' = { s with caches := { s.caches with
+      loops := { s.caches.loops with
+        specs := s.caches.loops.specs.push { recN := c, us, k, pre, out, mI, rP, isK, rules := rs, nP, isNat := Cached.isNatRules nP rs', projs := [], root := s.caches.loops.specs.size, mark := none }
+        specIx := insNew (s.caches.loops.specIx.insert (key, k) s.caches.loops.specs.size) (out, k)
+          s.caches.loops.specs.size } } } := by
     unfold insNew
     simp only [bind, StateT.bind, Except.bind, get, getThe, MonadStateOf.get, StateT.get, pure,
       Except.pure, specsPush, specIxSet, specIxSetIfNew, specIxProbe, modify, modifyGet,
       MonadStateOf.modifyGet, StateT.modifyGet, StateT.pure] at hrun
-    cases hM : (s₁.caches.loops.specIx.insert (key, k) s₁.caches.loops.specs.size)[(out, k)]? <;>
+    cases hM : (s.caches.loops.specIx.insert (key, k) s.caches.loops.specs.size)[(out, k)]? <;>
       (simp only [hM] at hrun; cases hrun; exact ⟨rfl, rfl⟩)
   obtain ⟨rfl, rfl⟩ := hrun'
   refine ⟨_, _, newSpecM_run _ _ _, hsz, ?_, .of_store rfl rfl⟩
-  refine hs₁.setLoops ?_ ?_
+  refine hs.setLoops ?_ ?_
   · exact { hl with
-      specs := DenSpec.push hl.specs ⟨hc, hus, rfl, hp, ho, rfl, rfl, rfl, hr, rfl, rfl, .nil, hsz⟩
+      specs := DenSpec.push hl.specs ⟨hc, hus, rfl, hp, ho, rfl, rfl, rfl, hr, rfl, rfl, .nil, hsz, .none,
+        fun h => nomatch h⟩
       specIx := h2 }
   · rfl
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — with its parts named. -/
-theorem getSpecM_eq (c : ConLeche.Name) (us : List Level) (mI rP : Nat) (isK : Bool)
-    (rules : List RecRule) (nP : Nat) (pre : Array Expr) :
-    Cached.getSpecM c us mI rP isK rules nP pre = (do
-      let ps := Cached.prefixBVars pre.toList
-      let P := overParams' ps pre
-      let key := Cached.mkAppRange (.const c us) P 0 P.size
-      let st ← get
-      match st.loops.specIx[(key, ps.length)]? with
-      | some i => pure (i, ps)
-      | none => do
-        let out ← Cached.unspecM key
-        let i ← Cached.newSpecM (fun i => { recN := c, us, k := ps.length, pre := P, out, mI, rP, isK, rules, nP, isNat := Cached.isNatRules nP rules, root := i })
-          (fun i l => { l with specIx := (l.specIx.insert (key, ps.length) i).insertIfNew (out, ps.length) i })
-        pure (i, ps)) := rfl
-
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — **the same number for the same
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:344-364 getSpecM — **the same number for the same
 recursor at the same prefix**, the tables in step before and after. -/
 @[sim] theorem getSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {mI rP nP : Nat} {isK : Bool} {rs : List IRecRule}
@@ -500,26 +528,17 @@ recursor at the same prefix**, the tables in step before and after. -/
     (hp : ArrRel DenE s.store pre pre') :
     Sim env fe EqV s cs (getSpec c us mI rP isK rs nP pre)
       (Cached.getSpecM c' us' mI rP isK rs' nP pre') := by
-  unfold getSpec
-  refine Sim.twin (maxBVar_sim _ (Nat.le_refl _) hs hp) fun n s₁ hn hs₁ hx₁ _ => ?_
-  cases hn
-  have hp := (RelMono.mono hx₁ hp : ArrRel DenE _ _ _)
-  refine Sim.twin (prefixBVars_sim _ (out := []) hs₁ hp) fun ps s₂ hps hs₂ hx₂ _ => ?_
-  rw [List.nil_append, EqV, ← prefixBVars_eq] at hps
-  subst hps
-  have hp := (RelMono.mono hx₂ hp : ArrRel DenE _ _ _)
-  have hdesc : (Cached.prefixBVars pre'.toList).Pairwise (· > ·) := by
-    rw [prefixBVars_eq]
-    exact List.Pairwise.filter _ (List.pairwise_reverse.mpr (List.pairwise_lt_range.imp fun h => h))
-  refine Sim.twin (overParams_sim hs₂ hdesc hp) fun pre₁ s₃ hp₁ hs₃ hx₃ _ => ?_
-  have hx := (hx₁.trans hx₂).trans hx₃
+  unfold getSpec Cached.getSpecM
+  refine Sim.twin (abstractVars_sim hs hp) fun p s₃ hp₁ hs₃ hx _ => ?_
   have hc := (RelMono.mono hx hc : DenN _ _ _)
   have hus := (RelMono.mono hx hus : DenLs _ _ _)
   have hr := (RelMono.mono hx hr : ListRel DenRule _ _ _)
-  rw [getSpecM_eq]
-  dsimp only
-  generalize Cached.prefixBVars pre'.toList = ps at hp₁ ⊢
-  generalize overParams' ps pre' = P at hp₁ ⊢
+  obtain ⟨ps, pre₁⟩ := p
+  generalize Cached.abstractVars pre' = p' at hp₁ ⊢
+  obtain ⟨ps', P⟩ := p'
+  obtain ⟨h1, hp₁⟩ := hp₁
+  dsimp only at h1 hp₁ ⊢
+  subst h1
   simp only [mkAppRange_size, List.drop_zero]
   refine Sim.twin (internConst_sim hs₃ hc hus) fun hd s₄ hhd hs₄ hx₄ _ => ?_
   have hp₁ := (RelMono.mono hx₄ hp₁ : ArrRel DenE _ _ _)
@@ -540,10 +559,23 @@ recursor at the same prefix**, the tables in step before and after. -/
   cases hl with
   | some h => cases h; exact Sim.pure hs₅ rfl
   | none =>
-    have := Sim.bind (g := fun i => (pure (i, ps) : Cached.CheckCM _))
-      (newSpec_sim (mI := mI) (rP := rP) (isK := isK) (nP := nP) (k := ps.length) hs₅ hc hus hr hp₁ hkey)
-      (f := fun i => pure (i, ps)) (dw := EqV) fun a b s' cs' h1 h2 _ _ => Sim.pure h2 (by cases h1; rfl)
-    simpa only [bind_assoc] using this
+    dsimp only
+    refine Sim.bind (unspec_sim hs₅ hkey) fun out out' s₆ cs₆ hout hs₆ hx₆ _ => ?_
+    have hkey := (RelMono.mono hx₆ hkey : DenE _ _ _)
+    refine Sim.conGet (Sim.read (specIxProbe_rd _) fun o ho => ?_)
+    subst ho
+    have hl := specIx_rel hs₆ (a := ps.length) hout
+    revert hl
+    generalize s₆.caches.loops.specIx[(out, ps.length)]? = a
+    generalize cs₆.loops.specIx[(out', ps.length)]? = b
+    intro hl
+    cases hl with
+    | @some i i' h =>
+      cases h
+      exact Sim.bind (specIxSet_sim hs₆ hkey) fun _ _ s₇ cs₇ _ hs₇ _ _ => Sim.pure hs₇ rfl
+    | none =>
+      exact Sim.bind (newSpec_sim hs₆ (RelMono.mono hx₆ hc) (RelMono.mono hx₆ hus) (RelMono.mono hx₆ hr)
+        (RelMono.mono hx₆ hp₁) hkey hout) fun i i' s₇ cs₇ h hs₇ _ _ => Sim.pure hs₇ (by cases h; rfl)
 
 /-! ## The projected ones -/
 

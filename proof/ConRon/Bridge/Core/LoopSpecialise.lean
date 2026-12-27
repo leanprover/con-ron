@@ -41,23 +41,53 @@ instance : RelMono DenHead := ⟨fun hx h => ⟨h.1, RelMono.mono hx h.2⟩⟩
   | some k =>
     refine Sim.read (specAt_rd k) fun o ho => ?_
     subst ho
-    show Sim _ _ _ _ _ _ (pure (cs.loops.specs[k]?.map (k, ·)))
+    refine Sim.conGet ?_
     have h1 := specs_rel hs₁ k
     revert h1
     generalize s₁.caches.loops.specs[k]? = a; generalize cs.loops.specs[k]? = b
     intro h1
     cases h1 with
     | none => exact Sim.pure hs₁ .none
-    | some h1 => exact Sim.pure hs₁ (.some ⟨rfl, h1⟩)
+    | some h1 =>
+      dsimp only
+      rename_i sr sr'
+      rw [h1.isMark]
+      cases sr'.mark.isSome with
+      | true => exact Sim.pure hs₁ .none
+      | false => exact Sim.pure hs₁ (.some ⟨rfl, h1⟩)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:337-350 foldProjM -/
-@[sim] theorem foldProj_sim (hs : CRel env fe s cs) {sn : NIdx} {sn' : ConLeche.Name} (j : Nat)
-    {i : EIdx} {e : Expr} (hn : DenN s.store sn sn') (h : DenE s.store i e) :
-    Sim env fe (OptRel DenE) s cs (Arena.foldProj sn j i) (Cached.foldProjM sn' j e) := by
-  unfold Arena.foldProj Cached.foldProjM
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:352-358 getProjSpecsM -/
+@[sim] theorem getProjSpecs_sim : ∀ {ps : List (NIdx × Nat)} {ps' : List (ConLeche.Name × Nat)} {i : Nat}
+    {s cs}, CRel env fe s cs → ListRel DenProj s.store ps ps' →
+    Sim env fe EqV s cs (getProjSpecs i ps) (Cached.getProjSpecsM i ps') := by
+  intro ps
+  induction ps with
+  | nil => intro ps' i s cs hs h; cases h; exact Sim.pure hs rfl
+  | cons p ps ih =>
+    intro ps' i s cs hs h
+    cases h with | @cons _ p' _ ps' h1 h2 =>
+    obtain ⟨sn, j⟩ := p; obtain ⟨sn', j'⟩ := p'
+    obtain ⟨h1, h3⟩ := h1
+    cases h3
+    unfold getProjSpecs Cached.getProjSpecsM
+    refine Sim.conGet (Sim.read (specAt_rd i) fun o ho => ?_)
+    subst ho
+    have h3 := specs_rel hs i
+    generalize s.caches.loops.specs[i]? = a at h3 ⊢; generalize cs.loops.specs[i]? = b at h3 ⊢
+    cases h3 with
+    | none => exact Sim.fail
+    | some h3 => sim
+
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:360-373 foldProjsM -/
+@[sim] theorem foldProjs_sim (hs : CRel env fe s cs) {sn : NIdx} {sn' : ConLeche.Name} (j : Nat)
+    {i : EIdx} {e : Expr} {ps : List (NIdx × Nat)} {ps' : List (ConLeche.Name × Nat)}
+    (h : DenE s.store i e) (hn : DenN s.store sn sn') (hps : ListRel DenProj s.store ps ps') :
+    Sim env fe (OptRel DenE) s cs (Arena.foldProjs i sn j ps) (Cached.foldProjsM e sn' j ps') := by
+  unfold Arena.foldProjs Cached.foldProjsM
   refine Sim.bind (specHead_sim hs h) fun o o' s₁ cs₁ ho hs₁ hx _ => ?_
   have hn := (RelMono.mono hx hn : DenN _ _ _)
   have h := (RelMono.mono hx h : DenE _ _ _)
+  have hps := (RelMono.mono hx hps : ListRel DenProj _ _ _)
   clear hs hx
   cases ho with
   | none => sim
@@ -89,12 +119,6 @@ instance : RelMono DenHead := ⟨fun hx h => ⟨h.1, RelMono.mono hx h.2⟩⟩
     repeat' split at hv
     all_goals simp_all
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:352-356 foldHeadM -/
-@[sim] theorem foldHead_sim (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (h : DenE s.store i e) :
-    Sim env fe (OptRel DenE) s cs (Arena.foldHead i) (Cached.foldHeadM e) := by
-  unfold Arena.foldHead Cached.foldHeadM
-  cases e <;> sim
-
 /-! ## λs -/
 
 theorem closeLamsNAt_sim (n : Nat) : ∀ {z b : EIdx} {b' : Expr} {s cs}, CRel env fe s cs →
@@ -110,37 +134,6 @@ theorem closeLamsNAt_sim (n : Nat) : ∀ {z b : EIdx} {b' : Expr} {s cs}, CRel e
     Sim env fe DenE s cs (closeLamsN n b) (pure (Cached.closeLams n b')) := by
   have h := @closeLamsNAt_sim env fe n
   unfold closeLamsN; sim
-
-theorem lamCountFrom_sim (f : Nat) : ∀ {n : Nat} {i : EIdx} {e : Expr} {s cs}, CRel env fe s cs →
-    DenE s.store i e → Sim env fe EqV s cs (lamCountFrom f i n) (pure (n + Cached.lamCount e)) := by
-  induction f with
-  | zero => intros; exact Sim.fail
-  | succ f ih =>
-    intro n i e s cs hs h
-    unfold lamCountFrom
-    cases e with
-    | lam t b =>
-      have hc : n + Cached.lamCount (.lam t b) = n + 1 + Cached.lamCount b := by
-        simp only [Cached.lamCount]; omega
-      rw [hc]; sim
-    | _ => simp only [Cached.lamCount, Nat.add_zero]; sim
-
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:366-369 lamCount -/
-@[sim] theorem lamCount_sim (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (h : DenE s.store i e) :
-    Sim env fe EqV s cs (Arena.lamCount i) (pure (Cached.lamCount e)) := by
-  have := lamCountFrom_sim coreWalkFuel (n := 0) hs h
-  rwa [Nat.zero_add] at this
-
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:371-374 withLamBody -/
-@[sim] theorem withLamBody_sim (n : Nat) : ∀ {i w : EIdx} {e w' : Expr} {s cs}, CRel env fe s cs →
-    DenE s.store i e → DenE s.store w w' →
-    Sim env fe DenE s cs (Arena.withLamBody n i w) (pure (Cached.withLamBody n e w')) := by
-  induction n with
-  | zero => intro i w e w' s cs hs h hw; unfold Arena.withLamBody Cached.withLamBody; sim
-  | succ n ih =>
-    intro i w e w' s cs hs h hw
-    unfold Arena.withLamBody
-    cases e <;> (unfold Cached.withLamBody; sim)
 
 /-! ## A specialised recursor at variables -/
 
@@ -231,28 +224,6 @@ theorem specRuleBodyAt_sim (hs : CRel env fe s cs) (i : Nat) {sr : ISpecRec} {sr
           rw [hl.nfields]
           exact specRuleBodyAt_sim hs₂ i (RelMono.mono hx hr) _ hb
     | _ => exact Sim.fail
-
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:388-394 getProjSpecsM -/
-@[sim] theorem getProjSpecs_sim : ∀ {ps : List (NIdx × Nat)} {ps' : List (ConLeche.Name × Nat)} {i : Nat}
-    {s cs}, CRel env fe s cs → ListRel DenProj s.store ps ps' →
-    Sim env fe EqV s cs (getProjSpecs i ps) (Cached.getProjSpecsM i ps') := by
-  intro ps
-  induction ps with
-  | nil => intro ps' i s cs hs h; cases h; exact Sim.pure hs rfl
-  | cons p ps ih =>
-    intro ps' i s cs hs h
-    cases h with | @cons _ p' _ ps' h1 h2 =>
-    obtain ⟨sn, j⟩ := p; obtain ⟨sn', j'⟩ := p'
-    obtain ⟨h1, h3⟩ := h1
-    cases h3
-    unfold getProjSpecs Cached.getProjSpecsM
-    refine Sim.conGet (Sim.read (specAt_rd i) fun o ho => ?_)
-    subst ho
-    have h3 := specs_rel hs i
-    generalize s.caches.loops.specs[i]? = a at h3 ⊢; generalize cs.loops.specs[i]? = b at h3 ⊢
-    cases h3 with
-    | none => exact Sim.fail
-    | some h3 => sim
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:396-405 specAppM -/
 @[sim] theorem specApp_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}

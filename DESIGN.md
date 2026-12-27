@@ -77791,3 +77791,81 @@ The other 43 perf streams of the arena move by at most 0.35 %.  Evaluating loops
 three rounds normalises its exit no longer, so the tests about an operation on literals at a rule's head
 (`loop_rule_with_a_further_argument`) do not reach that case any more; `a_rule_is_normalised_at_its_second_firing` runs the
 loop twice and does, and so does its twin in `Arena/CoreTest.lean`.
+
+### Task #228 — con-leche sync 4c8bec92e → 2899d8c10 (its #697, #698, #699): the rules that loops prepare; markers (2026-12-27)
+
+con-leche changed twice what the rule of a specialised recursor looks like once it is normalised.  Both are taken over in
+one sync.  (#697 is a test of con-leche's.)
+
+**con-leche's #698.**
+
+* *Chains of projections.*  A recursive call of a compiled function is a projection of a pair, `(R n).1.2` or
+  `⟨R a, R b⟩.1.1`.  `resolve_projs` walks down such a chain without evaluating a pair: of a constructor application it takes
+  the field (`ctor_field`), of a specialised recursor the recursor projected by all that are left (`fold_projs`).  The
+  projections passed are a stack: a vector with its height, because the Aeneas subset has no `Vec::pop` (`projs_push`, as
+  `cone_push`).
+* *The reduced major premise.*  A recursor stuck in a loop's rule is stored with its premise as it has been reduced
+  (`keep_major`), not where that is a projection.
+* *An open `let`* is reduced, its value lifted.
+
+**con-leche's #699: markers.**  An argument that a normalised rule does not evaluate is replaced by a marker, a constant for the
+argument's term applied to its variables, and that term is normalised when the marker is first evaluated.  The definitions
+prepared by name are gone: `LoopState.hot` and `hot_c`, `hot_closure`, `callees`, `hot_value`.
+
+* A marker is a `SpecRec` with `mark` set, in the same vector and under the same numbers.  `LoopState.mark_ix` finds it by its term,
+  `mark_c` is the memo of one walk.
+* The walks are `mark_arg` (an argument), `mark_body` (a head-normalised body, all but what its head is stuck on) and `mark_entry` (the
+  arguments with which a loop is entered).  They go by a fuel, as `specialise` does.  con-leche's three clauses of `markBodyM` are one
+  read here, the position of the argument that the head is stuck on (`stuck_on`), and one walk of the spine.
+* `unfold_loop` unfolds a definition as it is stored, and a marker through its normalised term (`unfold_mark`, `mark_rule`).
+* An induction hypothesis with loose bound variables is recorded too, and `loop_iota_new` puts the recursor's parameters before the arguments.
+* A term that has left the loop is asked for under the name it had there (`known_as`, in `whnf_in_miss`).
+* `get_spec` looks a new prefix up with its specialised constants unfolded, too.
+
+**One read less than con-leche.**  con-leche stores a marker's rule under the anonymous name.  Here that name is the marker's
+`SpecRec::rec_n`, so a firing need not intern it.  `DenSpec.anon` says that the two agree.
+
+**The proofs.**  Theorem 1 stays a simulation in step, function by function (`Bridge/Core/LoopMark.lean`), so nothing of con-leche's new
+termination argument (`Prog`, `markDepth`) or of its invariant about markers is needed here.  The fixed points need nothing either: where con-leche's
+`whnfInI` calls itself, the twin calls the knot one level down.  Theorem 2 follows by `lockstep` (`Refine2/Core/LS/LoopMark.lean`).  Two things were
+proved by hand: the stack of projections (`ProjStk`) and the test in `mark_spine`.  No statement above these changed, no axiom, no hole.
+
+**What the proof found.**  The first version of `keep_major_spec` read the record by its number and did not ask whether it is a marker,
+where con-leche's `specHeadM` answers none at one.  All 926 fixtures agreed all the same.
+
+**Numbers** (`instructions:u`, `--jobs=1` but for `reachability`, which runs as on the arena with 4 workers, one run each, against
+`f8b538b9`; con-leche's change over #698 and #699 for comparison):
+
+| input | before | now | | con-leche |
+|---|---:|---:|---:|---:|
+| `reachability`, the arena's file | 22.085 G | 19.831 G | −10.2 % | −12.5 % |
+| `proj-app-lazy-delta` | 2.771 G | 1.634 G | −41.0 % | −48 % |
+| `let-fold` | 4.364 G | 2.662 G | −39.0 % | −42 % |
+| `magma-string-pair-n9` | 9.580 G | 7.417 G | −22.6 % | −29 % |
+| `short-circuit-and` | 9.567 G | 8.800 G | −8.0 % | −5 % |
+| `magma-list-deep-n21`, `-n36` | 1.993, 15.581 G | 1.913, 14.356 G | −4.0, −7.9 % | −5, −2 % |
+| `magma-list-pair-n7`, `-n21` | 4.968, 53.592 G | 4.947, 49.578 G | −0.4, −7.5 % | −11, −17 % |
+| `grind-field-kernel-cancel` | 12.478 G | 12.064 G | −3.3 % | −7 % |
+| `magma-string-n4` | 4.861 G | 4.908 G | +1.0 % | +1.1 % |
+| `proj-applied-struct`, `unfold-before-literal`, `-fallback` | 21.175, 21.062, 21.067 G | 21.454, 21.345, 21.343 G | +1.3 % | −3 % |
+| `Init` | 174.235 G | 176.066 G | +1.05 % | +1.7 % |
+| `Init`, loops off | 179.327 G | 179.330 G | | |
+
+The other perf streams move by less than 1 %.
+
+*`Init`* costs more for con-leche's reason: definitions that no loop's rule passes on are no longer prepared by name.  It unfolds 8.61
+million definitions as they are stored, before 7.07 million and 0.70 million prepared ones, and it prepares 188,000 bodies instead of
+277,000.
+
+*`proj-applied-struct`* and its two relatives take the same steps as before, counted: 3,145,722 firings of rules and 4,719,076 calls
+of the head normalisation's loop, before and now.  About half of the 0.3 G is `known_as`, a lookup for each of the 1.57 million
+terms that `whnf`'s memo inside the loop does not know; without it the run takes 0.15 G less.  The rest is spread over the firing.
+con-leche's −3 % is the undoing of a cost of its #695, a table per firing for a node that occurs twice, which con-ron never had, because equal terms
+are one handle here.
+
+**Tests.**  con-leche's five new fixtures agree with the others.  In the Rust and in `Arena/CoreTest.lean`: a rule keeps the reduced major
+premise and has an open `let` reduced, a chain of projections becomes one recursor, and an unevaluated argument becomes a marker whose
+term is normalised once.  `diff-e2e.sh`: 926 of 926 with the option on (one and four workers) and off.  `diff-olean.sh`: 779 of 801, the
+other 22 not ported (the scheduler), as before.
+
+**For con-agua**, which runs con-ron with loops off: nothing of this is reached but the renamed flag of `reduce_nat` (`spd`).

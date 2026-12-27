@@ -4,7 +4,7 @@
 Theorem 2 of `arena::core`, the loops' part: a major premise prepared inside `whnf`'s loop
 (`prepare_in_loop`), and a rule fired there, or on the term that the redex stands for (`iota_in_loop`).
 -/
-import ConRon.Refine2.Core.LS.LoopHot
+import ConRon.Refine2.Core.LS.LoopMark
 
 -- the Core regions' `lockstep_simp` rules (scoped, task #97-P5-Core round 5)
 open scoped ConRon.Refine2.Lockstep.CoreLSReg ConRon.Refine2.Lockstep.PA1.CoreLSReg ConRon.Refine2.Lockstep.PB.CoreLSReg ConRon.Refine2.Lockstep.PC1.CoreLSReg ConRon.Refine2.Lockstep.PC2.CoreLSReg ConRon.Refine2.Lockstep.PD.CoreLSReg

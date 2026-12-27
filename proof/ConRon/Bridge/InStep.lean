@@ -123,6 +123,12 @@ theorem TblRel.insert (h : TblRel dk dv t c)
       obtain rfl := eq_of_beq hb'
       exact hb (by rw [hfun _ _ _ ha h1]; exact BEq.rfl)
 
+/-- con-leche: none — the relation reads con-leche's table by its lookups only. -/
+theorem TblRel.congr {c' : Std.HashMap E W} (h : TblRel dk dv t c)
+    (hc : ∀ e : E, c'[e]? = c[e]?) : TblRel dk dv t c' where
+  fwd a r hr := let ⟨e, v, h1, h2, h3⟩ := h.fwd a r hr; ⟨e, v, h1, h2, (hc e).trans h3⟩
+  bwd e v he := h.bwd e v ((hc e).symm.trans he)
+
 end Table
 
 /-! ## The memo sets -/
@@ -159,10 +165,13 @@ structure DenSpec (st : EStore) (r : ISpecRec) (r' : Cached.SpecRec) : Prop wher
   isNat : r.isNat = r'.isNat
   projs : ListRel DenProj st r.projs r'.projs
   root : r.root = r'.root
+  mark : OptRel DenE st r.mark r'.mark
+  /-- A marker's rule is stored under its `recN`. -/
+  anon : r'.mark.isSome → r'.recN = .anonymous
 
 instance : RelMono DenSpec := ⟨fun hx h => ⟨RelMono.mono hx h.recN, RelMono.mono hx h.us, h.k,
   RelMono.mono hx h.pre, RelMono.mono hx h.out, h.mI, h.rP, h.isK, RelMono.mono hx h.rules, h.nP,
-  h.isNat, RelMono.mono hx h.projs, h.root⟩⟩
+  h.isNat, RelMono.mono hx h.projs, h.root, RelMono.mono hx h.mark, h.anon⟩⟩
 
 /-- con-leche: none — the tables that say nothing with their values. -/
 abbrev AnyV {V W : Type} : V → W → Prop := fun _ _ => True
@@ -177,10 +186,10 @@ structure LoopRel (st : EStore) (l : ILoopState) (c : Cached.LoopState) : Prop w
   specs : ArrRel DenSpec st l.specs c.specs
   specIx : TblRel (DenEK st) Eq l.specIx c.specIx
   projIx : TblRel (DenKNK st) Eq l.projIx c.projIx
+  markIx : TblRel (DenEK st) Eq l.markIx c.markIx
+  markC : TblRel (DenE st) (DenE st) l.markC c.markC
   ruleC : TblRel (DenKNK st) (DenE st) l.ruleC c.ruleC
   fired : TblRel (DenKN st) AnyV l.fired c.fired
-  hot : TblRel (DenN st) AnyV l.hot c.hot
-  hotC : TblRel (DenNLsK st) (DenE st) l.hotC c.hotC
   coreC : TblRel (DenE st) (DenE st) l.coreC c.coreC
   whnfC : TblRel (DenE st) (DenE st) l.whnfC c.whnfC
   openCoreC : TblRel (DenE st) (DenE st) l.openCoreC c.openCoreC
@@ -199,14 +208,14 @@ theorem LoopRel.mono {st st' : EStore} {l : ILoopState} {c : Cached.LoopState}
   have kn : ∀ a b, DenKNK st a b → DenKNK st' a b := fun _ _ => RelMono.mono hx
   exact ⟨h.hyps.mono k fun _ _ => RelMono.mono hx, h.hasHyps, RelMono.mono hx h.specs,
     h.specIx.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h, h.projIx.mono kn fun _ _ h => h,
-    h.ruleC.mono kn k, h.fired.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h, h.hot.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h,
-    h.hotC.mono (fun _ _ => RelMono.mono hx) k, h.coreC.mono k k, h.whnfC.mono k k,
+    h.markIx.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h, h.markC.mono k k,
+    h.ruleC.mono kn k, h.fired.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h, h.coreC.mono k k, h.whnfC.mono k k,
     h.openCoreC.mono k k, h.openWhnfC.mono k k, h.natVar, h.outC.mono k fun _ _ => RelMono.mono hx,
     h.inC.mono k k⟩
 
 theorem LoopRel.enabled {st : EStore} {l : ILoopState} {c : Cached.LoopState} (h : LoopRel st l c)
     (b : Bool) : LoopRel st l { c with enabled := b } :=
-  ⟨h.hyps, h.hasHyps, h.specs, h.specIx, h.projIx, h.ruleC, h.fired, h.hot, h.hotC, h.coreC,
+  ⟨h.hyps, h.hasHyps, h.specs, h.specIx, h.projIx, h.markIx, h.markC, h.ruleC, h.fired, h.coreC,
     h.whnfC, h.openCoreC, h.openWhnfC, h.natVar, h.outC, h.inC⟩
 
 end Loops

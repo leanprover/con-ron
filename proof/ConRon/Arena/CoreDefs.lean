@@ -189,7 +189,7 @@ def constValAt (n : NIdx) (lps : List NIdx) (value : EIdx) (us : LsIdx) :
     set { s with caches := { s.caches with constValC := mp.insert (n, us) r } }
     pure r
 
-/-- con-leche: ConLeche/Cached/StateC.lean:566-590 ruleBodyAtM — **the rule
+/-- con-leche: ConLeche/Cached/StateC.lean:570-594 ruleBodyAtM — **the rule
 read for its ι step**: the right-hand side's body under its `rP + nf` λs
 (`lamBody`; the install checks it has them), at the recursor's universe
 instantiation, with its induction hypotheses' prefix `recName.{us} #p₁ …
@@ -579,7 +579,7 @@ started 64 bits, and at least 8. -/
 def natSizeBytes (n : Nat) : Nat := 8 * (n.log2 / 64 + 1)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-887 natSizeBytes
-con-leche: ConLeche/Cached/StateC.lean:411-415 maxNatSizeM — whether the numeral
+con-leche: ConLeche/Cached/StateC.lean:415-419 maxNatSizeM — whether the numeral
 `n` is above the run's maximum `Nat` size, `natSizeBytes n > maxNatSize`. -/
 def natSizeRefused (n : Nat) : AM Bool := do
   let m ← maxNatSizeM
@@ -1386,9 +1386,9 @@ def natOpEquations (d : Nat) (c : NIdx) : AM (List (EIdx × EIdx)) := do
     pure [(l1, bT), (l2, bF), (l3, r3)]
   else pure []
 
-/-- con-leche: ConLeche/Cached/StateC.lean:335-344 natResultRefused
+/-- con-leche: ConLeche/Cached/StateC.lean:339-348 natResultRefused
 con-leche: ConLeche/Kernel/CoreDefs.lean:893-896 natNumeralTooBig
-con-leche: ConLeche/Cached/CoreC.lean:559-630 reduceNatI — a computed numeral,
+con-leche: ConLeche/Cached/CoreC.lean:617-688 reduceNatI — a computed numeral,
 refused above the run's maximum `Nat` size (the cited `natNumeralTooBig`),
 otherwise interned. -/
 def litNatSized (n : Nat) : AM (Option EIdx) := do
@@ -1398,7 +1398,7 @@ def litNatSized (n : Nat) : AM (Option EIdx) := do
     let x ← internE (.lit (.natVal n))
     pure (some x)
 
-/-- con-leche: ConLeche/Cached/StateC.lean:317-333 natOpRefusal — `a ^ b` has
+/-- con-leche: ConLeche/Cached/StateC.lean:321-337 natOpRefusal — `a ^ b` has
 at most `natSizeBytes a * b` bytes, and a base `≤ 1` gives `0` or `1`. -/
 def powRefused (a b : Nat) : AM Bool := do
   if a ≤ 1 then pure false
@@ -1407,7 +1407,7 @@ def powRefused (a b : Nat) : AM Bool := do
     let m ← maxNatSizeM
     pure (decide (natSizeBytes a > m / b))
 
-/-- con-leche: ConLeche/Cached/StateC.lean:317-333 natOpRefusal
+/-- con-leche: ConLeche/Cached/StateC.lean:321-337 natOpRefusal
 con-leche: ConLeche/Kernel/CoreDefs.lean:889-891 natCountMax
 con-leche: ConLeche/Kernel/CoreDefs.lean:898-901 natCountTooBig — the cited
 `Nat.pow` clause: an exponent above `natCountMax` is refused whatever the base,
@@ -1419,13 +1419,13 @@ def powGuard (a b : Nat) : AM Unit := do
     fail (.invalid "the kernel refused to evaluate `Nat.pow` because the result would exceed the maximum numeral size; raise it with --max-nat-size")
   else pure ()
 
-/-- con-leche: ConLeche/Cached/StateC.lean:317-333 natOpRefusal —
+/-- con-leche: ConLeche/Cached/StateC.lean:321-337 natOpRefusal —
 `natSizeBytes a + b / 8 + 1 > maxNatSize`, the `/ 8` a shift. -/
 def shiftLeftRefused (a b : Nat) : AM Bool := do
   let m ← maxNatSizeM
   pure (decide (m < natSizeBytes a + Nat.shiftRight b 3 + 1))
 
-/-- con-leche: ConLeche/Cached/StateC.lean:317-333 natOpRefusal — the cited
+/-- con-leche: ConLeche/Cached/StateC.lean:321-337 natOpRefusal — the cited
 `Nat.shiftLeft` clause: `0 <<< b = 0` computes; otherwise an amount above
 `natCountMax` is refused, and so is a result above the maximum size
 (`shiftLeftRefused`). -/
@@ -1437,7 +1437,7 @@ def shiftLeftGuard (a b : Nat) : AM Unit := do
     fail (.invalid "the kernel refused a `Nat` numeral because its size exceeds the maximum; raise it with --max-nat-size")
   else pure ()
 
-/-- con-leche: ConLeche/Cached/StateC.lean:266-270 NatBinOp — the fourteen
+/-- con-leche: ConLeche/Cached/StateC.lean:270-274 NatBinOp — the fourteen
 binary `Nat` operations the kernel computes on literals, in the order of
 `reduceNat`'s name test.  `reduceNat` finds the operation once
 (`natBinOpOfName?`) and dispatches on it (`natBinOpResult`). -/
@@ -1445,9 +1445,9 @@ inductive NatBinOp where
   | add | sub | mul | pow | beq | ble | div | mod | gcd | land | lor | xor
   | shiftLeft | shiftRight
 
-/-- con-leche: ConLeche/Cached/StateC.lean:300-315 NatBinOp.result
-con-leche: ConLeche/Cached/StateC.lean:317-333 natOpRefusal
-con-leche: ConLeche/Cached/StateC.lean:335-344 natResultRefused — the reduct
+/-- con-leche: ConLeche/Cached/StateC.lean:304-319 NatBinOp.result
+con-leche: ConLeche/Cached/StateC.lean:321-337 natOpRefusal
+con-leche: ConLeche/Cached/StateC.lean:339-348 natResultRefused — the reduct
 of `op` on literal arguments.  `ron::Nat` is con-leche's `Nat` here, and a
 literal is a `Literal` value in a `lit` node.  The refusals are by operation,
 in the operation's arm: `pow` and `shiftLeft` are refused before computing
@@ -1991,8 +1991,8 @@ bounds (official `reduce_byte_array_get_as_nat`). -/
 def byteGetAsNat (b : ByteArray) (i : Nat) : Nat :=
   if h : i < b.size then b[i].toNat else 0
 
-/-- con-leche: ConLeche/Cached/StateC.lean:282-298 NatBinOp.ofName?
-con-leche: ConLeche/Cached/StateC.lean:272-277 NatBinOp.name — the operation
+/-- con-leche: ConLeche/Cached/StateC.lean:286-302 NatBinOp.ofName?
+con-leche: ConLeche/Cached/StateC.lean:276-281 NatBinOp.name — the operation
 named `c`, if any: fourteen handle comparisons against the interned pins, in
 `reduceNat`'s order.  con-leche compares the cached hashes first (`nameIsC`);
 a name here is an interned handle, so each comparison is already one word. -/
@@ -2058,7 +2058,7 @@ def etaRescueTable? (tbl? : Option IProjTable) (ctor : NIdx) (cvj cvT : IConstan
 
 /-! ## A loose variable, looked for -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1704-1771 hasLooseBVarBXP
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1716-1783 hasLooseBVarBXP
 Record one answer for `(e, i)` in the memo the walk hands back. -/
 @[inline] def hasLooseBVarBIns (e : EIdx) (i : Nat)
     (r : Bool × Std.HashMap (EIdx × Nat) Bool) :
@@ -2067,7 +2067,7 @@ Record one answer for `(e, i)` in the memo the walk hands back. -/
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1411-1424 Expr.hasLooseBVar
 con-leche: ConLeche/Kernel/CoreDefs.lean:1426-1444 Expr.hasLooseBVarB
-con-leche: ConLeche/Cached/ExprOpsC.lean:1704-1771 hasLooseBVarBXP
+con-leche: ConLeche/Cached/ExprOpsC.lean:1716-1783 hasLooseBVarBXP
 Does `bvar i` occur loose in `e`?  The packed-bound cutoff (`bvarB ≤ i`) and a
 per-call memo, as the cached walk has them: the cutoff stops the walk where
 the variable CANNOT occur, the memo shares a shared node's answer
@@ -2113,7 +2113,7 @@ def hasLooseBVarBGo (memo : Std.HashMap (EIdx × Nat) Bool) (i : Nat) :
           | _ => pure (false, memo)
         pure (hasLooseBVarBIns h i r)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1773-1777 hasLooseBVarBC
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1785-1789 hasLooseBVarBC
 The executed `hasLooseBVarB` (one memoized DAG walk). -/
 def hasLooseBVarBFast (i : Nat) (e : EIdx) : AM Bool := do
   pure (← hasLooseBVarBGo ∅ i coreWalkFuel e).1

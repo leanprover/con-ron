@@ -26,8 +26,8 @@ section Iota
 variable {c : NIdx} {c' : ConLeche.Name} {us : LsIdx} {us' : List Level} {cv : IConstantVal}
   {cv' : ConstantVal} {rs : List IRecRule} {rs' : List RecRule} {mI rP : Nat} {isK : Bool}
 
-theorem isHotM_loops_sim (hs : CRel env fe s cs) :
-    Sim env fe EqV s cs Arena.hasSpecs (Cached.isHotM .loops) := hasSpecs_sim hs
+theorem hasSpecsAt_loops_sim (hs : CRel env fe s cs) :
+    Sim env fe EqV s cs Arena.hasSpecs (Cached.hasSpecsAtM .loops) := hasSpecs_sim hs
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1229-1235 iotaAtI — in the loop. -/
 theorem iotaAt_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
@@ -38,7 +38,7 @@ theorem iotaAt_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env f
     Sim env fe (OptRel DenE) s cs (Arena.iotaAt mode r fe d c us cv mI rP isK rs e as)
       (Cached.iotaAtI mode (mkFEnv env) rc .loops d c' us' cv' mI rP isK rs' e' A) := by
   unfold Arena.iotaAt Cached.iotaAtI
-  refine Sim.bind (isHotM_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+  refine Sim.bind (hasSpecsAt_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
   cases hb
   have hc := (RelMono.mono hx hc : DenN _ _ _)
   have hus := (RelMono.mono hx hus : DenLs _ _ _)
@@ -117,6 +117,100 @@ end Iota
 
 /-! ## The stuck spine -/
 
+/-- con-leche: ConLeche/Cached/CoreC.lean:1639-1653 keepMajorI — the spine stuck on its major premise,
+which keeps it as it is reduced. -/
+theorem keepMajor_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat) (isK : Bool)
+    {rs : List IRecRule} {rs' : List RecRule} (hrs : ListRel DenRule s.store rs rs') (pos : Nat)
+    {h e : EIdx} {h' e' : Expr} (hh : DenE s.store h h') {as : Array EIdx} {A : Array Expr}
+    (ha : ArrRel DenE s.store as A) (he : DenE s.store e e') :
+    Sim env fe DenE s cs (Arena.keepMajor r fe d isK rs pos h as e)
+      (Cached.keepMajorI (mkFEnv env) rc d isK rs' pos h' A e') := by
+  have hsz := ha.size
+  unfold Arena.keepMajor Cached.keepMajorI
+  by_cases hp : pos < as.size
+  case neg =>
+    have hp' : ¬ pos < A.size := by omega
+    rw [dite_eq_right (by rw [clampTo_eq_min]; omega)]
+    simp only [decide_eq_false hp', Bool.false_and, Bool.false_eq_true, ite_false]
+    exact Sim.pure hs he
+  have hp' : pos < A.size := by omega
+  obtain ⟨x, hx1, hx2⟩ := ha.getElem hp
+  have hsp : Cached.spineArg A pos = x := by
+    unfold Cached.spineArg; simp [hx1, Array.getD_eq_getD_getElem?]
+  simp only [clampTo_of_lt hp, dite_eq_left hp, hsp, decide_eq_true hp', Bool.true_and]
+  refine Sim.twin (isOpen_sim hs hx2) fun o s₁ ho hs₁ hx _ => ?_
+  cases ho
+  have he := (RelMono.mono hx he : DenE _ _ _)
+  have hh := (RelMono.mono hx hh : DenE _ _ _)
+  have ha := (RelMono.mono hx ha : ArrRel DenE _ _ _)
+  have hx2 := (RelMono.mono hx hx2 : DenE _ _ _)
+  have hrs := (RelMono.mono hx hrs : ListRel DenRule _ _ _)
+  cases Cached.isOpen x && !isK with
+  | false => simpa only [Bool.false_and, Bool.false_eq_true, ite_false] using Sim.pure hs₁ he
+  | true =>
+    simp only [ite_true, Bool.true_and]
+    refine Sim.twin (ctorView_sim hs₁ hx2) fun v s₂ hv hs₂ hx _ => ?_
+    have he := (RelMono.mono hx he : DenE _ _ _)
+    have hh := (RelMono.mono hx hh : DenE _ _ _)
+    have ha := (RelMono.mono hx ha : ArrRel DenE _ _ _)
+    have hx2 := (RelMono.mono hx hx2 : DenE _ _ _)
+    have hrs := (RelMono.mono hx hrs : ListRel DenRule _ _ _)
+    rw [hv.isCtor, show Arena.headNormalisedFirst fe rs = _ from headNormalisedFirst_rel hs₂ hrs]
+    cases (Cached.ctorViewC (mkFEnv env) x).isCtor with
+    | true => simpa only [Bool.not_true, Bool.false_and, Bool.false_eq_true, ite_false, ite_true] using Sim.pure hs₂ he
+    | false =>
+      cases Cached.headNormalisedFirst (mkFEnv env) rs' with
+      | false => simpa only [Bool.and_false, Bool.false_eq_true, ite_false] using Sim.pure hs₂ he
+      | true =>
+        simp only [Bool.not_false, Bool.and_true, Bool.false_eq_true, ite_false, ite_true]
+        refine Sim.bind (K.whnfIn d hs₂ hx2) fun w w' s₃ cs₃ hw hs₃ hx _ => ?_
+        have he := (RelMono.mono hx he : DenE _ _ _)
+        have hh := (RelMono.mono hx hh : DenE _ _ _)
+        have ha := (RelMono.mono hx ha : ArrRel DenE _ _ _)
+        have hset := setEidx_rel ha hw hp
+        rw [hw.tag hs₃]
+        cases w' with
+        | proj => exact Sim.pure hs₃ he
+        | _ =>
+          rw [show A.size = (A.set! pos _).size by simp, mkAppRange_size]
+          exact mkAppNFrom_sim hs₃ hh hset 0
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1655-1695 whnfStuckI — a stored recursor's spine that is
+stuck. -/
+theorem keepMajorRec_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
+    {us : LsIdx} {us' : List Level} {cv : IConstantVal} {cv' : ConstantVal} {rs : List IRecRule}
+    {rs' : List RecRule} (hus : DenLs s.store us us') (hcv : DenCV s.store cv cv')
+    (hrs : ListRel DenRule s.store rs rs') (mI rP : Nat) (isK : Bool)
+    {h e : EIdx} {h' e' : Expr} (hh : DenE s.store h h') {as : Array EIdx} {A : Array Expr}
+    (ha : ArrRel DenE s.store as A) (he : DenE s.store e e') :
+    Sim env fe StepRel s cs (Arena.keepMajorRec r fe d us cv mI rP isK rs h as e) (
+      if Cached.isOpen e' && Cached.specialisable env.find? cv' us' mI rP isK rs' then do
+        pure (.done (← Cached.keepMajorI (mkFEnv env) rc d isK rs' mI h' A e'))
+      else pure (.done e')) := by
+  unfold Arena.keepMajorRec
+  refine Sim.twin (isOpen_sim hs he) fun o s₁ ho hs₁ hx _ => ?_
+  cases ho
+  have he := (RelMono.mono hx he : DenE _ _ _)
+  have hh := (RelMono.mono hx hh : DenE _ _ _)
+  have ha := (RelMono.mono hx ha : ArrRel DenE _ _ _)
+  have hus := (RelMono.mono hx hus : DenLs _ _ _)
+  have hcv := (RelMono.mono hx hcv : DenCV _ _ _)
+  have hrs := (RelMono.mono hx hrs : ListRel DenRule _ _ _)
+  cases Cached.isOpen e' with
+  | false => exact Sim.pure hs₁ (.done he)
+  | true =>
+    simp only [ite_true, Bool.true_and]
+    refine Sim.twin (specialisable_sim hs₁ mI rP isK hcv hus hrs) fun b s₂ hb hs₂ hx _ => ?_
+    cases hb
+    have he := (RelMono.mono hx he : DenE _ _ _)
+    cases Cached.specialisable env.find? cv' us' mI rP isK rs' with
+    | false => exact Sim.pure hs₂ (.done he)
+    | true =>
+      simp only [ite_true]
+      refine Sim.bind (keepMajor_sim K hs₂ d isK (RelMono.mono hx hrs) mI (RelMono.mono hx hh)
+        (RelMono.mono hx ha) he) fun x x' s₃ cs₃ hx' hs₃ _ _ => ?_
+      exact Sim.pure hs₃ (.done hx')
+
 theorem whnfStuckIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
     (d : Nat) {h e : EIdx} {h' e' : Expr} (hh : DenE s.store h h') (he : DenE s.store e e')
     (hhe : h' = e'.getAppFn) :
@@ -162,19 +256,25 @@ theorem whnfStuckIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel 
         have key : ∀ (E : Cached.CheckCM ConLeche.WhnfStep), E = (iotaLoopsC mode env rc d c us cv' mI
             rP isK rs' e' (Cached.getAppArgsArr e') #[] (Cached.getAppArgsArr e') 0 >>= fun o => match o with
               | some x => pure (.cont x)
-              | none => pure (.done e')) → Sim env fe StepRel s cs (do
+              | none =>
+                if Cached.isOpen e' && Cached.specialisable env.find? cv' us mI rP isK rs' then do
+                  pure (.done (← Cached.keepMajorI (mkFEnv env) rc d isK rs' mI (.const c us)
+                    (Cached.getAppArgsArr e') e'))
+                else pure (.done e')) → Sim env fe StepRel s cs (do
               match ← Arena.iotaLoops mode r fe d c' us' cv mI rP isK rs e as.toArray #[] 0 with
-              | none => pure (.done e)
+              | none => Arena.keepMajorRec r fe d us' cv mI rP isK rs h as.toArray e
               | some x => pure (.cont x)) E := by
           rintro _ rfl
           refine Sim.bind (iotaLoops_sim hR K hs d hc hus hcv hrs he hf' ha hn .nil 0 (by simp))
             fun o o' s₁ cs₁ ho hs₁ hx _ => ?_
           cases ho with
-          | none => exact Sim.pure hs₁ (.done (RelMono.mono hx he))
+          | none =>
+            exact keepMajorRec_sim K hs₁ d (RelMono.mono hx hus) (RelMono.mono hx hcv) (RelMono.mono hx hrs)
+              mI rP isK (RelMono.mono hx hh) (RelMono.mono hx ha) (RelMono.mono hx he)
           | some h => exact Sim.pure hs₁ (.cont h)
         refine key _ ?_
         unfold iotaLoopsC
-        simp only [bind_assoc, pure_bind, Cached.CoreAt.inLoops, ite_true]
+        simp only [bind_assoc, pure_bind, Cached.CoreAt.inLoops, ite_true, Bool.true_and]
         refine bind_congr fun o => ?_
         cases o with
         | some x => simp only [pure_bind]
@@ -188,21 +288,42 @@ theorem whnfStuckIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel 
             rw [mkAppRange_size _ #[]]; rfl
       | _ => exact Sim.pure hs (.done he)
   | fvar k t =>
-    simp only [Cached.CoreAt.inLoops, ite_true]
-    unfold Cached.specStepI Arena.whnfStuckSpec
+    simp only [Cached.CoreAt.inLoops, Bool.not_true, Bool.false_eq_true, ite_false]
+    unfold Cached.specStepI Cached.specHeadM Arena.whnfStuckSpec
     rw [← hhe]
     refine Sim.twin (specNum?_sim hs hh) fun o s₁ ho hs₁ hx _ => ?_
     cases ho
     have he := (RelMono.mono hx he : DenE _ _ _)
+    have hh := (RelMono.mono hx hh : DenE _ _ _)
     cases Cached.specNum? (.fvar k t) with
-    | none => exact Sim.pure hs₁ (.done he)
+    | none => simpa only [pure_bind] using Sim.pure hs₁ (.done he)
     | some j =>
       dsimp only
       refine Sim.read (getAppArgs_rd _ hs₁ he) fun as has => ?_
       refine Sim.bind (specIota_sim K hs₁ d j (argsArr_rel has)) fun o o' s₂ cs₂ ho hs₂ hx _ => ?_
       cases ho with
-      | none => exact Sim.pure hs₂ (.done (RelMono.mono hx he))
       | some h => exact Sim.pure hs₂ (.cont h)
+      | none =>
+        have he := (RelMono.mono hx he : DenE _ _ _)
+        have hh := (RelMono.mono hx hh : DenE _ _ _)
+        have ha := (RelMono.mono hx (argsArr_rel has) : ArrRel DenE _ _ _)
+        dsimp only
+        unfold Arena.keepMajorSpec
+        simp only [bind_assoc]
+        refine Sim.conGet (Sim.read (specAt_rd j) fun o ho => ?_)
+        subst ho
+        have h1 := specs_rel hs₂ j
+        generalize s₂.caches.loops.specs[j]? = a at h1 ⊢; generalize cs₂.loops.specs[j]? = b at h1 ⊢
+        cases h1 with
+        | none => exact Sim.pure hs₂ (.done he)
+        | some h1 =>
+          dsimp only
+          rw [h1.isMark, h1.isK, h1.majorPos]
+          split
+          · exact Sim.pure hs₂ (.done he)
+          simp only [pure_bind]
+          refine Sim.bind (keepMajor_sim K hs₂ d _ h1.rules _ hh ha he) fun x x' s₃ cs₃ hx' hs₃ _ _ => ?_
+          exact Sim.pure hs₃ (.done hx')
   | _ => exact Sim.pure hs (.done he)
 
 /-! ## The argument loop -/
@@ -355,14 +476,121 @@ theorem whnfAppIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) (op
 
 /-! ## The projection -/
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:339-344 ctorField? -/
+theorem ctorField_sim (hs : CRel env fe s cs) (i : Nat) {sn : NIdx} {sn' : ConLeche.Name}
+    (hn : DenN s.store sn sn') {e : EIdx} {e' : Expr} (he : DenE s.store e e') :
+    Sim env fe (OptRel DenE) s cs (Arena.ctorField mode fe sn i e)
+      (pure (Cached.ctorField? (mkFEnv env) mode.verifiedChecks sn' i e')) := by
+  unfold Arena.ctorField Cached.ctorField?
+  rw [he.tag hs]
+  cases e' with
+  | app f a =>
+    simp only [exprTag, BEq.rfl, ite_true]
+    refine Sim.twin (isNatSuccApp_sim hs he) fun b s₁ hb hs₁ hx _ => ?_
+    cases hb
+    cases (Expr.app f a).isNatSuccApp with
+    | true => exact Sim.pure hs₁ .none
+    | false =>
+      simp only [Bool.false_eq_true, ite_false]
+      exact reduceProjCore_sim hs₁ i (RelMono.mono hx hn) (RelMono.mono hx he)
+  | _ => exact Sim.pure hs .none
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:360-380 resolveProjsM — at a term that is no projection. -/
+theorem resolveProjsM_base {fe : FEnv} {v : Bool} {e : Expr} (h : exprTag e ≠ ETag.proj)
+    (ps : List (ConLeche.Name × Nat)) : Cached.resolveProjsM fe v e ps =
+      (match ps with
+      | [] => pure (some e)
+      | (sn, j) :: ps => do
+        match ← Cached.foldProjsM e sn j ps with
+        | some f => pure (some f)
+        | none => match Cached.ctorField? fe v sn j e with
+          | some m => Cached.resolveProjsM fe v m ps
+          | none => pure none) := by
+  rw [Cached.resolveProjsM.eq_def]
+  cases e with
+  | proj => exact absurd rfl h
+  | _ =>
+    cases ps with
+    | nil => rfl
+    | cons p ps =>
+      dsimp only
+      refine bind_congr fun o => ?_
+      cases o with
+      | some f => rfl
+      | none => dsimp only; split <;> rename_i h <;> rw [h]
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:360-380 resolveProjsM -/
+theorem resolveProjs_sim (n : Nat) : ∀ {i : EIdx} {e : Expr} {ps : List (NIdx × Nat)}
+    {ps' : List (ConLeche.Name × Nat)} {s cs}, CRel env fe s cs → DenE s.store i e →
+    ListRel DenProj s.store ps ps' → Sim env fe (OptRel DenE) s cs (Arena.resolveProjs mode fe n i ps)
+      (Cached.resolveProjsM (mkFEnv env) mode.verifiedChecks e ps') := by
+  induction n with
+  | zero => intros; exact Sim.fail
+  | succ n ih =>
+    intro i e ps ps' s cs hs hi hps
+    unfold Arena.resolveProjs
+    rw [hi.tag hs]
+    by_cases ht : exprTag e = ETag.proj
+    · cases e with
+      | proj sn j b =>
+        rw [Cached.resolveProjsM.eq_def]
+        simp only [exprTag, BEq.rfl, ite_true]
+        refine Sim.read (viewProj_rd hs hi) fun o ⟨n', b', ho, hn, hb⟩ => ?_
+        subst ho
+        exact ih hs hb (.cons ⟨hn, rfl⟩ hps)
+      | _ => exact absurd ht (by simp [exprTag] <;> decide)
+    · rw [resolveProjsM_base ht, ite_eq_right (by simpa using ht)]
+      cases hps with
+      | nil => exact Sim.pure hs (.some hi)
+      | @cons p p' ps ps' h1 h2 =>
+        obtain ⟨sn, j⟩ := p; obtain ⟨sn', j'⟩ := p'
+        obtain ⟨h1, h3⟩ := h1
+        cases h3
+        dsimp only at h1 ⊢
+        refine Sim.bind (foldProjs_sim hs j hi h1 h2) fun o o' s₁ cs₁ ho hs₁ hx _ => ?_
+        cases ho with
+        | some h => exact Sim.pure hs₁ (.some h)
+        | none =>
+          dsimp only
+          refine Sim.twin (ctorField_sim hs₁ j (RelMono.mono hx h1) (RelMono.mono hx hi))
+            fun o s₂ ho hs₂ hx₂ _ => ?_
+          generalize Cached.ctorField? _ _ _ _ _ = o' at ho ⊢
+          cases ho with
+          | none => exact Sim.pure hs₂ .none
+          | some h => exact ih hs₂ h (RelMono.mono hx₂ (RelMono.mono hx h2 : ListRel DenProj _ _ _))
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:382-389 resolveProjM -/
+theorem resolveProj_sim (hs : CRel env fe s cs) (j : Nat) {sn : NIdx} {sn' : ConLeche.Name}
+    (hn : DenN s.store sn sn') {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.resolveProj mode fe sn j i)
+      (Cached.resolveProjM (mkFEnv env) mode.verifiedChecks sn' j e) := by
+  unfold Arena.resolveProj Cached.resolveProjM
+  rw [hi.tag hs]
+  cases e with
+  | proj => exact resolveProjs_sim _ hs hi (.cons ⟨hn, rfl⟩ .nil)
+  | _ => exact foldProjs_sim hs j hi hn .nil
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:391-395 resolveHeadM -/
+theorem resolveHead_sim (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.resolveHead mode fe i)
+      (Cached.resolveHeadM (mkFEnv env) mode.verifiedChecks e) := by
+  unfold Arena.resolveHead Cached.resolveHeadM
+  rw [hi.tag hs]
+  cases e with
+  | proj sn j b =>
+    refine Sim.read (viewProj_rd hs hi) fun o ⟨n', b', ho, hn, hb⟩ => ?_
+    subst ho
+    exact resolveProj_sim hs j hn hb
+  | _ => exact Sim.pure hs .none
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1697-1711 projInLoopI -/
 theorem projInLoop_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d i : Nat) {sn : NIdx}
     {sn' : ConLeche.Name} (hn : DenN s.store sn sn') {e p : EIdx} {p' : Expr}
     (he : DenE s.store e (.proj sn' i p')) (hp : DenE s.store p p') :
     Sim env fe StepRel s cs (Arena.projInLoop mode r fe d e sn i p)
       (Cached.projInLoopI mode (mkFEnv env) rc d sn' i p') := by
   unfold Arena.projInLoop Cached.projInLoopI
-  refine Sim.bind (foldProj_sim hs i hn hp) fun o o' s₁ cs₁ ho hs₁ hx _ => ?_
+  refine Sim.bind (resolveProj_sim hs i hn hp) fun o o' s₁ cs₁ ho hs₁ hx _ => ?_
   have hn := (RelMono.mono hx hn : DenN _ _ _)
   have he := (RelMono.mono hx he : DenE _ _ _)
   have hp := (RelMono.mono hx hp : DenE _ _ _)
@@ -425,11 +653,11 @@ theorem getAppFn_mkAppN (as : List Expr) : ∀ f : Expr, (Expr.mkAppN f as).getA
   | cons a as ih => intro f; show (Expr.mkAppN (.app f a) as).getAppFn = _; rw [ih]; rfl
 
 theorem whnfCoreHeadIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
-    (d : Nat) (hot : Bool) {e : EIdx} {e' : Expr} (he : DenE s.store e e') {sp : EIdx × Array EIdx × Array EIdx}
+    (d : Nat) (spd : Bool) {e : EIdx} {e' : Expr} (he : DenE s.store e e') {sp : EIdx × Array EIdx × Array EIdx}
     (hsp : SpineOK s.store e' sp) :
-    Sim env fe StepRel s cs (Arena.whnfCoreHeadIn mode r fe d hot e sp.1 sp.2.1 sp.2.2) (do
+    Sim env fe StepRel s cs (Arena.whnfCoreHeadIn mode r fe d spd e sp.1 sp.2.1 sp.2.2) (do
       let v ← rc.whnfCore .loops d e'.getAppFn
-      if hot then
+      if spd then
         if (Cached.specNum? (Expr.getAppFn v)).isSome then
           Cached.whnfStuckI mode (mkFEnv env) rc d .loops (Expr.getAppFn v)
             (Cached.mkAppRange v (Cached.getAppArgsArr e') 0 (Cached.getAppArgsArr e').size)
@@ -448,7 +676,7 @@ theorem whnfCoreHeadIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CR
         rw [Cached.getAppArgsArr_toList]; exact RelMono.mono hx (h4 j hj : DenE _ _ _), fun h => by
         obtain rfl := eq_of_beq h
         exact DenE.fun _ _ _ hv (RelMono.mono hx (h1 : DenE _ _ _))⟩
-  cases hot with
+  cases spd with
   | false => exact whnfAppIn_sim hR K d false _ (Nat.le_refl _) hs₁ H
   | true =>
     simp only [ite_true]
@@ -486,7 +714,7 @@ theorem whnfCoreStepIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CR
     unfold Arena.whnfCoreStepAppIn
     simp only [pure_bind]
     refine Sim.read (getAppSpine_rd hs he) fun sp hsp => ?_
-    refine Sim.bind (isHotM_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+    refine Sim.bind (hasSpecsAt_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
     cases hb
     have he := (RelMono.mono hx he : DenE _ _ _)
     have hsp : SpineOK s₁.store (.app f a) sp := ⟨hx.expr _ _ hsp.1, denEs_iff.mp
@@ -496,7 +724,7 @@ theorem whnfCoreStepIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CR
     | false => simpa only [Bool.false_eq_true, ite_false] using whnfCoreHeadIn_sim hR K hs₁ d false he hsp
     | true =>
       simp only [ite_true]
-      refine Sim.bind (foldHead_sim hs₁ hsp.1) fun o o' s₂ cs₂ ho hs₂ hx _ => ?_
+      refine Sim.bind (resolveHead_sim hs₁ hsp.1) fun o o' s₂ cs₂ ho hs₂ hx _ => ?_
       have he := (RelMono.mono hx he : DenE _ _ _)
       have hsp : SpineOK s₂.store (.app f a) sp := ⟨hx.expr _ _ hsp.1, denEs_iff.mp
         (RelMono.mono hx (denEs_iff.mpr hsp.2.1) : ListRel DenE _ _ _), hsp.2.2.1,
@@ -514,7 +742,7 @@ theorem whnfCoreStepIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CR
     cases hv with | proj hn hp =>
     unfold Cached.whnfCoreStepI
     dsimp only
-    refine Sim.bind (isHotM_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+    refine Sim.bind (hasSpecsAt_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
     cases hb
     have he := (RelMono.mono hx he : DenE _ _ _)
     have hn := (RelMono.mono hx hn : DenN _ _ _)
@@ -541,17 +769,23 @@ theorem whnfCoreStepIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CR
     cases ho : Cached.isOpen v with
     | true =>
       simp only [ite_true]
-      refine Sim.bind (isHotM_loops_sim hs) fun b b' s₁ cs₁ hb' hs₁ hx _ => ?_
+      refine Sim.bind (hasSpecsAt_loops_sim hs) fun b b' s₁ cs₁ hb' hs₁ hx _ => ?_
       cases hb'
       refine Sim.twin (isOpen_sim hs₁ (RelMono.mono hx hv)) fun o s₂ ho' hs₂ hx₂ _ => ?_
       cases ho'
       rw [ho, Bool.and_true]
       cases b with
-      | true => exact Sim.pure hs₂ (.done (RelMono.mono hx₂ (RelMono.mono hx he : DenE _ _ _)))
+      | true =>
+        have hxx := hx.trans hx₂
+        simp only [ite_true]
+        refine Sim.twin (instantiateLiftFast_sim (vs := #[v₀]) (ws := [v]) hs₂ (RelMono.mono hxx hb)
+          (.cons (RelMono.mono hxx hv) .nil) 0) fun x s₃ hx' hs₃ _ _ => ?_
+        rw [Expr.instantiateLiftC_spec]
+        exact Sim.pure hs₃ (.cont hx')
       | false => exact hin hs₂ (hx.trans hx₂)
     | false =>
       simp only [Bool.false_eq_true, ite_false, pure_bind]
-      refine Sim.read (P := fun _ => True) (fun _ _ h => by cases h; exact ⟨rfl, trivial⟩) fun hot _ => ?_
+      refine Sim.read (P := fun _ => True) (fun _ _ h => by cases h; exact ⟨rfl, trivial⟩) fun spd _ => ?_
       refine Sim.twin (isOpen_sim hs hv) fun o s₂ ho' hs₂ hx₂ _ => ?_
       cases ho'
       rw [ho, Bool.and_false]
@@ -560,7 +794,7 @@ theorem whnfCoreStepIn_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CR
     cases hv
     unfold Cached.whnfCoreStepI
     dsimp only
-    refine Sim.bind (isHotM_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+    refine Sim.bind (hasSpecsAt_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
     cases hb
     cases b with
     | true => exact Sim.pure hs₁ (.done (RelMono.mono hx he))

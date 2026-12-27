@@ -422,8 +422,8 @@ def emptyTier : arena.store.PersTier :=
 /-- `LoopState::empty()` (`arena/core_state.rs`): no recursor specialised, every table empty. -/
 def emptyLoops : arena.core_state.LoopState :=
   { hyps := emptyMap _ _, has_hyps := false, specs := alloc.vec.Vec.new _,
-    spec_ix := emptyMap _ _, proj_ix := emptyMap _ _, rule_c := emptyMap _ _,
-    fired := emptyMap _ _, hot := emptyMap _ _, hot_c := emptyMap _ _, core_c := emptyMap _ _,
+    spec_ix := emptyMap _ _, proj_ix := emptyMap _ _, mark_ix := emptyMap _ _, mark_c := emptyMap _ _, rule_c := emptyMap _ _,
+    fired := emptyMap _ _, core_c := emptyMap _ _,
     whnf_c := emptyMap _ _, open_core_c := emptyMap _ _, open_whnf_c := emptyMap _ _, nat_var := none,
     out_c := emptyMap _ _, in_c := emptyMap _ _ }
 
