@@ -1,8 +1,8 @@
 /-
-# `ConRon.Refine2.Core.LS.LoopSpecialise` — specialising a normalised body; the hot definitions
+# `ConRon.Refine2.Core.LS.LoopSpecialise` — specialising a normalised body
 
 Theorem 2 of `arena::loop_spec`, third part: what may be specialised, the walk that specialises what a
-normalised body is stuck on, the operations on literals, and the definitions that a body calls.
+normalised body is stuck on, and the operations on literals.
 -/
 import ConRon.Refine2.Core.LS.LoopMake
 

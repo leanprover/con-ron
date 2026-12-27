@@ -65,8 +65,8 @@ theorem natBinOpResult_sim (hs : CRel env fe s cs) (op : Arena.NatBinOp) (a b : 
     Arena.byteGetAsNat b i = ConLeche.byteGetAsNat b i := rfl
 
 @[sim] theorem reduceNat_sim (K : KnotRel env fe r rc) (d : Nat) (hs : CRel env fe s cs)
-    {hot : Bool} {at' : Cached.CoreAt} (hh : at'.inLoops = hot) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
-    Sim env fe (OptRel DenE) s cs (Arena.reduceNat r fe hot d i)
+    {spd : Bool} {at' : Cached.CoreAt} (hh : at'.inLoops = spd) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.reduceNat r fe spd d i)
       (Cached.reduceNatI (mkFEnv env) rc at' d e) := by
   unfold Arena.reduceNat Cached.reduceNatI Arena.reduceNatByteSize Arena.reduceNatByteGet
   rw [← show fe.natLit = _ from natLit_rel hs, ← show fe.byteLitStoredBy = _ from byteLit_rel hs]

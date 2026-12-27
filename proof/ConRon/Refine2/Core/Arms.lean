@@ -166,8 +166,8 @@ theorem bodyRel_of_knot : ∀ f, KnotRel f → BodyRel f := fun _ hk =>
       Lockstep.LS.toSim₀ (Lockstep.whnf_top_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
     whnfCoreIn := fun h1 h2 h3 h4 h5 =>
       Lockstep.LS.toSim₀ (Lockstep.whnf_core_loop_in_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
-    whnfBodyIn := fun h1 h2 h3 h4 h5 =>
-      Lockstep.LS.toSim₀ (Lockstep.whnf_body_in_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
+    whnfInMiss := fun h1 h2 h3 h4 h5 =>
+      Lockstep.LS.toSim₀ (Lockstep.whnf_in_miss_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
     whnfRuleBody := fun h1 h2 h3 h4 h5 =>
       Lockstep.LS.toSim₀ (Lockstep.whnf_rule_body_ls hk (exprOpsHyp _) h1 h2 h3 h4) h5
     whnfLookupIn := fun h1 h2 h3 => Lockstep.LS.toSim₀ (Lockstep.whnf_lookup_in_ls h1 h2) h3

@@ -961,7 +961,7 @@ theorem coreKnot_succ_whnfIn_eq (mode eager lfe f d e) :
            match ← whnfLookupIn e with
            | some x => pure x
            | none => do
-               let x ← whnfBodyIn (coreKnot mode eager lfe id f) lfe d e
+               let x ← whnfInMiss (coreKnot mode eager lfe id f) lfe d e
                whnfStoreIn e x
                pure x) := by
   rw [coreKnot]; rfl
@@ -1056,10 +1056,10 @@ theorem knotRel_succ_whnfIn {f : Nat} (hb : BodyRel f)
       | none =>
         obtain ⟨i, hi, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
         obtain ⟨⟨r, st2⟩, hbd, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-        have hbody := hb.whnfBodyIn hrel1 hinv1 hctx (absU_pred hf hi) hbd
+        have hbody := hb.whnfInMiss hrel1 hinv1 hctx (absU_pred hf hi) hbd
         rw [laneKnot_full] at hbody
         show AOut₀ _ _ _ _ (((do
-          let x ← whnfBodyIn (coreKnot (ConRon.Refine.absMode mode) eager lfe id f) lfe (absU depth)
+          let x ← whnfInMiss (coreKnot (ConRon.Refine.absMode mode) eager lfe id f) lfe (absU depth)
             (absEIdx e)
           whnfStoreIn (absEIdx e) x
           pure x) : AM EIdx).run lst1)

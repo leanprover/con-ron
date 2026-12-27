@@ -557,9 +557,9 @@ theorem Cn.of_triple {β : Type} {c : Cached.CheckCM β} {b : β} (hs : CRel env
 
 /-! ### Outside of `whnf`'s loop no recursor runs specialised -/
 
-@[sim] theorem isHotM_cn (hs : CRel env fe s cs) {at' : Cached.CoreAt} (hl : at'.inLoops = false) :
-    Cn env fe s cs (Cached.isHotM at') false := by
-  unfold Cached.isHotM; rw [hl]; exact ⟨cs, rfl, hs⟩
+@[sim] theorem hasSpecsAt_cn (hs : CRel env fe s cs) {at' : Cached.CoreAt} (hl : at'.inLoops = false) :
+    Cn env fe s cs (Cached.hasSpecsAtM at') false := by
+  unfold Cached.hasSpecsAtM; rw [hl]; exact ⟨cs, rfl, hs⟩
 
 @[sim] theorem maxNatSizeM_cn (hs : CRel env fe s cs) : Cn env fe s cs Cached.maxNatSizeM s.pins.maxNatSize :=
   ⟨cs, by rw [hs.maxNat]; rfl, hs⟩

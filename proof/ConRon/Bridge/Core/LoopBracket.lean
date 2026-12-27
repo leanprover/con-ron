@@ -7,7 +7,6 @@ is `inBodyM` in no body; the twin does so by a pair of steps before and after it
 module
 
 public import ConRon.Bridge.Core.LoopSpecialise
-public import ConRon.Bridge.Core.LoopHot
 import ConRon.Bridge.Pers
 import ConRon.Bridge.Specs
 public import ConRon.Bridge.Core.Walks.Nat
@@ -121,11 +120,37 @@ attribute [sim_simp] Cached.nameIsC_eq
   | none => exact .none
   | some op => exact .some rfl
 
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:512-516 litOpArity? -/
+@[sim] theorem litOpArity?_sim (hs : CRel env fe s cs) {n : NIdx} {n' : ConLeche.Name}
+    (hn : DenN s.store n n') :
+    Sim env fe EqV s cs (Arena.litOpArity? n) (pure (Cached.litOpArity? n')) := by
+  unfold Arena.litOpArity? Cached.litOpArity?
+  sim
+
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:212-215 knownAsM -/
+@[sim] theorem knownAs_sim (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.knownAs i) (Cached.knownAsM e) := by
+  unfold Arena.knownAs Cached.knownAsM
+  refine Sim.twin (isOpen_sim hs hi) fun b s₁ hb hs₁ hx _ => ?_
+  cases hb
+  have hi := (RelMono.mono hx hi : DenE _ _ _)
+  cases Cached.isOpen e with
+  | true => exact Sim.pure hs₁ .none
+  | false =>
+    simp only [Bool.false_or, Bool.false_eq_true, ite_false]
+    refine Sim.read (mentionsSpec_rd hs₁ hi) fun b hb => ?_
+    subst hb
+    split
+    · exact Sim.pure hs₁ .none
+    · refine Sim.conGet (Sim.readTail (inCProbe_rd _) fun o ho => ?_)
+      subst ho
+      exact Sim.pure hs₁ (inC_rel hs₁ hi)
+
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:488-501 isPendingLitOp -/
 @[sim] theorem isPendingLitOp_sim (hs : CRel env fe s cs) (body opn : Bool) {n : NIdx} {n' : ConLeche.Name}
     (hn : DenN s.store n n') (k : Nat) :
     Sim env fe EqV s cs (Arena.isPendingLitOp body opn n k) (pure (Cached.isPendingLitOp body opn n' k)) := by
-  unfold Arena.isPendingLitOp Arena.litOpArity? Cached.isPendingLitOp Cached.litOpArity?
+  unfold Arena.isPendingLitOp Cached.isPendingLitOp
   sim
 
 end ConRon.Bridge.Core

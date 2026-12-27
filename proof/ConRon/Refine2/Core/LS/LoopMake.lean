@@ -300,6 +300,29 @@ end Arr2
     rintro vs _ st1 lst1 rfl hrel hinv
     exact inst_lift_all_ls hrel hinv vs pre
 
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:334-342 abstractVars -/
+@[lockstep] theorem abstract_vars_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (pre : alloc.vec.Vec arena.handle.EIdx) :
+    LS pers (fun a b => b = (absUL a.1, absEIdxArr a.2)) (arena.loop_spec.abstract_vars pers st pre) lst
+      (abstractVars (absEIdxArr pre)) := by
+  rw [arena.loop_spec.abstract_vars, abstractVars]
+  refine LS.bind (max_bvar_ls hrel hinv pre 0#usize 0#u64) rfl (fun _ _ => errArm_ok) ?_
+  rintro n _ st1 lst1 rfl hrel hinv
+  change LS pers _ (if n ≤ 1#u64 then _ else _) _ (if absU n ≤ 1 then _ else _)
+  by_cases h1 : n.val ≤ 1
+  · rw [ite_eq_left (show n ≤ 1#u64 by scalar_tac), ite_eq_left (show absU n ≤ 1 from h1)]
+    by_cases h2 : n.val = 1
+    · rw [ite_eq_left (show n = 1#u64 by scalar_tac), ite_eq_right (show ¬ absU n = 0 by simp [absU, h2])]
+      refine LS.bind_eq fun ps hps => ?_
+      refine LS.pure ?_ hrel hinv
+      simp [absUL, ConRon.Refine.vec_push_val hps, absU, alloc.vec.Vec.new]
+    · rw [ite_eq_right (show ¬ n = 1#u64 by scalar_tac), ite_eq_left (show absU n = 0 by simp only [absU]; omega)]
+      exact LS.pure (by simp [absUL, alloc.vec.Vec.new]) hrel hinv
+  · rw [ite_eq_right (show ¬ n ≤ 1#u64 by scalar_tac), ite_eq_right (show ¬ absU n ≤ 1 from h1)]
+    refine LS.bind (prefix_bvars_ls hrel hinv pre n) rfl (fun _ _ => errArm_ok) ?_
+    rintro ps _ st2 lst2 rfl hrel hinv
+    lockstep
+
 /-! ## A new one -/
 
 /-- The records' number, which the next one gets. -/
@@ -382,14 +405,12 @@ theorem i_rec_rules_dup_val {rs v : alloc.vec.Vec arena.env.IRecRule}
 @[lockstep] theorem new_spec_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (c : arena.handle.NIdx) (us : arena.handle.LsIdx)
     (mI rP : Std.U64) (isK : Bool) (rules : alloc.vec.Vec arena.env.IRecRule) (nP k : Std.U64)
-    (pre : alloc.vec.Vec arena.handle.EIdx) (key : arena.handle.EIdx) :
+    (pre : alloc.vec.Vec arena.handle.EIdx) (key out : arena.handle.EIdx) :
     LS pers (fun a b => b = absU a)
-      (arena.loop_spec.new_spec pers st c us mI rP isK rules nP k pre key) lst
+      (arena.loop_spec.new_spec st c us mI rP isK rules nP k pre key out) lst
       (newSpec (absNIdx c) (absLsIdx us) (absU mI) (absU rP) isK (List.map absIRecRule rules.val)
-        (absU nP) (absU k) (absEIdxArr pre) (absEIdx key)) := by
+        (absU nP) (absU k) (absEIdxArr pre) (absEIdx key) (absEIdx out)) := by
   rw [arena.loop_spec.new_spec, newSpec]
-  refine LS.bind (unspec_ls hrel hinv key) rfl (fun _ _ => errArm_ok) ?_
-  rintro out _ st1 lst1 rfl hrel hinv
   refine LSR.bind (is_nat_rules_ls hrel hinv nP rules) rfl (fun _ => errArm_ok) ?_
   rintro _ nat lst2 rfl hrel hinv
   refine LS.bind_eq fun i hi => ?_
@@ -418,10 +439,8 @@ theorem i_rec_rules_dup_val {rs v : alloc.vec.Vec arena.env.IRecRule}
       (getSpec (absNIdx c) (absLsIdx us) (absU mI) (absU rP) isK (List.map absIRecRule rules.val)
         (absU nP) (absEIdxArr pre)) := by
   rw [arena.loop_spec.get_spec, getSpec]
-  refine LS.bind (max_bvar_ls hrel hinv pre 0#usize 0#u64) rfl (fun _ _ => errArm_ok) ?_
-  rintro n _ st1 lst1 rfl hrel hinv
-  refine LS.bind (prefix_bvars_ls hrel hinv pre n) rfl (fun _ _ => errArm_ok) ?_
-  rintro ps _ st2 lst2 rfl hrel hinv
+  refine LS.bind (abstract_vars_ls hrel hinv pre) rfl (fun _ _ => errArm_ok) ?_
+  rintro ⟨ps, pre1⟩ _ st2 lst2 rfl hrel hinv
   refine LS.bind_eq fun k hk => ?_
   have hkv : (absUL ps).length = absU k := by
     rw [← Result.ok_injective hk]
@@ -468,6 +487,7 @@ theorem spec_rec_projected_abs {sr r : arena.core_state.SpecRec} {sn : arena.han
   obtain ⟨v, h6, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨e, h7, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨v1, h8, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨o, h9, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   rw [← Result.ok_injective h]
   have e1 := projs_dup_from_val _ _ _ _ _ rfl h1
   have e3 := ConRon.Refine.vec_push_val h3
@@ -478,7 +498,7 @@ theorem spec_rec_projected_abs {sr r : arena.core_state.SpecRec} {sn : arena.han
     simp [absSz, alloc.vec.Vec.len]
   have e0 : ps.val = sr.projs.val := by simpa [alloc.vec.Vec.new] using e1
   simp only [absSpecRec, e6, i_rec_rules_dup_val h8, dupId_nidx _ _ h4, dupId_lsidx _ _ h5,
-    dupId_eidx _ _ h7, e3, e0, dupId_nidx _ _ h2, List.map_append, List.map_cons, List.map_nil]
+    dupId_eidx _ _ h7, e3, e0, dupId_nidx _ _ h2, opt_eidx_dup_id h9, List.map_append, List.map_cons, List.map_nil]
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:328-335 getProjSpecM — a total step that answers and
 writes. -/
@@ -603,20 +623,96 @@ theorem app_vars_aux (m : Nat) : ∀ {pers st lst} (f : arena.handle.EIdx) (ps :
 
 /-! ## A projection folded into its loop -/
 
-@[lockstep] theorem fold_proj_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (sn : arena.handle.NIdx) (j : Std.U64) (b : arena.handle.EIdx) :
-    LS pers (fun a b => b = Option.map absEIdx a) (arena.loop_spec.fold_proj pers st sn j b) lst
-      (foldProj (absNIdx sn) (absU j) (absEIdx b)) := by
-  rw [arena.loop_spec.fold_proj, foldProj]
-  lockstep
-  exact LS.get_proj_spec hrel hinv fun _ _ _ hrel hinv => by lockstep
+/-- **A stack of projections** `stk[..h]`, the top at `stk[h - 1]`, against the twin's list, head on
+top. -/
+def ProjStk (stk : alloc.vec.Vec (arena.handle.NIdx × Std.U64)) (h : Std.Usize)
+    (l : List (NIdx × Nat)) : Prop :=
+  h.val ≤ stk.val.length ∧ (stk.val.take h.val).reverse.map (fun p => (absNIdx p.1, absU p.2)) = l
 
-@[lockstep] theorem fold_head_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (h : arena.handle.EIdx) :
-    LS pers (fun a b => b = Option.map absEIdx a) (arena.loop_spec.fold_head pers st h) lst
-      (foldHead (absEIdx h)) := by
-  rw [arena.loop_spec.fold_head, foldHead]
+theorem ProjStk.empty {stk} : ProjStk stk 0#usize [] := ⟨by simp, by simp⟩
+
+/-- The top of a stack that is not empty, as the Rust reads it, and the rest. -/
+theorem ProjStk.top {stk h l} (hs : ProjStk stk h l) (h0 : h.val ≠ 0) :
+    ∃ i p l', h - 1#usize = ok i ∧ alloc.vec.Vec.index_usize stk i = ok p ∧ h.val = i.val + 1 ∧
+      l = (absNIdx p.1, absU p.2) :: l' ∧ ProjStk stk i l' := by
+  obtain ⟨hle, hl⟩ := hs
+  obtain ⟨i, hi, hiv⟩ := ConRon.Refine.usize_sub_ok (i := h) (by omega)
+  have hlt : i.val < stk.val.length := by omega
+  obtain ⟨p, hp, hpv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec stk i (by scalar_tac))
+  have hh : h.val = i.val + 1 := by omega
+  refine ⟨i, p, _, hi, hp, hh, ?_, by omega, rfl⟩
+  rw [← hl, hh, List.take_add_one, List.getElem?_eq_getElem hlt, Option.toList_some,
+    List.reverse_append, hpv]
+  simp
+
+theorem ProjStk.push {stk stk1 h h1 l} (hs : ProjStk stk h l) {sn : arena.handle.NIdx} {j : Std.U64}
+    (hr : arena.core.projs_push stk h sn j = ok stk1) (hh : h1.val = h.val + 1) :
+    ProjStk stk1 h1 ((absNIdx sn, absU j) :: l) := by
+  obtain ⟨hle, hl⟩ := hs
+  rw [arena.core.projs_push] at hr
+  dsimp only at hr
+  by_cases hlt : h.val < stk.val.length
+  · rw [ite_eq_left (by scalar_tac)] at hr
+    obtain ⟨⟨y, back⟩, hq, hr⟩ := ConRon.Refine.bind_eq_ok_iff.mp hr
+    let _ : Inhabited (arena.handle.NIdx × Std.U64) := ⟨(sn, j)⟩
+    obtain ⟨-, -, rfl⟩ := ConRon.Refine.HashMap.vec_index_mut_eq hq
+    cases Result.ok_injective hr
+    refine ⟨by rw [alloc.vec.Vec.set_val_eq, hh]; simp; omega, ?_⟩
+    rw [alloc.vec.Vec.set_val_eq, hh, List.take_add_one, List.take_set_of_le (Nat.le_refl _),
+      List.getElem?_set_self hlt]
+    simp [← hl]
+  · rw [ite_eq_right (by scalar_tac)] at hr
+    have hv := ConRon.Refine.vec_push_val hr
+    have heq : h.val = stk.val.length := by omega
+    rw [heq, List.take_length] at hl
+    refine ⟨by rw [hv]; simp; omega, ?_⟩
+    rw [hv, hh, heq, List.take_of_length_le (by simp)]
+    simp [← hl]
+
+theorem get_proj_specs_down_ls (m : Nat) : ∀ {pers st lst} (i : Std.U64)
+    {stk : alloc.vec.Vec (arena.handle.NIdx × Std.U64)} {h : Std.Usize} {l : List (NIdx × Nat)},
+    h.val = m → ProjStk stk h l → AStateRel₀ pers st lst → AStateInv pers st →
+    LS pers (fun a b => b = absU a) (arena.loop_spec.get_proj_specs_down st i stk h) lst
+      (getProjSpecs (absU i) l) := by
+  induction m with
+  | zero =>
+    intro pers st lst i stk h l hm hs hrel hinv
+    obtain ⟨_, rfl⟩ := hs
+    rw [arena.loop_spec.get_proj_specs_down, ite_eq_left (by scalar_tac), hm]
+    exact LS.pure rfl hrel hinv
+  | succ m ih =>
+    intro pers st lst i stk h l hm hs hrel hinv
+    obtain ⟨i1, p, l', hi, hp, hv, rfl, hs'⟩ := hs.top (by omega)
+    rw [arena.loop_spec.get_proj_specs_down, ite_eq_right (by scalar_tac), getProjSpecs]
+    refine LSV.bind (spec_at_ls hrel hinv i) rfl ?_
+    rintro o _ lst1 rfl hrel hinv
+    cases o with
+    | none => dsimp only [Option.map_none]; lockstep
+    | some sr =>
+      dsimp only [Option.map_some]
+      refine LSP.bind (spec_deref_ls sr) fun sr1 hsr => ?_
+      subst hsr
+      simp only [hi, bind_ok, alloc.vec.Vec.index_slice_index, hp]
+      exact LS.get_proj_spec hrel hinv fun i' st1 lst1 hrel hinv => ih i' (by omega) hs' hrel hinv
+
+theorem fold_projs_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (b : arena.handle.EIdx) (sn : arena.handle.NIdx) (j : Std.U64)
+    {stk : alloc.vec.Vec (arena.handle.NIdx × Std.U64)} {h : Std.Usize} {l : List (NIdx × Nat)}
+    (hs : ProjStk stk h l) :
+    LS pers (fun a b => b = Option.map absEIdx a) (arena.loop_spec.fold_projs pers st b sn j stk h) lst
+      (foldProjs (absEIdx b) (absNIdx sn) (absU j) l) := by
+  rw [arena.loop_spec.fold_projs, foldProjs]
   lockstep
+  refine LS.get_proj_spec hrel hinv fun i' _ _ hrel hinv => ?_
+  have h1 := get_proj_specs_down_ls _ i' rfl hs hrel hinv
+  lockstep
+
+/-- One projection, of a term that is none. -/
+@[lockstep] theorem fold_projs_nil_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (b : arena.handle.EIdx) (sn : arena.handle.NIdx) (j : Std.U64) :
+    LS pers (fun a b => b = Option.map absEIdx a)
+      (arena.loop_spec.fold_projs pers st b sn j (alloc.vec.Vec.new (arena.handle.NIdx × Std.U64)) 0#usize)
+      lst (foldProjs (absEIdx b) (absNIdx sn) (absU j) []) := fold_projs_ls hrel hinv b sn j .empty
 
 /-! ## λs -/
 
@@ -645,48 +741,6 @@ theorem close_lams_at_aux (m : Nat) : ∀ {pers st lst} (z : arena.handle.EIdx) 
       (closeLamsN (absU n) (absEIdx b)) := by
   rw [arena.loop_spec.close_lams, closeLamsN]
   lockstep
-
-theorem lam_count_from_aux (m : Nat) : ∀ {pers st lst} (fuel : Std.U64) (e : arena.handle.EIdx)
-    (n : Std.U64), fuel.val = m → AStateRel₀ pers st lst → AStateInv pers st →
-    LSR pers (fun a b => b = absU a) (arena.loop_spec.lam_count_from pers st fuel e n) st lst
-      (lamCountFrom m (absEIdx e) (absU n)) := by
-  induction m with
-  | zero =>
-    intro pers st lst fuel e n hm hrel hinv
-    apply LSR.of_LS
-    rw [arena.loop_spec.lam_count_from, lamCountFrom, ite_eq_left (by scalar_tac)]
-    lockstep
-  | succ m ih =>
-    intro pers st lst fuel e n hm hrel hinv
-    apply LSR.of_LS
-    rw [arena.loop_spec.lam_count_from, lamCountFrom, ite_eq_right (by scalar_tac)]
-    lockstep
-
-@[lockstep] theorem lam_count_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (e : arena.handle.EIdx) :
-    LSR pers (fun a b => b = absU a) (arena.loop_spec.lam_count pers st e) st lst
-      (lamCount (absEIdx e)) := by
-  rw [arena.loop_spec.lam_count, lamCount, ← core_walk_fuel_abs]
-  exact lam_count_from_aux _ _ e 0#u64 rfl hrel hinv
-
-theorem with_lam_body_aux (m : Nat) : ∀ {pers st lst} (k : Std.U64) (v w : arena.handle.EIdx),
-    k.val = m → AStateRel₀ pers st lst → AStateInv pers st →
-    LS pers (fun a b => b = absEIdx a) (arena.loop_spec.with_lam_body pers st k v w) lst
-      (withLamBody m (absEIdx v) (absEIdx w)) := by
-  induction m with
-  | zero =>
-    intro pers st lst k v w hm hrel hinv
-    rw [arena.loop_spec.with_lam_body, withLamBody, ite_eq_left (by scalar_tac)]
-    lockstep
-  | succ m ih =>
-    intro pers st lst k v w hm hrel hinv
-    rw [arena.loop_spec.with_lam_body, withLamBody, ite_eq_right (by scalar_tac)]
-    lockstep
-
-@[lockstep] theorem with_lam_body_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (k : Std.U64) (v w : arena.handle.EIdx) :
-    LS pers (fun a b => b = absEIdx a) (arena.loop_spec.with_lam_body pers st k v w) lst
-      (withLamBody (absU k) (absEIdx v) (absEIdx w)) := with_lam_body_aux _ k v w rfl hrel hinv
 
 /-! ## The rule before normalisation -/
 

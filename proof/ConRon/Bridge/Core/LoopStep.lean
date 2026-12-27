@@ -1,8 +1,8 @@
 /-
 # `ConRon.Bridge.Core.LoopStep` — the ι and δ steps of `whnf`'s loop
 
-The ι step of a specialised recursor (`specIota`), the second round of a loop (`loopIota`), and δ
-through a hot definition's normalised value (`unfoldLoop`).
+The ι step of a specialised recursor (`specIota`), the second round of a loop (`loopIota`), and δ, at a
+definition and at a marker (`unfoldLoop`).
 -/
 module
 
@@ -89,8 +89,13 @@ theorem twoRules_eq (rs : List RecRule) : Cached.twoRules rs = decide (1 < rs.le
   | some hr =>
     rename_i sr sr'
     dsimp only
-    rw [hr.majorPos]
+    rw [hr.majorPos, hr.isMark]
     have hsz := ha.size
+    cases hm : sr'.mark with
+    | some b => exact Sim.pure hs .none
+    | none =>
+    simp only [Option.isSome_none, Option.isNone_none, Bool.true_and, Bool.false_eq_true, ite_false,
+      decide_eq_true_eq]
     by_cases hp : sr'.majorPos < as.size
     · rw [clampTo_of_lt hp, dite_eq_left hp, ite_eq_left (by omega)]
       obtain ⟨x, hx1, hx2⟩ := ha.getElem hp
@@ -145,6 +150,7 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
         (Expr.dropArgs (A.size - (mI + 1)) e') (Expr.dropArgs (A.size - rP) e') S) := by
   have hsz := ha.size
   unfold Arena.loopIota Cached.loopIotaI
+  rw [mkFEnv_find]
   by_cases hP : as.size < rP
   · rw [ite_eq_left hP]; exact Sim.fail
   rw [ite_eq_right hP]
@@ -166,7 +172,6 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
       List.take_append_of_le_length (by rw [Array.length_toList]; omega)]
     simpa using ListRel.take ha rP
   generalize eidxCopyUpto rest _ _ _ = tl at htail ⊢
-  generalize S.extract rP S.size = TL at htail ⊢
   rw [hsz]
   refine Sim.read (dropArgs_rd hs he _) fun pn hpn => ?_
   refine Sim.conGet (Sim.read (specIxProbe_rd _) fun o ho => ?_)
@@ -176,7 +181,10 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
   generalize s.caches.loops.specIx[(pn, 0)]? = a at h ⊢
   generalize cs.loops.specIx[(Expr.dropArgs (A.size - rP) e', 0)]? = b at h ⊢
   cases h with
-  | some h => cases h; exact specIota_sim K hs d _ htail
+  | some h =>
+    cases h
+    refine Sim.bind (markEntry_sim hs rP htail) fun tl' TL' s₁ cs₁ htail hs₁ _ _ => ?_
+    exact specIota_sim K hs₁ d _ htail
   | none =>
     dsimp only
     refine Sim.read (dropArgs_rd hs he _) fun e₁ he₁ => ?_
@@ -184,7 +192,6 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
     refine Sim.read (hypCtor_rd _) fun o ho => ?_
     subst ho
     have h := hyps_rel hs he₁
-    rw [mkFEnv_find]
     generalize s.caches.loops.hyps[e₁]? = a at h ⊢
     generalize cs.loops.hyps[Expr.dropArgs (A.size - (mI + 1)) e']? = b at h ⊢
     cases h with
@@ -236,55 +243,73 @@ theorem loopIota_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
           have htail := (RelMono.mono hx htail : ArrRel DenE _ _ _)
           refine Sim.bind (markFired_sim hs₃ (RelMono.mono hx hj : DenN _ _ _))
             fun _ _ s₄ cs₄ _ hs₄ hx _ => ?_
-          exact specIota_sim K hs₄ d _ (RelMono.mono hx htail)
+          refine Sim.bind (markEntry_sim hs₄ rP (RelMono.mono hx htail)) fun tl' TL' s₅ cs₅ htail hs₅ _ _ => ?_
+          refine Sim.twin (pushBVars_sim p.2 (out := #[]) (O := []) hs₅ .nil) fun vs s₆ hvs hs₆ hx _ => ?_
+          have htail := (RelMono.mono hx htail : ArrRel DenE _ _ _)
+          refine specIota_sim K hs₆ d _ ?_
+          have := eidxCopyUpto_rel htail hvs tl'.size 0
+          unfold ArrRel
+          rw [Array.toList_append, List.toList_toArray]
+          rwa [List.nil_append, List.drop_zero, Nat.sub_zero,
+            List.take_of_length_le (by rw [Array.length_toList, htail.size]; exact Nat.le_refl _)] at this
 
 end Second
 
 /-! ## δ -/
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1389-1404 hotValueI -/
-@[sim] theorem hotValue_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat) {n : NIdx}
-    {n' : ConLeche.Name} {us : LsIdx} {us' : List Level} (hn : DenN s.store n n')
-    (hus : DenLs s.store us us') {v : EIdx} {v' : Expr} (hv : DenE s.store v v') {k na nargs : Nat}
-    (hk : k = Cached.lamCount v') (hna : na = nargs) :
-    Sim env fe DenE s cs (Arena.hotValue r fe d n us v k na)
-      (Cached.hotValueI (mkFEnv env) rc d n' us' v' nargs) := by
-  subst hk hna
-  unfold Arena.hotValue Cached.hotValueI
-  refine Sim.conGet (Sim.read (hotCProbe_rd _) fun o ho => ?_)
+/-- con-leche: ConLeche/Cached/CoreC.lean:1480-1486 markRuleI -/
+theorem markRule_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d i k : Nat) {n : NIdx}
+    (hn : DenN s.store n .anonymous) {b : EIdx} {b' : Expr} (hb : DenE s.store b b') (ex : Nat) :
+    Sim env fe DenE s cs (Arena.markRule r fe d i n k b ex)
+      (Cached.markRuleI (mkFEnv env) rc d i k b' ex) := by
+  unfold Arena.markRule Cached.markRuleI
+  refine Sim.conGet (Sim.read (ruleCProbe_rd _) fun o ho => ?_)
   subst ho
-  have h := hotC_rel hs (a := na) hn hus
-  generalize s.caches.loops.hotC[(n, us, na)]? = a at h ⊢
-  generalize cs.loops.hotC[(n', us', na)]? = b at h ⊢
+  have h := ruleC_rel hs (a := i) (b := ex) hn
+  generalize s.caches.loops.ruleC[(i, n, ex)]? = a at h ⊢
+  generalize cs.loops.ruleC[(i, ConLeche.Name.anonymous, ex)]? = b at h ⊢
   cases h with
   | some h => exact Sim.pure hs h
-  | none => sim
+  | none => exact normRule_sim K hs d i hn ex none k hb
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI — a hot definition. -/
-theorem unfoldHot_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat) {i : EIdx}
-    {e : Expr} (hi : DenE s.store i e) {n : NIdx} {n' : ConLeche.Name} {us : LsIdx} {us' : List Level}
-    (hn : DenN s.store n n') (hus : DenLs s.store us us') :
-    Sim env fe (OptRel DenE) s cs (Arena.unfoldHot r fe d i n us (Cached.isOpen e))
-      (match (mkFEnv env).find? n' with
-      | some (.defnInfo cv _ _) =>
-        if us'.length = cv.levelParams.length then do
-          let v ← Cached.constValAtM (mkFEnv env) n' n' us'
-          let k := Cached.lamCount v
-          let args ← pure (Cached.getAppArgsArr e)
-          if k ≤ args.size then do
-            let b ← Cached.hotValueI (mkFEnv env) rc d n' us' v args.size
-            pure (some (Cached.mkAppRange (Cached.instRevRangeAt (Cached.isOpen e) (b.lamBody k) args 0 k)
-              args k args.size))
-          else Cached.unfoldDefinitionI (mkFEnv env) e
-        else pure none
-      | _ => pure none) := by
-  unfold Arena.unfoldHot Arena.unfoldHotAt
-  sim
-  -- the λs' number is a position of the spine
-  refine Sim.pure ‹_› (.some ?_)
-  have h := ‹DenE _ _ (Expr.mkAppN _ _)›
-  have hl := ‹ListRel DenE _ _ e.getAppArgs›.length
-  rwa [hl, clampTo_eq_min, Nat.min_eq_left ‹_ ≤ e.getAppArgs.length›, Cached.getAppArgsArr_toList] at h
+/-- con-leche: ConLeche/Cached/CoreC.lean:1488-1501 unfoldMarkI -/
+theorem unfoldMark_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d i : Nat) (opn : Bool)
+    {as : Array EIdx} {A : Array Expr} (ha : ArrRel DenE s.store as A) :
+    Sim env fe (OptRel DenE) s cs (Arena.unfoldMark r fe d i opn as)
+      (Cached.unfoldMarkI (mkFEnv env) rc d i opn A) := by
+  unfold Arena.unfoldMark Cached.unfoldMarkI
+  refine Sim.conGet (Sim.read (specAt_rd _) fun o ho => ?_)
+  subst ho
+  have h := specs_rel hs i
+  generalize s.caches.loops.specs[i]? = a at h ⊢
+  generalize cs.loops.specs[i]? = b at h ⊢
+  cases h with
+  | none => exact Sim.pure hs .none
+  | @some sr sr' hr =>
+    dsimp only
+    have hm := hr.mark
+    have han := hr.anon
+    revert hm han
+    generalize sr.mark = m
+    cases sr'.mark with
+    | none => intro hm _; cases hm; exact Sim.pure hs .none
+    | some body =>
+      intro hm han
+      cases hm with | some hm =>
+      dsimp only
+      have hn : DenN s.store sr.recN .anonymous := by rw [← han rfl]; exact hr.recN
+      have hsz := ha.size
+      rw [hr.k, hsz]
+      by_cases hk : sr'.k ≤ A.size
+      case neg => rw [ite_eq_right hk, ite_eq_right hk]; exact Sim.pure hs .none
+      rw [ite_eq_left hk, ite_eq_left hk, show clampTo sr'.k A.size = sr'.k by rw [clampTo_eq_min]; omega]
+      refine Sim.bind (markRule_sim K hs d i sr'.k hn hm _) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+      have ha := (RelMono.mono hx ha : ArrRel DenE _ _ _)
+      refine Sim.read (lamBody_rd hs₁ hb _) fun b₁ hb₁ => ?_
+      refine Sim.twin (instRevRangeAt_sim hs₁ opn hb₁ ha 0 sr'.k) fun x s₂ hx' hs₂ hx _ => ?_
+      refine Sim.twin (mkAppNFrom_sim hs₂ hx' (RelMono.mono hx ha) sr'.k) fun y s₃ hy hs₃ _ _ => ?_
+      rw [mkAppRange_size]
+      exact Sim.pure hs₃ (.some hy)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI -/
 @[sim] theorem unfoldLoop_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
@@ -297,31 +322,36 @@ theorem unfoldHot_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat
   cases hf : e.getAppFn with
   | const n us =>
     rw [hf] at hh
-    refine Sim.read (viewConst_rd hs hh) fun o ⟨n', us', ho, hn, hus⟩ => ?_
+    refine Sim.read (viewConstName_rd hs hh) fun o ⟨n', ho, hn⟩ => ?_
     subst ho
     dsimp only
     refine Sim.twin (isOpen_sim hs hi) fun o s₁ ho hs₁ hx _ => ?_
     cases ho
     have hi := (RelMono.mono hx hi : DenE _ _ _)
     have hn := (RelMono.mono hx hn : DenN _ _ _)
-    have hus := (RelMono.mono hx hus : DenLs _ _ _)
     refine Sim.twin (numArgs_sim _ hs₁ hi) fun k s₂ hk hs₂ hx _ => ?_
     have hi := (RelMono.mono hx hi : DenE _ _ _)
     have hn := (RelMono.mono hx hn : DenN _ _ _)
-    have hus := (RelMono.mono hx hus : DenLs _ _ _)
-    have hk : k = Cached.iotaNumArgs e 0 := by rw [Cached.iotaNumArgs_eq_length, ← Expr.numArgs_eq_length]; exact hk
+    rw [EqV, numArgs_iota] at hk
     subst hk
     refine Sim.twin (isPendingLitOp_sim hs₂ _ _ hn _) fun b s₃ hb hs₃ hx _ => ?_
     cases hb
     have hi := (RelMono.mono hx hi : DenE _ _ _)
-    have hn := (RelMono.mono hx hn : DenN _ _ _)
-    have hus := (RelMono.mono hx hus : DenLs _ _ _)
-    refine Sim.ite Iff.rfl (fun _ _ => Sim.pure hs₃ .none) fun _ _ => ?_
-    refine Sim.conGet (Sim.read (isHotName_rd _) fun b hb => ?_)
-    subst hb
-    rw [show s₃.caches.loops.hot[n']?.isSome = _ from hot_rel hs₃ hn]
-    refine Sim.ite Iff.rfl (fun _ _ => unfoldHot_sim K hs₃ d hi hn hus) fun _ _ => ?_
-    exact unfoldDefinition_sim hs₃ hi
+    exact Sim.ite Iff.rfl (fun _ _ => Sim.pure hs₃ .none) fun _ _ => unfoldDefinition_sim hs₃ hi
+  | fvar k t =>
+    rw [hf] at hh
+    refine Sim.twin (specNum?_sim hs hh) fun o s₁ ho hs₁ hx _ => ?_
+    cases ho
+    have hi := (RelMono.mono hx hi : DenE _ _ _)
+    dsimp only
+    cases Cached.specNum? (.fvar k t) with
+    | none => exact Sim.pure hs₁ .none
+    | some j =>
+      dsimp only
+      refine Sim.twin (isOpen_sim hs₁ hi) fun o s₂ ho hs₂ hx _ => ?_
+      cases ho
+      refine Sim.read (getAppArgs_rd _ hs₂ (RelMono.mono hx hi)) fun as has => ?_
+      exact unfoldMark_sim K hs₂ d j _ (argsArr_rel has)
   | _ => exact Sim.pure hs .none
 
 end ConRon.Bridge.Core

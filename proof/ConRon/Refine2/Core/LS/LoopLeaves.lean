@@ -255,10 +255,6 @@ variable (sr : arena.core_state.SpecRec)
 @[lockstep_simp] theorem absSpecRec_root : (absSpecRec sr).root = absU sr.root := rfl
 end Fields
 
-@[lockstep] theorem spec_deref_ls (x : alloc.sync.Arc arena.core_state.SpecRec) :
-    LSP (alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global x) (fun r => r = x) :=
-  fun _ h => (Result.ok_injective h).symm
-
 @[lockstep] theorem mk_projs_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (e : arena.handle.EIdx)
     (ps : alloc.vec.Vec (arena.handle.NIdx × Std.U64)) (i : Std.Usize) :

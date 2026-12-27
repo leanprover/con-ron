@@ -198,7 +198,7 @@ stored on both sides**. -/
     by_cases h0 : ks.size = 0
     · simp only [h0]; exact Sim.pure hs rfl
     · simp only [h0, Bool.false_eq_true, ite_false, decide_false, Bool.or_self]
-      refine Sim.con (isHotM_cn hs hl) fun cs₁ hs => ?_
+      refine Sim.con (hasSpecsAt_cn hs hl) fun cs₁ hs => ?_
       simp only [Bool.false_eq_true, ite_false]
       exact storePlain_sim hs hk hkc hr
 

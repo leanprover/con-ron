@@ -50,14 +50,14 @@ open ConRon.Arena ConRon.Refine2
   lockstep
 
 @[lockstep] theorem whnf_arg_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe hot depth e lst}
+    {pers st mode eager lane fu fe lfe spd depth e lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = absEIdx a)
-      (arena.core.whnf_arg pers st mode eager lane fu fe hot depth e) lst
-      (whnfArg (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe hot (absU depth)
+      (arena.core.whnf_arg pers st mode eager lane fu fe spd depth e) lst
+      (whnfArg (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe spd (absU depth)
         (absEIdx e)) := by
   rw [arena.core.whnf_arg, whnfArg]
-  cases hot <;> simp only [Bool.false_eq_true, ite_true, ite_false] <;> lockstep
+  cases spd <;> simp only [Bool.false_eq_true, ite_true, ite_false] <;> lockstep
 
 end ConRon.Refine2.Lockstep

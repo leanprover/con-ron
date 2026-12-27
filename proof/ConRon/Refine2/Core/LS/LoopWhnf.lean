@@ -1,7 +1,7 @@
 /-
 # `ConRon.Refine2.Core.LS.LoopWhnf` — `whnf` through the loop
 
-Theorem 2 of `arena::core`, the loops' part: δ through the normalised values of hot definitions, one
+Theorem 2 of `arena::core`, the loops' part: δ at a definition and at a marker, one
 step of `whnf`'s loop, its two budgeted loops, and the way in and out (`whnf_top`).
 -/
 import ConRon.Refine2.Core.LS.LoopRule
@@ -37,58 +37,44 @@ theorem LS.unit {γ : Type} {pers : arena.store.PersTier} {m} {lst : AState} {x 
     obtain ⟨b, lst', hx, -, h1, h2⟩ := this
     exact ⟨b, lst', hx, rfl, h1, h2⟩
 
-/-- A read at the end of a function: its answer, wrapped. -/
-theorem LSV.tail {γ δ : Type} {pers : arena.store.PersTier} {R : γ → δ → Prop} {m : Result γ}
-    {st : arena.monad.AState} {lst : AState} {x : AM δ} (h : LSV pers R m st lst x) :
-    LS pers R (Std.bind m fun o => ok (core.result.Result.Ok o, st)) lst x := by
-  intro o st' hm
-  obtain ⟨a, ha, h2⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
-  cases Result.ok_injective h2
-  exact h a ha
+/-! ## δ in the loop -/
 
-@[lockstep] theorem const_val_at_ls {pers st lst} {n : arena.handle.NIdx}
-    {lps : alloc.vec.Vec arena.handle.NIdx} {value : arena.handle.EIdx} {us : arena.handle.LsIdx}
-    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LS pers (fun a b => b = absEIdx a) (arena.core.const_val_at pers st n lps value us) lst
-      (constValAt (absNIdx n) (lps.val.map absNIdx) (absEIdx value) (absLsIdx us)) :=
-  LS.ofSim₀ fun _ h => const_val_at_refines hx hrel hinv h
-
-/-! ## δ in the loop: hot definitions -/
-
-@[lockstep] theorem hot_value_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth n us v k nargs lst}
+@[lockstep] theorem mark_rule_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth i nm k body ex lst}
     (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = absEIdx a)
-      (arena.core.hot_value pers st mode eager lane fu fe depth n us v k nargs) lst
-      (hotValue (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absNIdx n) (absLsIdx us) (absEIdx v) (absU k) (absU nargs)) := by
-  rw [arena.core.hot_value, hotValue]
+      (arena.core.mark_rule pers st mode eager lane fu fe depth i nm k body ex) lst
+      (markRule (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absU i) (absNIdx nm) (absU k) (absEIdx body) (absU ex)) := by
+  rw [arena.core.mark_rule, markRule]
   lockstep_c2
 
 section
 attribute [local lockstep_simp] List.size_toArray List.length_map
 
-@[lockstep] theorem unfold_hot_at_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth e n us opn v lst}
+@[lockstep] theorem unfold_mark_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth i opn args lst}
     (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.unfold_hot_at pers st mode eager lane fu fe depth e n us opn v) lst
-      (unfoldHotAt (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absEIdx e) (absNIdx n) (absLsIdx us) opn (absEIdx v)) := by
-  rw [arena.core.unfold_hot_at, unfoldHotAt]
-  lockstep_c2
+      (arena.core.unfold_mark pers st mode eager lane fu fe depth i opn args) lst
+      (unfoldMark (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absU i) opn (absEIdxArr args)) := by
+  rw [arena.core.unfold_mark, unfoldMark]
+  refine LSV.bind (spec_at_ls hrel hinv i) rfl ?_
+  rintro o _ lst1 rfl hrel hinv
+  cases o with
+  | none => exact LS.pure rfl hrel hinv
+  | some sr =>
+    dsimp only [Option.map_some]
+    refine LSP.bind (spec_deref_ls sr) fun sr1 hsr => ?_
+    subst hsr
+    have hm : (absSpecRec sr1).mark = sr1.mark.map absEIdx := rfl
+    rw [hm]
+    cases sr1.mark with
+    | none => exact LS.pure rfl hrel hinv
+    | some body => dsimp only [Option.map_some]; lockstep_c2
 
 end
-
-@[lockstep] theorem unfold_hot_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth e n us opn lst}
-    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
-    LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.unfold_hot pers st mode eager lane fu fe depth e n us opn) lst
-      (unfoldHot (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absEIdx e) (absNIdx n) (absLsIdx us) opn) := by
-  rw [arena.core.unfold_hot, unfoldHot]
-  lockstep_c2
 
 @[lockstep] theorem unfold_loop_ls {f : Nat} (hk : KnotRel f)
     {pers st mode eager lane fu fe lfe depth body e lst}
@@ -153,6 +139,36 @@ theorem whnf_app_in_aux {f : Nat} (hk : KnotRel f) (n : Nat) :
 
 end spine
 
+@[lockstep] theorem keep_major_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth is_k rules pos h args e lst}
+    (_hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.keep_major pers st mode eager lane fu fe depth is_k rules pos h args e) lst
+      (keepMajor (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) is_k (rules.val.map absIRecRule) (absU pos) (absEIdx h) (absEIdxArr args) (absEIdx e)) := by
+  rw [arena.core.keep_major, keepMajor]
+  lockstep_c2
+
+@[lockstep] theorem keep_major_spec_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth i h args e lst}
+    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absWhnfStep a)
+      (arena.core.keep_major_spec pers st mode eager lane fu fe depth i h args e) lst
+      (keepMajorSpec (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absU i) (absEIdx h) (absEIdxArr args) (absEIdx e)) := by
+  rw [arena.core.keep_major_spec, keepMajorSpec]
+  lockstep_c2
+
+@[lockstep] theorem keep_major_rec_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth us cv m_i r_p is_k rules h args e lst}
+    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absWhnfStep a)
+      (arena.core.keep_major_rec pers st mode eager lane fu fe depth us cv m_i r_p is_k rules h args e) lst
+      (keepMajorRec (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absLsIdx us) (absIConstantVal cv) (absU m_i) (absU r_p) is_k (rules.val.map absIRecRule) (absEIdx h) (absEIdxArr args) (absEIdx e)) := by
+  rw [arena.core.keep_major_rec, keepMajorRec]
+  lockstep_c2
+
 @[lockstep] theorem whnf_stuck_spec_ls {f : Nat} (hk : KnotRel f)
     {pers st mode eager lane fu fe lfe depth h e lst}
     (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
@@ -164,12 +180,12 @@ end spine
   lockstep_c2
 
 @[lockstep] theorem whnf_stuck_rec_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth c us cv m_i r_p is_k rules e lst}
+    {pers st mode eager lane fu fe lfe depth c us cv m_i r_p is_k rules h e lst}
     (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = absWhnfStep a)
-      (arena.core.whnf_stuck_rec pers st mode eager lane fu fe depth c us cv m_i r_p is_k rules e) lst
-      (whnfStuckRec (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absNIdx c) (absLsIdx us) (absIConstantVal cv) (absU m_i) (absU r_p) is_k (rules.val.map absIRecRule) (absEIdx e)) := by
+      (arena.core.whnf_stuck_rec pers st mode eager lane fu fe depth c us cv m_i r_p is_k rules h e) lst
+      (whnfStuckRec (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absNIdx c) (absLsIdx us) (absIConstantVal cv) (absU m_i) (absU r_p) is_k (rules.val.map absIRecRule) (absEIdx h) (absEIdx e)) := by
   rw [arena.core.whnf_stuck_rec, whnfStuckRec]
   lockstep_c2
 
@@ -184,6 +200,65 @@ end spine
   lockstep_c2
 
 /-! ## Projections in the loop -/
+
+@[lockstep] theorem ctor_field_ls {pers st mode fe lfe sn i e lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = Option.map absEIdx a)
+      (arena.core.ctor_field pers st mode fe sn i e) lst
+      (ctorField (ConRon.Refine.absMode mode) lfe (absNIdx sn) (absU i) (absEIdx e)) := by
+  rw [arena.core.ctor_field, ctorField]
+  lockstep_c2
+
+theorem resolve_projs_ls (m : Nat) : ∀ {pers st mode fe lfe lst} {fuel : Std.U64} {e : arena.handle.EIdx}
+    {stk : alloc.vec.Vec (arena.handle.NIdx × Std.U64)} {h : Std.Usize} {l : List (NIdx × Nat)},
+    fuel.val = m → ProjStk stk h l → AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
+    LS pers (fun a b => b = Option.map absEIdx a)
+      (arena.core.resolve_projs pers st mode fe fuel e stk h) lst
+      (resolveProjs (ConRon.Refine.absMode mode) lfe m (absEIdx e) l) := by
+  induction m with
+  | zero =>
+    intro pers st mode fe lfe lst fuel e stk h l hm hs hrel hinv hctx
+    rw [arena.core.resolve_projs, resolveProjs, ite_eq_left (by scalar_tac)]
+    lockstep
+  | succ m ih =>
+    intro pers st mode fe lfe lst fuel e stk h l hm hs hrel hinv hctx
+    have ih := fun {st lst fuel e stk h l} => @ih pers st mode fe lfe lst fuel e stk h l
+    rw [arena.core.resolve_projs, resolveProjs.eq_def, ite_eq_right (by scalar_tac)]
+    dsimp only
+    by_cases h0 : h.val = 0
+    · obtain rfl : l = [] := by obtain ⟨_, rfl⟩ := hs; simp [h0]
+      rw [ite_eq_left (show h = 0#usize by scalar_tac)]
+      lockstep
+      rename_i hfu
+      exact ih (by simp at hfu; omega) (hs.push hf (by simpa using hP)) hrel hinv hctx
+    · obtain ⟨i1, p, l', hi, hp, hv, rfl, hs'⟩ := hs.top h0
+      rw [ite_eq_right (show ¬ h = 0#usize by scalar_tac)]
+      simp only [hi, bind_ok, alloc.vec.Vec.index_slice_index, hp]
+      have hfold := fun {st lst} (h1 : AStateRel₀ pers st lst) h2 => fold_projs_ls h1 h2 e p.1 p.2 hs'
+      lockstep
+      rename_i hfu
+      exact ih (by simp at hfu; omega) (hs.push hf (by simpa using hP)) hrel hinv hctx
+
+@[lockstep] theorem resolve_proj_ls {pers st mode fe lfe sn j b lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = Option.map absEIdx a)
+      (arena.core.resolve_proj pers st mode fe sn j b) lst
+      (resolveProj (ConRon.Refine.absMode mode) lfe (absNIdx sn) (absU j) (absEIdx b)) := by
+  rw [arena.core.resolve_proj, resolveProj]
+  lockstep_c2
+  rw [← core_walk_fuel_abs]
+  exact resolve_projs_ls _ rfl (ProjStk.empty.push hf rfl) hrel hinv hctx
+
+@[lockstep] theorem resolve_head_ls {pers st mode fe lfe h lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = Option.map absEIdx a)
+      (arena.core.resolve_head pers st mode fe h) lst
+      (resolveHead (ConRon.Refine.absMode mode) lfe (absEIdx h)) := by
+  rw [arena.core.resolve_head, resolveHead]
+  lockstep_c2
 
 @[lockstep] theorem proj_open_in_ls {pers st mode fe lfe sn i c lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
@@ -216,12 +291,12 @@ end spine
 /-! ## One step -/
 
 @[lockstep] theorem whnf_core_head_in_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth hot e hd args nodes lst}
+    {pers st mode eager lane fu fe lfe depth spd e hd args nodes lst}
     (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = absWhnfStep a)
-      (arena.core.whnf_core_head_in pers st mode eager lane fu fe depth hot e hd args nodes) lst
-      (whnfCoreHeadIn (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) hot (absEIdx e) (absEIdx hd) (absEIdxArr args) (absEIdxArr nodes)) := by
+      (arena.core.whnf_core_head_in pers st mode eager lane fu fe depth spd e hd args nodes) lst
+      (whnfCoreHeadIn (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) spd (absEIdx e) (absEIdx hd) (absEIdxArr args) (absEIdxArr nodes)) := by
   rw [arena.core.whnf_core_head_in, whnfCoreHeadIn]
   lockstep_c2
 
@@ -235,12 +310,12 @@ end spine
   rw [arena.core.whnf_core_step_app_in, whnfCoreStepAppIn]
   lockstep_c2
 
-@[lockstep] theorem whnf_core_step_let_in_ls {pers st e v b lst}
+@[lockstep] theorem whnf_core_step_let_in_ls {pers st v b lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     :
     LS pers (fun a b => b = absWhnfStep a)
-      (arena.core.whnf_core_step_let_in pers st e v b) lst
-      (whnfCoreStepLetIn (absEIdx e) (absEIdx v) (absEIdx b)) := by
+      (arena.core.whnf_core_step_let_in pers st v b) lst
+      (whnfCoreStepLetIn (absEIdx v) (absEIdx b)) := by
   rw [arena.core.whnf_core_step_let_in, whnfCoreStepLetIn]
   lockstep_c2
 
@@ -433,7 +508,6 @@ theorem whnf_loop_in_aux {f : Nat} (hk : KnotRel f) (n : Nat) :
 theorem whnf_loop_fuel_abs' : (arena.core.WHNF_LOOP_FUEL).val = whnfLoopFuel := by
   rw [arena.core.WHNF_LOOP_FUEL, whnfLoopFuel]; rfl
 
-/-- **`BodyRel.whnfBodyIn`**, in lockstep. -/
 @[lockstep] theorem whnf_body_in_ls {f : Nat} (hk : KnotRel f)
     {pers st mode eager lane fu fe lfe depth e lst}
     (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
@@ -446,6 +520,18 @@ theorem whnf_loop_fuel_abs' : (arena.core.WHNF_LOOP_FUEL).val = whnfLoopFuel := 
   refine LS.bind_eq fun cur hc => ?_
   rw [dupId_eidx _ _ hc]
   exact whnf_loop_in_aux hk _ hx whnf_loop_fuel_abs' hrel hinv hctx hf
+
+/-- **`BodyRel.whnfInMiss`**, in lockstep. -/
+@[lockstep] theorem whnf_in_miss_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth e lst}
+    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.whnf_in_miss pers st mode eager lane fu fe depth e) lst
+      (whnfInMiss (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth)
+        (absEIdx e)) := by
+  rw [arena.core.whnf_in_miss, whnfInMiss]
+  lockstep_c2
 
 theorem whnf_rule_loop_aux {f : Nat} (hk : KnotRel f) (n : Nat) :
     ∀ {pers st mode eager lane fu fe lfe depth k cur lst},

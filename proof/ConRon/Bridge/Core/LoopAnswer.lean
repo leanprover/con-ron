@@ -115,11 +115,11 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
 
 /-! ## An operation's argument -/
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:537-548 whnfArgI — `hot`: inside `whnf`'s loop. -/
-@[sim] theorem whnfArg_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) {hot : Bool}
-    {at' : Cached.CoreAt} (hh : at'.inLoops = hot) (d : Nat) {i : EIdx} {e : Expr}
+/-- con-leche: ConLeche/Cached/CoreC.lean:537-548 whnfArgI — `spd`: inside `whnf`'s loop. -/
+@[sim] theorem whnfArg_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) {spd : Bool}
+    {at' : Cached.CoreAt} (hh : at'.inLoops = spd) (d : Nat) {i : EIdx} {e : Expr}
     (hi : DenE s.store i e) :
-    Sim env fe DenE s cs (Arena.whnfArg r fe hot d i) (Cached.whnfArgI (mkFEnv env) rc at' d e) := by
+    Sim env fe DenE s cs (Arena.whnfArg r fe spd d i) (Cached.whnfArgI (mkFEnv env) rc at' d e) := by
   unfold Arena.whnfArg Cached.whnfArgI
   subst hh
   cases at'.inLoops with

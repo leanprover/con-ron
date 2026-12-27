@@ -381,9 +381,6 @@ theorem DenN.fun {st : EStore} : ∀ a e e', DenN st a e → DenN st a e' → e 
   fun _ _ _ h h' => Option.some.inj (h.symm.trans h')
 theorem DenN.inj {st : EStore} (hwf : StoreWF st) : ∀ a a' e, DenN st a e → DenN st a' e → a = a' :=
   fun _ _ _ h h' => denoteN_injS hwf h h'
-theorem DenLs.fun {st : EStore} : ∀ a e e', DenLs st a e → DenLs st a e' → e = e' :=
-  fun _ _ _ h h' => Option.some.inj (h.symm.trans h')
-
 theorem DenEK.fun {st : EStore} : ∀ a e e', DenEK st a e → DenEK st a e' → e = e' :=
   fun _ _ _ h h' => Prod.ext (DenE.fun _ _ _ h.1 h'.1) (h.2.symm.trans h'.2)
 theorem DenEK.inj {st : EStore} (hwf : StoreWF st) :
@@ -401,14 +398,6 @@ theorem DenKN.fun {st : EStore} : ∀ a e e', DenKN st a e → DenKN st a e' →
 theorem DenKN.inj {st : EStore} (hwf : StoreWF st) :
     ∀ a a' e, DenKN st a e → DenKN st a' e → a = a' :=
   fun _ _ _ h h' => Prod.ext (h.1.trans h'.1.symm) (DenN.inj hwf _ _ _ h.2 h'.2)
-theorem DenNLsK.fun {st : EStore} : ∀ a e e', DenNLsK st a e → DenNLsK st a e' → e = e' :=
-  fun _ _ _ h h' => Prod.ext (DenN.fun _ _ _ h.1 h'.1)
-    (Prod.ext (DenLs.fun _ _ _ h.2.1 h'.2.1) (h.2.2.symm.trans h'.2.2))
-theorem DenNLsK.inj (hs : CRel env fe s cs) :
-    ∀ a a' e, DenNLsK s.store a e → DenNLsK s.store a' e → a = a' :=
-  fun _ _ _ h h' => Prod.ext (DenN.inj hs.state.wf _ _ _ h.1 h'.1)
-    (Prod.ext ((DenLs.eq_iff hs h.2.1 h'.2.1).mpr rfl) (h.2.2.trans h'.2.2.symm))
-
 section Read
 
 variable (hs : CRel env fe s cs) {i : EIdx} {e : Expr} {n : NIdx} {n' : ConLeche.Name} {a b : Nat}
@@ -440,14 +429,13 @@ include hs
     OptRel DenE s.store s.caches.loops.ruleC[(a, n, b)]? cs.loops.ruleC[(a, n', b)]? :=
   hs.loops.ruleC.lookV DenKNK.fun (DenKNK.inj hs.state.wf) ⟨rfl, h, rfl⟩
 
-@[simrel] theorem hotC_rel {us : LsIdx} {us' : List Level} (h : DenN s.store n n')
-    (hu : DenLs s.store us us') :
-    OptRel DenE s.store s.caches.loops.hotC[(n, us, a)]? cs.loops.hotC[(n', us', a)]? :=
-  hs.loops.hotC.lookV DenNLsK.fun (DenNLsK.inj hs) ⟨h, hu, rfl⟩
+@[simrel] theorem markIx_rel (h : DenE s.store i e) :
+    OptRel EqV s.store s.caches.loops.markIx[(i, a)]? cs.loops.markIx[(e, a)]? :=
+  hs.loops.markIx.lookV (dv := EqV) DenEK.fun (DenEK.inj hs.state.wf) ⟨h, rfl⟩
 
-@[simrel] theorem hot_rel (h : DenN s.store n n') :
-    EqV s.store s.caches.loops.hot[n]?.isSome (cs.loops.hot.contains n') :=
-  hs.loops.hot.lookS DenN.fun (DenN.inj hs.state.wf) h
+@[simrel] theorem markC_rel (h : DenE s.store i e) :
+    OptRel DenE s.store s.caches.loops.markC[i]? cs.loops.markC[e]? :=
+  hs.loops.markC.lookV DenE.fun (DenE.inj hs.state.wf) h
 
 @[simrel] theorem hyps_rel (h : DenE s.store i e) :
     OptRel DenN s.store s.caches.loops.hyps[i]? cs.loops.hyps[e]? :=
@@ -496,10 +484,12 @@ theorem Rd.look {α : Type} {m : AM α} {a : α} (h : m s = .ok (a, s)) : Rd s m
     Rd s (projIxProbe k) (fun r => r = s.caches.loops.projIx[k]?) := .look rfl
 @[sim] theorem ruleCProbe_rd (k : Nat × NIdx × Nat) :
     Rd s (ruleCProbe k) (fun r => r = s.caches.loops.ruleC[k]?) := .look rfl
-@[sim] theorem hotCProbe_rd (k : NIdx × LsIdx × Nat) :
-    Rd s (hotCProbe k) (fun r => r = s.caches.loops.hotC[k]?) := .look rfl
-@[sim] theorem isHotName_rd (n : NIdx) :
-    Rd s (isHotName n) (fun r => r = s.caches.loops.hot[n]?.isSome) := .look rfl
+@[sim] theorem markIxProbe_rd (k : EIdx × Nat) :
+    Rd s (markIxProbe k) (fun r => r = s.caches.loops.markIx[k]?) := .look rfl
+@[sim] theorem markCProbe_rd (i : EIdx) :
+    Rd s (markCProbe i) (fun r => r = s.caches.loops.markC[i]?) := .look rfl
+@[sim] theorem inCProbe_rd (i : EIdx) :
+    Rd s (inCProbe i) (fun r => r = s.caches.loops.inC[i]?) := .look rfl
 @[sim] theorem hypCtor_rd (i : EIdx) :
     Rd s (hypCtor i) (fun r => r = s.caches.loops.hyps[i]?) := .look rfl
 @[sim] theorem hasFired_rd (i : Nat) (n : NIdx) :
@@ -557,12 +547,34 @@ theorem setLoops_sim {l' : ILoopState} {g : Cached.LoopState → Cached.LoopStat
   setLoops_sim hs rfl { hs.loops with
     ruleC := hs.loops.ruleC.insert DenKNK.fun (DenKNK.inj hs.state.wf) ⟨rfl, h, rfl⟩ hv } rfl
 
-@[sim] theorem hotCSet_sim {us : LsIdx} {us' : List Level} (h : DenN s.store n n')
-    (hu : DenLs s.store us us') (hv : DenE s.store i e) :
-    Sim env fe EqV s cs (hotCSet (n, us, a) i)
-      (Cached.modifyLoops fun l => { l with hotC := l.hotC.insert (n', us', a) e }) :=
+@[sim] theorem specIxSet_sim (h : DenE s.store i e) :
+    Sim env fe EqV s cs (specIxSet (i, a) b)
+      (Cached.modifyLoops fun l => { l with specIx := l.specIx.insert (e, a) b }) :=
   setLoops_sim hs rfl { hs.loops with
-    hotC := hs.loops.hotC.insert DenNLsK.fun (DenNLsK.inj hs) ⟨h, hu, rfl⟩ hv } rfl
+    specIx := hs.loops.specIx.insert DenEK.fun (DenEK.inj hs.state.wf) ⟨h, rfl⟩ rfl } rfl
+
+@[sim] theorem markCSet_sim (h : DenE s.store i e) (hv : DenE s.store j f) :
+    Sim env fe EqV s cs (markCSet i j)
+      (Cached.modifyLoops fun l => { l with markC := l.markC.insert e f }) :=
+  setLoops_sim hs rfl { hs.loops with
+    markC := hs.loops.markC.insert DenE.fun (DenE.inj hs.state.wf) h hv } rfl
+
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:667-672 markStoredM — the memo of the walk is dropped; con-leche
+asks first whether it has an entry. -/
+theorem markCClear_sim : Sim env fe EqV s cs markCClear (do
+    unless (← get).loops.markC.isEmpty do Cached.modifyLoops fun l => { l with markC := {} }) := by
+  have hl : LoopRel s.store { s.caches.loops with markC := ∅ } { cs.loops with markC := {} } :=
+    { hs.loops with markC := .empty }
+  refine Sim.conGet ?_
+  cases hem : cs.loops.markC.isEmpty with
+  | false => exact setLoops_sim hs (g := fun l => { l with markC := {} }) rfl hl rfl
+  | true =>
+    intro r s' hr
+    cases hr
+    refine ⟨(), cs, rfl, rfl, hs.setLoops (c := cs.loops) ?_ rfl, .of_store rfl rfl⟩
+    have h0 : TblRel (DenE s.store) (DenE s.store) ∅ cs.loops.markC := TblRel.empty.congr fun e => by
+      rw [Std.HashMap.getElem?_empty]; exact Std.HashMap.getElem?_of_isEmpty hem
+    exact { hs.loops with markC := h0 }
 
 @[sim] theorem hypsSet_sim (h : DenE s.store i e) (hn : DenN s.store n n') :
     Sim env fe EqV s cs (hypsSet i n)

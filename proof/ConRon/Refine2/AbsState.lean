@@ -58,7 +58,6 @@ noncomputable instance : DecidableEq arena.core_state.NLsKey := Classical.decEq 
 noncomputable instance : DecidableEq arena.core_state.NNLsKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.SpecKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.FiredKey := Classical.decEq _
-noncomputable instance : DecidableEq arena.core_state.HotKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.handle.EIdx := Classical.decEq _
 noncomputable instance : DecidableEq arena.handle.NIdx := Classical.decEq _
 noncomputable instance : DecidableEq arena.handle.LIdx := Classical.decEq _
@@ -84,11 +83,9 @@ def absNNLsKey (k : arena.core_state.NNLsKey) : NIdx × NIdx × LsIdx :=
 def absSpecKey (k : arena.core_state.SpecKey) : Nat × NIdx × Nat :=
   (absU k.i, absNIdx k.n, absU k.j)
 def absFiredKey (k : arena.core_state.FiredKey) : Nat × NIdx := (absU k.i, absNIdx k.n)
-def absHotKey (k : arena.core_state.HotKey) : NIdx × LsIdx × Nat :=
-  (absNIdx k.n, absLsIdx k.us, absU k.k)
 
 attribute [simp] absEIdxNat absEIdxPair absLIdxPair absLsIdxPair absNLsKey
-  absNNLsKey absSpecKey absFiredKey absHotKey
+  absNNLsKey absSpecKey absFiredKey
 
 theorem eidxNat_eq2 :
     Eq2Fwd arena.monad.EIdxNat.Insts.Con_ron_coreRonHashmapEq2
@@ -170,17 +167,6 @@ theorem firedKey_eq2 :
   obtain ⟨i, ⟨w⟩⟩ := a; obtain ⟨i', ⟨w'⟩⟩ := b
   simp only [arena.core_state.FiredKey.Insts.Con_ron_coreRonHashmapEq2.eq2,
     arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2] at h
-  grind
-
-theorem hotKey_eq2 :
-    Eq2Fwd arena.core_state.HotKey.Insts.Con_ron_coreRonHashmapEq2
-      (fun _ : arena.core_state.HotKey => True) := by
-  apply eq2Fwd_of_iff
-  intro a b c _ _ h
-  obtain ⟨⟨w1⟩, ⟨w2⟩, k⟩ := a; obtain ⟨⟨w3⟩, ⟨w4⟩, k'⟩ := b
-  simp only [arena.core_state.HotKey.Insts.Con_ron_coreRonHashmapEq2.eq2,
-    arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2,
-    arena.handle.LsIdx.Insts.Con_ron_coreRonHashmapEq2.eq2, bind_ok] at h
   grind
 
 theorem eidx_eq2 :
@@ -292,6 +278,7 @@ def absSpecRec (r : arena.core_state.SpecRec) : ISpecRec where
   isNat := r.is_nat
   projs := r.projs.val.map fun p => (absNIdx p.1, absU p.2)
   root := absU r.root
+  mark := r.mark.map absEIdx
 
 /-- The loops of a declaration, table for table. -/
 structure LoopStateRel (rl : arena.core_state.LoopState) (ll : ILoopState) : Prop where
@@ -300,10 +287,10 @@ structure LoopStateRel (rl : arena.core_state.LoopState) (ll : ILoopState) : Pro
   specs : ll.specs.toList = rl.specs.val.map absSpecRec
   specIx : RelOn (fun _ => True) rl.spec_ix ll.specIx absEIdxNat absU
   projIx : RelOn (fun _ => True) rl.proj_ix ll.projIx absSpecKey absU
+  markIx : RelOn (fun _ => True) rl.mark_ix ll.markIx absEIdxNat absU
+  markC : RelOn (fun _ => True) rl.mark_c ll.markC absEIdx absEIdx
   ruleC : RelOn (fun _ => True) rl.rule_c ll.ruleC absSpecKey absEIdx
   fired : RelOn (fun _ => True) rl.fired ll.fired absFiredKey id
-  hot : RelOn (fun _ => True) rl.hot ll.hot absNIdx id
-  hotC : RelOn (fun _ => True) rl.hot_c ll.hotC absHotKey absEIdx
   coreC : RelOn (fun _ => True) rl.core_c ll.coreC absEIdx absEIdx
   whnfC : RelOn (fun _ => True) rl.whnf_c ll.whnfC absEIdx absEIdx
   openCoreC : RelOn (fun _ => True) rl.open_core_c ll.openCoreC absEIdx absEIdx
@@ -317,10 +304,10 @@ structure LoopStateInv (rl : arena.core_state.LoopState) : Prop where
   hyps : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.hyps
   specIx : Inv arena.monad.EIdxNat.Insts.Con_ron_coreRonHashmapHashable rl.spec_ix
   projIx : Inv arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapHashable rl.proj_ix
+  markIx : Inv arena.monad.EIdxNat.Insts.Con_ron_coreRonHashmapHashable rl.mark_ix
+  markC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.mark_c
   ruleC : Inv arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapHashable rl.rule_c
   fired : Inv arena.core_state.FiredKey.Insts.Con_ron_coreRonHashmapHashable rl.fired
-  hot : Inv arena.handle.NIdx.Insts.Con_ron_coreRonHashmapHashable rl.hot
-  hotC : Inv arena.core_state.HotKey.Insts.Con_ron_coreRonHashmapHashable rl.hot_c
   coreC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.core_c
   whnfC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.whnf_c
   openCoreC : Inv arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable rl.open_core_c

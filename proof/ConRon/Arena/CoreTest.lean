@@ -832,6 +832,67 @@ private def exitTwice : Except CheckError (List (EIdx × Bool)) :=
 -- the exit fires once in a run: as it is stored in the first, normalised in the second
 #guard (exitTwice.toOption.map (·.map (·.2))) == some [false, true]
 
+/-- con-leche: none — a loop from the outer loop's result `#ih` on, by recursion on `m`. -/
+private def innerT (ih : Nat) (m : ConLeche.Expr) : ConLeche.Expr := natRecT (.bvar ih) (.bvar 0) m
+
+/-- con-leche: none — the rule for `Nat.succ` that the loop with the given step prepares has the inner loop
+at the constructor's field `#0`. -/
+private def majorKept (step : ConLeche.Expr) : Bool :=
+  let run := runLit maxNatSizeDefault true do
+    let fe ← mkIFEnvLits ⟨← internConsts mulCL.consts, []⟩
+    let h ← internExprT (natRecT (numT 1) step (numT 4))
+    let w ← whnf MU fe F 0 h
+    unless w == (← internExprT (numT 1)) do fail (.internal "majorKept")
+    let succ ← internName ConLeche.natSuccName
+    -- the outer loop is the one with this step in its prefix
+    let some stepIx := (← getAppArgs coreWalkFuel h)[2]? | pure false
+    let some k := (← get).caches.loops.specs.findIdx? (·.pre[2]? == some stepIx) | pure false
+    let some rule ← ruleCProbe (k, succ, 0) | pure false
+    let some (_, body) ← viewBind rule | pure false
+    let some m := (← getAppArgs coreWalkFuel body).getLast? | pure false
+    pure ((← specHead body).isSome && m == (← internBVarE 0))
+  (run.toOption.map (·.1)) == some true
+
+-- a loop's rule keeps the major premise as it is reduced, and an open `let` is reduced
+#guard majorKept (innerT 0 (.bvar 1))
+#guard majorKept (innerT 0 (.app (.lam natTy (.bvar 0)) (.bvar 1)))
+#guard majorKept (.letE natTy (.bvar 1) (innerT 1 (.bvar 0)))
+
+/-- con-leche: none — `R (n + 1) x := R n (x * n)`, run from `4` and `5`: the number of parameters of the
+marker in its rule for `Nat.succ`, and whether the marker's term has been normalised. -/
+private def markerOf : Except CheckError (Option (Nat × Bool)) :=
+  (·.1) <$> runLit maxNatSizeDefault true do
+    let fe ← mkIFEnvLits ⟨← internConsts mulCL.consts, []⟩
+    let step := .lam natTy (.app (.bvar 1) (appsT (.const ConLeche.natMulName []) [.bvar 0, .bvar 2]))
+    let w ← whnf MU fe F 0 (← internExprT (.app (natRecT (.lam natTy (.bvar 0)) step (numT 4)) (numT 5)))
+    unless w == (← internExprT (numT 0)) do fail (.internal "markerOf")
+    let some rule ← ruleCProbe (0, ← internName ConLeche.natSuccName, 1) | pure none
+    let some arg := (← getAppArgs coreWalkFuel (← lamBody 2 rule))[1]? | pure none
+    let some i ← specNum? (← getAppFn coreWalkFuel arg) | pure none
+    let some sr ← specAt i | pure none
+    let b ← ruleCProbe (i, sr.recN, 0)
+    pure (if sr.mark.isSome && (← specHead arg).isNone then some (sr.k, b.isSome) else none)
+
+-- what a loop's rule leaves unevaluated is a marker at its variables
+#guard markerOf.toOption == some (some (2, true))
+
+/-- con-leche: none — the projections that `resolveHead` folds into the loop below `.1.0.2`, and whether
+such a chain on a term that is no loop is left alone. -/
+private def projsFolded : Except CheckError (List Nat × Bool) :=
+  (·.1) <$> runLit maxNatSizeDefault true do
+    let fe ← mkIFEnvLits ⟨← internConsts mulCL.consts, []⟩
+    let h ← internExprT (natRecT (numT 1) (.bvar 0) (numT 3))
+    let _ ← whnf MU fe F 0 h
+    let sn ← internName ConLeche.natName
+    let chain (b : EIdx) : AM EIdx := [1, 0, 2].foldlM (fun e j => internProjE sn j e) b
+    let v ← resolveHead MU fe (← chain (← internAppE (← specConst 0) (← internExprT (numT 3))))
+    let n ← resolveHead MU fe (← chain h)
+    match v with
+    | none => pure ([], n.isNone)
+    | some v => pure ((((← specHead v).map (·.2.projs)).getD []).map (·.2), n.isNone)
+
+#guard projsFolded.toOption == some ([1, 0, 2], true)
+
 end Literals
 
 end ConRon.Arena

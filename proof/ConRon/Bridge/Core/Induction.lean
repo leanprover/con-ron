@@ -75,7 +75,7 @@ theorem coreKnot_whnfIn_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fue
         match ← whnfLookupIn i with
         | some x => pure x
         | none => do
-          let x ← whnfBodyIn (coreKnot mode eager fe id fuel) fe d i
+          let x ← whnfInMiss (coreKnot mode eager fe id fuel) fe d i
           whnfStoreIn i x
           pure x) := rfl
 
@@ -184,7 +184,11 @@ private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
     · intro s cs i e d hs hi
       show Sim _ _ _ _ _ _ (Cached.whnfInI mode (mkFEnv env) eager d e)
       rw [coreKnot_whnfIn_succ, Cached.whnfInI]
-      simp only [Arena.whnfBodyIn, Cached.whnfBodyI]
+      simp only [Arena.whnfInMiss, Arena.whnfBodyIn, Cached.whnfBodyI, bind_assoc]
+      -- the name that the term had in the loop, one level down
+      have hself : ∀ {s : AState} {cs : Cached.CState} {i : EIdx} {e : Expr}, CRel env fe s cs →
+          DenE s.store i e → Sim env fe DenE s cs ((coreKnot mode eager fe id f).whnfIn d i)
+            (Cached.whnfInI mode (mkFEnv env) eager d e) := fun hs hi => K.whnfIn d hs hi
       sim
     · intro s cs i e d hs hi
       show Sim _ _ _ _ _ _ (Cached.whnfRuleI mode (mkFEnv env) eager d e)

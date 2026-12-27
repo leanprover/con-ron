@@ -187,7 +187,7 @@ theorem storeKeysIn_sim (hs : CRel env fe s cs) {ks : Array EIdx} {es : List Exp
   by_cases h0 : ks.size = 0
   · simp only [h0]; exact Sim.pure hs rfl
   · simp only [h0, Cached.CoreAt.isCheap, Bool.false_eq_true, ite_false, decide_false, Bool.or_self]
-    refine Sim.bind (isHotM_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
+    refine Sim.bind (hasSpecsAt_loops_sim hs) fun b b' s₁ cs₁ hb hs₁ hx _ => ?_
     cases hb
     have hr := (RelMono.mono hx hr : DenE _ _ _)
     cases b with
@@ -303,10 +303,10 @@ theorem whnfLoopIn_sim (K : KnotRel env fe r rc) (d : Nat) :
     rw [Cached.whnfLoopI.eq_def, Arena.whnfLoopIn, Arena.whnfStepIn]
     simp only [bind_assoc]
     refine Sim.bind (K.whnfCoreIn d hs hi) fun e₁ e₁' s₁ cs₁ he hs₁ hx _ => ?_
-    refine Sim.bind (isHotM_loops_sim hs₁) fun b b' s₂ cs₂ hb hs₂ hx _ => ?_
+    refine Sim.bind (hasSpecsAt_loops_sim hs₁) fun b b' s₂ cs₂ hb hs₂ hx _ => ?_
     cases hb
     have he := (RelMono.mono hx he : DenE _ _ _)
-    refine Sim.bind (reduceNat_sim K d hs₂ (hot := b) (by cases b <;> rfl) he)
+    refine Sim.bind (reduceNat_sim K d hs₂ (spd := b) (by cases b <;> rfl) he)
       fun o o' s₃ cs₃ ho hs₃ hx _ => ?_
     have he := (RelMono.mono hx he : DenE _ _ _)
     cases ho with
@@ -320,10 +320,10 @@ theorem whnfLoopIn_sim (K : KnotRel env fe r rc) (d : Nat) :
     | none =>
       dsimp only
       have hd : Sim env fe (OptRel DenE) s₃ cs₃ (Arena.deltaIn r fe d e₁) (do
-          if ← Cached.isHotM .loops then Cached.unfoldLoopI (mkFEnv env) rc d false e₁'
+          if ← Cached.hasSpecsAtM .loops then Cached.unfoldLoopI (mkFEnv env) rc d false e₁'
           else Cached.unfoldDefinitionI (mkFEnv env) e₁') := by
         unfold Arena.deltaIn
-        refine Sim.bind (isHotM_loops_sim hs₃) fun b b' s₄ cs₄ hb hs₄ hx _ => ?_
+        refine Sim.bind (hasSpecsAt_loops_sim hs₃) fun b b' s₄ cs₄ hb hs₄ hx _ => ?_
         cases hb
         have he := (RelMono.mono hx he : DenE _ _ _)
         cases b with

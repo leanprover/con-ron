@@ -923,7 +923,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16583-L16602)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16811-L16830)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -987,11 +987,11 @@ declaration guards `allLevelParamsDefined` and `constsResolve`, and the
 projection guard's window query `hasLooseBVarIn`, thread their memo as an
 argument, as con-leche does, and the port parks it in the state
 between calls, moving it out and emptying it at each entry
-([`take_walk_memo`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L724-L771)),
+([`take_walk_memo`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L691-L738)),
 or dropping it outright past 2¹⁶ slots.
 
 **Per-declaration caches**
-([`Caches`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L570-L634)).
+([`Caches`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core_state.rs#L537-L601)).
 These are con-leche's memo tables:
 
 * `whnfCore`, `whnf`, `infer` and `inferIO`, each `EIdx ↦ EIdx`.
@@ -1018,15 +1018,19 @@ the same steps.  A rule of the specialised recursor fires as it stands the first
 where the ι step that produced the induction hypothesis counts as a firing; the second
 time it is normalised, once, and every later step uses the result.  A normalised
 rule may be applied to further arguments when it fires, so an operation on literals
-at its head is left alone: the rule's instance computes it, or unfolds it.  The record
+at its head is left alone: the rule's instance computes it, or unfolds it.  A major premise
+that a recursor in the rule is stuck on is stored as it has been reduced.  An argument that the
+rule does not evaluate becomes a *marker*, a constant that stands for the argument's term,
+applied to its variables.  The term is normalised when the marker is first evaluated, once
+for all rounds.  A λ-expression that a rule passes on, or that a loop is called with, gets a
+marker if its body has something to reduce.  The record
 `LoopState` in the per-declaration caches holds what this needs: the specialised
 recursors, the rules that have fired and the normalised ones, the induction hypotheses
-that ι steps have produced, each with its rule's constructor, the definitions that the
-rules call with their normalised values, and memos of `whnf`'s loop that no other caller
-reads.  A specialised recursor is an
+that ι steps have produced, each with its rule's constructor, the markers, and memos of
+`whnf`'s loop that no other caller reads.  A specialised recursor or a marker is an
 ordinary stored `fvar` node, of an index that no input can contain, as in
 con-leche; whether a term mentions one is read off its derived column.  Every
-answer that leaves `whnf` has these nodes replaced by the recursors they stand for.
+answer that leaves `whnf` has these nodes replaced by the terms they stand for.
 A miss in one of these tables can change what the checker computes, not only how
 long it takes, so the theorems of §7 relate each of them to con-leche's exactly.
 
@@ -1039,7 +1043,7 @@ as in con-leche: a table grows for the length of its declaration and goes
 whole at the bracket.
 
 The type checker runs in two **lanes**
-([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L446-L462)),
+([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L452-L467)),
 one per grade of con-leche's knot (its io slot is the leaf lane): the full lane uses the caches above, and the IO lane runs `infer` and `inferIO` unmemoised and uses the
 full lane for everything else.
 
@@ -1403,7 +1407,7 @@ Together they give one statement, indexed by the twin's fuel and the eager flag,
 about the pure knot of `whnfCore`, `whnf`, `infer`, `inferIO`, `defeq` and the
 eager tower's `defeqE`,
 [`KnotSpec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Knot.lean#L113-L130),
-in [`knot_spec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L285-L305).
+in [`knot_spec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L289-L309).
 The induction is on the twin's fuel alone: con-leche's knot is a least fixed point
 with no fuel.  The rest of Theorem 1 reads only this statement.
 
@@ -1419,11 +1423,11 @@ and the Rust, which is fixed by making the two programs agree, not by
 adding an invariant.
 
 **The relation.**
-[`AStateRel₀`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L474-L488)
+[`AStateRel₀`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L461-L475)
 relates the Rust `AState` to the twin's field by field (store, memos,
 caches, pins): the same data, abstracted by functions such as `absEIdx` and,
 for hash maps, by the map they represent.
-[`AStateInv`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L497-L502)
+[`AStateInv`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/AbsState.lean#L484-L489)
 holds the Rust-only invariants, such as each hash map's own well-formedness.
 
 **The statement.**  A state-threading Rust function is specified by
