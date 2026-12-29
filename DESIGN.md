@@ -77869,3 +77869,32 @@ term is normalised once.  `diff-e2e.sh`: 926 of 926 with the option on (one and 
 other 22 not ported (the scheduler), as before.
 
 **For con-agua**, which runs con-ron with loops off: nothing of this is reached but the renamed flag of `reduce_nat` (`spd`).
+
+### Task #229 — con-leche sync 2899d8c10 → 80cb2127a: the lean4#17478 pin variant (con-leche #700) (2026-12-29, Opus)
+
+Upstream (`git log --first-parent 2899d8c10..80cb2127a`): one task, #700.  lean4#17478 reworked
+`WellFounded.Nat.fix`, so lean4 nightly-2026-12-29's `gcd`/`land`/`lor`/`xor` certificate proofs matched
+no variant.  #700 replaces the variant `pins/leanprover-lean4-pr-releases-pr-release-17298-9d42db6.json`
+with `pins/leanprover-lean4-nightly-nightly-2026-12-29.json`, and renames
+`pins/leanprover-lean4-nightly-nightly-2026-12-12.json` to `pins/leanprover-lean4-v4.38.0-rc2.json`
+(regenerated on rc2; only its toolchain labels differ).  Still six variants, in the same positions.  The
+rest is the pin generator (`PinGen/Certs.lean`'s `natFixRecGo`, a second alternative in
+`natFixUnfold`), `scripts/natop-matrix.sh` and prose; no checker code.
+
+`start 80cb2127a`: 24 findings, all `GONE` — the `#load_natop_pins` citation (`NatOpPins.lean:81-87 _`),
+re-cited by hand at `:84-90 _`.  **24 → 0.**  Coverage unchanged, 1498/1545.  `PINS_TEXT` regenerated
+(`gen-pins.sh`): six variants, nightly-2026-12-29 first, v4.38.0-rc2 second; the pin-name test
+(`the_variants_are_the_six_pinned_toolchains`) names them.  The extraction moved only the
+template's source range of `PINS_TEXT`.  No proof changed beyond citations.
+
+**Verdicts.**  `diff-e2e.sh` of master's binary at the new pin: 926/926 agree, display gate 7/7,
+command lines 18/18.  lean4 nightly-2026-12-29's whole `Init` (`leanexport Init`): this branch's binary
+accepts 67 881 declarations (`--verified --jobs=1`); master's rejects at `def Nat.lor` ("application type
+mismatch", fold position 501), as con-leche's master did before #700.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run each,
+61 002 accepted by both): master `7570e7d7` 176 071 509 422; this branch (`984ebba2`) 176 307 785 666
+(+0.134 %, the new variant's pin text decoded and interned at startup).
+
+**For con-agua.**  Still six pin variants; the toolchain names changed: pr-release-17298-9d42db6 →
+nightly-2026-12-29 (first), nightly-2026-12-12 → v4.38.0-rc2 (second).
