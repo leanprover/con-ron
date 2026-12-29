@@ -1424,8 +1424,7 @@ pub fn decode(t: &[u8]) -> CheckM<Vec<NatOpPinSet>> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
-/// con-leche: CHANGED since 2899d8c1 — re-port, re-test, re-prove pins_decode::decode_embedded_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:84-90 _
 /// (The cited range is the `#load_natop_pins` command that *produces*
 /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
 /// written there, hence the `_`.)
@@ -1484,9 +1483,9 @@ mod tests {
             out
         });
         assert_eq!(names.len(), 6);
-        // con-leche's order (its tasks #578, #668, #681): newest toolchain first
-        assert_eq!(names[0], "leanprover/lean4-pr-releases:pr-release-17298-9d42db6");
-        assert_eq!(names[1], "leanprover/lean4-nightly:nightly-2026-12-12");
+        // con-leche's order (its tasks #578, #668, #681, #700): newest toolchain first
+        assert_eq!(names[0], "leanprover/lean4-nightly:nightly-2026-12-29");
+        assert_eq!(names[1], "leanprover/lean4:v4.38.0-rc2");
         assert_eq!(names[2], "leanprover/lean4-nightly:nightly-2026-11-16");
         assert_eq!(names[3], "leanprover/lean4-nightly:nightly-2026-09-10");
         assert_eq!(names[4], "leanprover/lean4:v4.34.0-rc2");
