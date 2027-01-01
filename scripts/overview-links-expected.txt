@@ -3233,12 +3233,12 @@
    505  /-- The Rust-side invariant of the whole state. -/
    506  structure AStateInv (pers : arena.store.PersTier) (rs : arena.monad.AState) :
 
-== proof/ConRon/Refine2/Shape.lean#L205-L209
-   205  /-- The lockstep simulation statement for a state-threading Rust function. -/
-   206  def Sim₀ {α β : Type} (A : α → β) (pers : arena.store.PersTier) (lst : AState)
-   207      (o : core.result.Result α kernel.core_types.CheckError × arena.monad.AState)
-   208      (x : AM β) : Prop :=
-   209    AOut₀ A pers o.1 o.2 (x.run lst)
+== proof/ConRon/Refine2/Shape.lean#L202-L206
+   202  /-- The lockstep simulation statement for a state-threading Rust function. -/
+   203  def Sim₀ {α β : Type} (A : α → β) (pers : arena.store.PersTier) (lst : AState)
+   204      (o : core.result.Result α kernel.core_types.CheckError × arena.monad.AState)
+   205      (x : AM β) : Prop :=
+   206    AOut₀ A pers o.1 o.2 (x.run lst)
 
 == proof/ConRon/Refine2/Checker/Shape.lean#L146-L150
    146  def SimRel₀ {α β : Type} (R : α → β → Prop) (pers : arena.store.PersTier)
