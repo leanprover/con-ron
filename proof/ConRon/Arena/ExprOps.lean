@@ -1370,6 +1370,21 @@ def lamBody : Nat → EIdx → AM EIdx
       | some (_, b) => lamBody k b
     else pure h
 
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:871-874 leadingLams — **the number
+of leading λs, counted up to `m`**: con-leche's `min (leadingLams h) m`, which
+is all the unfolding asks of it (`min k m` at `m` arguments), walking at most
+`m` binders.  Structural on `m`, so no fuel. -/
+def lamsUpto : Nat → EIdx → AM Nat
+  | 0, _ => pure 0
+  | m + 1, h => do
+    if h.tag == ETag.lam then
+      match ← viewBind h with
+      | none => failDanglingE
+      | some (_, b) => do
+        let k ← lamsUpto m b
+        pure (k + 1)
+    else pure 0
+
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:885-891 stripLams — strip `k`
 leading λs.  The recursion is structural on `k`, so no fuel. -/
 def stripLams : Nat → EIdx → AM (Option (List EIdx × EIdx))

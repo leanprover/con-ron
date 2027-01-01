@@ -72,6 +72,91 @@ namespace ConRon.Arena
 
 open ConLeche
 
+/-! ## δ: a definition's unfolding, with its β steps -/
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:42-48 headBetaC — **the application
+`e` with the leading λs of its head applied to its arguments**, all at once, as
+many as there are arguments for; `e` itself where there is none. -/
+def headBeta (e : EIdx) : AM EIdx := do
+  let v ← getAppFn coreWalkFuel e
+  let args := (← getAppArgs coreWalkFuel e).toArray
+  let j ← lamsUpto args.size v
+  if j = 0 then pure e
+  else do
+    let b ← lamBody j v
+    let r ← instantiateRevRange coreWalkFuel b args 0 j 0
+    mkAppRange r args j args.size
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:50-55 headRedexC — `headBeta` at `r`,
+a definition's value `v` applied to arguments where there are no β steps at
+`v`'s own leading λs: `r`, but where `v` is itself a redex.  With `opn` a redex
+is left as it is. -/
+def headRedex (opn : Bool) (v r : EIdx) : AM EIdx :=
+  if v.tag == ETag.app then
+    if opn then pure r else headBeta r
+  else pure r
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:64-90 unfoldDefinitionI — with `opn`,
+is the spine `e` with its last `k` arguments dropped open?  The test
+`unfoldDefinition` leaves a loop rule's prefix unreduced at. -/
+def prefixOpen (opn : Bool) (k : Nat) (e : EIdx) : AM Bool :=
+  if opn then do
+    let p ← dropArgs k e
+    isOpen p
+  else pure false
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:64-90 unfoldDefinitionI —
+`unfoldDefinition`'s tail once the head is a stored definition `n` at levels
+`us` of its arity: the three arms. -/
+def unfoldDefinitionAt (opn : Bool) (e : EIdx) (n : NIdx) (lps : List NIdx) (val : EIdx)
+    (us : LsIdx) : AM (Option EIdx) := do
+  let m ← numArgs coreWalkFuel e
+  let j ← lamsUpto m val
+  if j = 0 then do
+    let v ← constValAt n lps val us
+    let args ← getAppArgs coreWalkFuel e
+    let r ← mkAppN v args
+    let r2 ← headRedex opn v r
+    pure (some r2)
+  else if ← prefixOpen opn (m - j) e then do
+    let v ← constValAt n lps val us
+    let args ← getAppArgs coreWalkFuel e
+    let r ← mkAppN v args
+    pure (some r)
+  else do
+    let b ← constBodyAt n lps val us j
+    let args := (← getAppArgs coreWalkFuel e).toArray
+    let r ← instantiateRevRange coreWalkFuel b args 0 j 0
+    if m = j then pure (some r)
+    else do
+      let r2 ← mkAppRange r args j m
+      pure (some r2)
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:64-90 unfoldDefinitionI — unfold the
+(application of a) definition at the head, one step, **with the β steps at its
+value's leading λs taken at once**, as official's `unfold_app` (lean4#17724):
+at `m` arguments and `k` leading λs, `j = min k m` of them are substituted in
+one walk into the body under them (`constBodyAt`, cached by `(name, levels,
+j)`), applied to the other `m − j` arguments.  Without a β step the value is
+read through `constValAt`, and where it is itself a redex its head is
+β-reduced (`headRedex`).  `opn`: `e` may have loose bound variables, as part of
+a loop's rule; then a prefix that has one is left as the plain unfolding, since
+the bulk substitution takes closed arguments. -/
+def unfoldDefinition (fe : IFEnv) (opn : Bool) (e : EIdx) : AM (Option EIdx) := do
+  let hh ← getAppFn coreWalkFuel e
+  if hh.tag == ETag.const then
+    match ← view hh with
+    | .const n us =>
+      match fe.find? n with
+      | some (.defnInfo cv value _) => do
+        let usl ← viewLs us
+        if usl.length = cv.levelParams.length then
+          unfoldDefinitionAt opn e n cv.levelParams value us
+        else pure none
+      | _ => pure none
+    | _ => pure none
+  else pure none
+
 /-! ## The record of mutually recursive entry points -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:115-139 CoreFns — the record of
@@ -2481,7 +2566,6 @@ def unfoldMark (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (opn : Bool) 
       else pure none
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1535-1547 unfoldLoopI — **δ in `whnf`**, once a recursor is
--- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove Core.unfoldLoop_bridge, then delete this line
 specialised, and at a marker.  An operation the core computes on literals is left alone until its arguments
 are there, at the head of a body (`body`) also where they are. -/
 def unfoldLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (body : Bool) (e : EIdx) : AM (Option EIdx) := do
@@ -2493,7 +2577,7 @@ def unfoldLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (body : Bool) (e : EIdx
       let o ← isOpen e
       let nargs ← numArgs coreWalkFuel e
       if ← isPendingLitOp body o n nargs then pure none
-      else unfoldDefinition fe e
+      else unfoldDefinition fe o e
   else if h.tag == ETag.fvar then
     match ← specNum? h with
     | none => pure none
@@ -2842,7 +2926,6 @@ from its decimal string at every use otherwise. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1109-1127 whnfStep
 con-leche: ConLeche/Cached/CoreC.lean:1914-1932 whnfLoopI — one iteration of
--- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove Core.whnfStep_bridge, then delete this line
 the reduction loop: head-normalize, try literal acceleration, unfold one
 definition.  A literal the acceleration computed is the answer at once
 (`.done`), as the official kernel's `whnf` returns `reduce_nat`'s value; any
@@ -2857,13 +2940,12 @@ def whnfStep (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) :
   match ← reduceNat r fe false depth e₁ with
   | some e₂ => if e₂.tag == ETag.lit then pure (.done e₂) else pure (.cont e₂)
   | none =>
-    match ← unfoldDefinition fe e₁ with
+    match ← unfoldDefinition fe false e₁ with
     | some e₂ => pure (.cont e₂)
     | none => pure (.done e₁)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1129-1135 whnfBody
 con-leche: ConLeche/Cached/CoreC.lean:1914-1932 whnfLoopI — the reduction loop:
--- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove Core.whnfLoop_bridge, then delete this line
 iterate `whnfStep` on its own step budget, so the whole chain costs one knot
 level however many steps it takes, in constant native stack. -/
 def whnfLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EIdx
@@ -2879,13 +2961,11 @@ def whnfBody (r : CoreFnsA) (fe : IFEnv) : Nat → EIdx → AM EIdx :=
   fun depth e => whnfLoop r fe depth whnfLoopFuel e
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1914-1932 whnfLoopI — δ in the loop that looks for loops (an
--- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove Core.deltaIn_bridge, then delete this line
 operation's argument can have specialised the first recursor). -/
 def deltaIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM (Option EIdx) := do
-  if ← hasSpecs then unfoldLoop r fe depth false e else unfoldDefinition fe e
+  if ← hasSpecs then unfoldLoop r fe depth false e else unfoldDefinition fe false e
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1914-1932 whnfLoopI — one iteration of the reduction loop
--- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove Core.whnfStepIn_bridge, then delete this line
 that looks for loops and runs them specialised. -/
 def whnfStepIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM WhnfStep := do
   let e₁ ← r.whnfCoreIn depth e
@@ -2898,7 +2978,6 @@ def whnfStepIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM WhnfSte
     | none => pure (.done e₁)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1914-1932 whnfLoopI — the reduction loop that runs loops
--- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove Core.whnfLoopIn_bridge, then delete this line
 specialised. -/
 def whnfLoopIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EIdx
   | 0, _ => fail (.internal "fuel exhausted: whnf loop")
@@ -3939,7 +4018,6 @@ def deltaQuick (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1572-1641 lazyDeltaStep
 con-leche: ConLeche/Cached/CoreC.lean:2369-2423 lazyDeltaStepI — **one
--- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove Core.lazyDeltaStep_bridge, then delete this line
 lazy-delta step** (the official kernel's `lazy_delta_reduction_step`): unfold
 the side with the greater height (both at equal hints, after the same-head
 spine shortcut at equal *regular* hints), put the unfolded side through the
@@ -3962,7 +4040,7 @@ def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     match ← tryUnfoldProjApp r depth b with
     | some b₂ => deltaQuick mode r depth a b₂
     | none =>
-      match ← unfoldDefinition fe a with
+      match ← unfoldDefinition fe false a with
       | some a₂ => do
         let a₃ ← r.whnfCore true depth a₂
         deltaQuick mode r depth a₃ b
@@ -3974,7 +4052,7 @@ def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     match ← tryUnfoldProjApp r depth a with
     | some a₂ => deltaQuick mode r depth a₂ b
     | none =>
-      match ← unfoldDefinition fe b with
+      match ← unfoldDefinition fe false b with
       | some b₂ => do
         let b₃ ← r.whnfCore true depth b₂
         deltaQuick mode r depth a b₃
@@ -3983,13 +4061,13 @@ def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     let ha ← headHint fe a
     let hb ← headHint fe b
     if ReducibilityHint.lt hb ha then
-      match ← unfoldDefinition fe a with
+      match ← unfoldDefinition fe false a with
       | some a₂ => do
         let a₃ ← r.whnfCore true depth a₂
         deltaQuick mode r depth a₃ b
       | none => pure .unknown
     else if ReducibilityHint.lt ha hb then
-      match ← unfoldDefinition fe b with
+      match ← unfoldDefinition fe false b with
       | some b₂ => do
         let b₃ ← r.whnfCore true depth b₂
         deltaQuick mode r depth a b₃
@@ -4000,7 +4078,7 @@ def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
           defeqSpine r fe depth a b else pure false
       if sp then pure .eq
       else
-        match ← unfoldDefinition fe a, ← unfoldDefinition fe b with
+        match ← unfoldDefinition fe false a, ← unfoldDefinition fe false b with
         | some a₂, some b₂ => do
           let a₃ ← r.whnfCore true depth a₂
           let b₃ ← r.whnfCore true depth b₂

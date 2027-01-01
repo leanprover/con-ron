@@ -201,6 +201,12 @@ want_for() {
 # their expected verdict IS the timeout — exit 124, a head normalization that
 # does not terminate, run in constant stack — so a 124 there is an agreement,
 # not a TIMEOUT line; 5 s tells it from a stack overflow (exit 134).
+# proj_pair_fields, proj_applied_then_bare (con-leche task #703, our task
+# #230): as in con-leche's table.  The first is BELOW the default — it checks
+# in milliseconds, and a comparison that reduces the bare projections does not
+# finish; the second's expected verdict IS the timeout (exit 124: the full
+# `whnfCore` after an unfolding evaluates a structure that does not finish),
+# 10 s, the target verdict being an accept in milliseconds.
 # corner_rule_selfref_reduce (con-leche task #645, our task #204): run at one
 # worker (E2E_FLAGS below); a regression accepts its block and the
 # definition's check then loops by ι, so 5 s tells the two apart.
@@ -217,6 +223,8 @@ declare -A E2E_TIMEOUT=(
   [loop_outside.ndjson]=10
   [loop_open_subst.ndjson]=5
   [loop_exit_once.ndjson]=2
+  [proj_pair_fields.ndjson]=10
+  [proj_applied_then_bare.ndjson]=10
   [complete_c05b_nest30_pi1000.ndjson]=600
 )
 

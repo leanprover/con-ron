@@ -189,6 +189,25 @@ def constValAt (n : NIdx) (lps : List NIdx) (value : EIdx) (us : LsIdx) :
     set { s with caches := { s.caches with constValC := mp.insert (n, us) r } }
     pure r
 
+/-- con-leche: ConLeche/Cached/StateC.lean:574-589 constBodyAtM — a stored
+definition's value's BODY under its first `j` leading λs at a universe
+instantiation, memoized on `(name, levels, j)`: the levels are instantiated in
+that body only, not in the domains the β steps discard (lean4#17725).  The
+caller passes the record it has already looked up. -/
+def constBodyAt (n : NIdx) (lps : List NIdx) (value : EIdx) (us : LsIdx) (j : Nat) :
+    AM EIdx := do
+  let s ← get
+  match s.caches.constBodyC[(n, us, j)]? with
+  | some r => pure r
+  | none => do
+    let body ← lamBody j value
+    let r ← instLPFast coreWalkFuel lps us body
+    let s ← get
+    let mp := s.caches.constBodyC
+    let s := { s with caches := { s.caches with constBodyC := ∅ } }
+    set { s with caches := { s.caches with constBodyC := mp.insert (n, us, j) r } }
+    pure r
+
 /-- con-leche: ConLeche/Cached/StateC.lean:591-615 ruleBodyAtM — **the rule
 read for its ι step**: the right-hand side's body under its `rP + nf` λs
 (`lamBody`; the install checks it has them), at the recursor's universe
@@ -397,28 +416,6 @@ def rulesNeverZero (fe : IFEnv) : List IRecRule → Bool
       | none => false
     | _ => false
   | [] => false
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:128-147 unfoldDefinition — unfold
-the (application of a) definition at the head, one step.  The stored value
-is instantiated through `constValAt`, so a constant unfolded twice at the
-same levels pays the substitution once. -/
-def unfoldDefinition (fe : IFEnv) (e : EIdx) : AM (Option EIdx) := do
-  let hh ← getAppFn coreWalkFuel e
-  if hh.tag == ETag.const then
-    match ← view hh with
-    | .const n us =>
-      match fe.find? n with
-      | some (.defnInfo cv value _) => do
-        let usl ← viewLs us
-        if usl.length = cv.levelParams.length then do
-          let v ← constValAt n cv.levelParams value us
-          let args ← getAppArgs coreWalkFuel e
-          let r ← mkAppN v args
-          pure (some r)
-        else pure none
-      | _ => pure none
-    | _ => pure none
-  else pure none
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:149-162 unfoldableHead — may the
 delta step unfold `e`'s head (the official kernel's `is_delta`)?  The

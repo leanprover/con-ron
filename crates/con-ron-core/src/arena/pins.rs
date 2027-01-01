@@ -492,7 +492,7 @@ pub fn pin_at(st: &AState, i: usize) -> Result<NIdx, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/Env.lean:83-84 maxNatSizeDefault
-/// Lean twin: `proof/ConRon/Arena/CoreState.lean:254-256 maxNatSizeDefault` — the
+/// Lean twin: `proof/ConRon/Arena/CoreState.lean:259-261 maxNatSizeDefault` — the
 /// official kernel's default maximum `Nat` size, 128 MiB.
 pub fn max_nat_size_default() -> Nat {
     nat::from_u64(134217728)
