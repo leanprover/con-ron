@@ -77898,3 +77898,64 @@ mismatch", fold position 501), as con-leche's master did before #700.
 
 **For con-agua.**  Still six pin variants; the toolchain names changed: pr-release-17298-9d42db6 →
 nightly-2026-12-29 (first), nightly-2026-12-12 → v4.38.0-rc2 (second).
+
+### Task #230 — con-leche sync 80cb2127a → 1de69fb3e: a definition's application unfolded with its β steps at once (con-leche #703) (2027-01-01, Opus)
+
+Upstream (`git log --first-parent 80cb2127a..1de69fb3e`): one task, #703 — what Lean's kernel does since
+lean4#17724 and lean4#17725, in con-leche's CACHED core only.  A definition whose value has `k` leading λs,
+applied to `m` arguments, is unfolded with the β steps at `j = min k m` of them taken in one substitution
+(`instantiateRevRange` of the body under `j` λs), applied to the other `m − j` arguments; the levels are
+instantiated in that body only, cached by `(constant, levels, j)` in a new per-declaration table
+`CState.constBodyAt` (flushed with the others).  Without a β step the value is read through `constValAt` and,
+where it is itself a redex, β-reduced at its head (`headRedexC`, `headBetaC`).  A loop's rule (`opn`) with an
+open prefix is left as the plain unfolding.  The pure tier only gained `Expr.leadingLams`/`Expr.headBeta`,
+helpers of con-leche's proofs; no statement above con-leche's walks changed.  Two e2e fixtures,
+`proj_pair_fields` (accept) and `proj_applied_then_bare` (exit 124 at 10 s, a deliberate "today's verdict").
+
+`start 1de69fb3e`: 33 `CHANGED` findings (the callers of `unfoldDefinitionI`, `CState`, `CState.flushed`),
+0 doc-only or moved.  **33 → 0.**  Coverage 1498/1550 at the new pin → 1502/1549: `constBodyAtM`,
+`headBetaC`, `headRedexC`, `leadingLams` ported; `Expr.headBeta` skipped (a helper of con-leche's proofs; the
+core computes `headBetaC`).
+
+**The port, one to one with `unfoldDefinitionI`**, the same caching decision (one table keyed by
+`(constant, levels, j)`):
+
+* Rust: `arena::core::unfold_definition(…, opn, e)`, its arms split off as `unfold_definition_at`;
+  `const_body_at` (probe, `lam_body`, `inst_lp_fast`, write) over `Caches::const_body_c :
+  HashMap<NLsNKey, EIdx>`, `NLsNKey { n, us, j: u64 }`, reset with the others; `head_beta`, `head_redex`;
+  `prefix_open` (`opn && is_open(drop_args(m − j, e))`, as a function so the test reads on both sides);
+  `expr_ops::lams_upto`.  Callers: `unfold_loop` passes its `is_open(e)`, every other caller `false`, as
+  con-leche's.
+* Deviations, each in the code's doc: `lams_upto m v` is `min (leadingLams v) m` counted up to `m` (at most
+  `m` binders walked, no fuel), which is all the unfolding asks of `leadingLams`; the substitution's and the
+  range's bounds go through `clamp_to(·, args.len())` (no `u64 as usize` cast to bound in Theorem 2; `j ≤ m
+  = args.len()` makes them the identity, a `sim_simp` rewrite in Theorem 1); the twin reads the level-list
+  length with `viewLsLen` as `unfoldableHead` does.
+* Twin: `Arena.unfoldDefinition`/`unfoldDefinitionAt`/`headBeta`/`headRedex`/`prefixOpen` moved to
+  `Arena/Core.lean` (they read `LoopSpec`'s `isOpen`/`mkAppRange`), `constBodyAt` beside `constValAt`,
+  `lamsUpto` beside `lamBody`, `Caches.constBodyC`.
+* Theorem 1: `ConstBodyCacheOK` in `CacheOK` (con-leche's `PureTablesOK.constBody` form, the
+  level-instantiated value's `lamBody`; the insert uses `Expr.lamBody_instantiateLevelParams`),
+  `constBodyAt_sim`, `constBodyAtM_cn` (over con-leche's `constBodyAtM_spec_of_find`), `lamsUpto_sim`,
+  `headBeta_sim`, `headRedex_sim`, `prefixOpen_sim`, and `unfoldDefinition_sim` by `sim` over the three
+  arms — two local `sim_simp` facts: `Expr.numArgs_eq_length`, and `pure_some_ite` (con-leche tests `m = j`
+  inside its last answer, the twin before building it).
+* Theorem 2: `const_body_c` in `CachesRel`/`CachesInv`, its probe, write, reset and `Caches::empty`;
+  `const_val_at_ls`/`const_body_at_ls` by `lockstep_a1` over their probes and writes; the unfolding and its
+  helpers by `lockstep_c2` (`Core/LS/Unfold.lean`).  The old hand proof of `unfold_definition` (the
+  transcriptions in `Core/Arms/Delta.lean`, `const_val_at_refines`, `Probes.lean`'s
+  `const_val_probe_abs`/`const_val_set_rel`, the spine readers at `AStateRel₀`) is deleted: nothing else
+  used it.
+
+**Verdicts.**  `diff-e2e.sh` (`--verified --jobs=1`), this branch's binary at the new pin: 928/928 agree,
+display 7/7, command lines 18/18; master's binary at the new pin the same.  `diff-e2e.sh` carries
+con-leche's timeouts for the two new fixtures (10 s each); `proj_applied_then_bare` is exit 124 on both.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run each,
+61 002 accepted by both): master `20a52eab` 176 307 972 523; this branch (`5667be42`) 166 050 831 258
+(**−5.82 %**; con-leche measured −3.6 % for the same change).
+
+**For con-agua.**  `arena::core::unfold_definition` takes `opn: bool` before `e`; `unfold_definition_at`,
+`const_body_at`/`const_body_probe`/`const_body_set`, `head_beta`, `head_redex`, `prefix_open` and
+`expr_ops::lams_upto` are new; `Caches` has `const_body_c: HashMap<NLsNKey, EIdx>` after `const_val_c`
+(in `empty()` and `reset()`), `core_state::NLsNKey`/`nlsn_key` after `nnls_key`.
