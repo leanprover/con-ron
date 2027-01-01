@@ -226,6 +226,7 @@ ConLeche/Kernel/Expr.lean bvarPoolSize Ported, but used only by its own unit tes
 ConLeche/Kernel/ExprOps.lean sizeF Ported, but used only by its own unit test (dead in the binary and in every proof); deleted with it, task #105.
 ConLeche/Kernel/ExprOps.lean instPisAt Ported, but used only by its own unit test (dead in the binary and in every proof); deleted with it, task #105.
 ConLeche/Kernel/ExprOps.lean instLamsAt Ported, but used only by its own unit test (dead in the binary and in every proof); deleted with it, task #105.
+ConLeche/Kernel/ExprOps.lean headBeta A specification helper of con-leche's proofs (`unfoldedBeta`); the executed core computes `headBetaC`, ported as `arena::core::head_beta` (task #230).
 ConLeche/Kernel/ExprOps.lean abstractRange Ported only as the tree oracle of an arena differential test; deleted with it, task #105.
 ConLeche/Kernel/ExprOps.lean wscopedB Ported only as the tree oracle of an arena differential test; deleted with it, task #105.
 ConLeche/Kernel/ExprOps.lean looseBVarsBounded Ported only as the tree oracle of an arena differential test; deleted with it, task #105.

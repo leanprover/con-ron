@@ -214,7 +214,7 @@ const M_FUEL_FOLD_PREFIX: [u32; 26] = [
 // `++` for free (DESIGN.md §3.3's deviation 5, §3.4's no-closure rule)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/CoreC.lean:178-181 pushRange
+/// con-leche: ConLeche/Cached/CoreC.lean:210-213 pushRange
 /// The entries `xs[i:k]` pushed onto `out`, the range read in place
 /// (`List.take`/`List.append` over a `Vec<EIdx>` at `i = 0`).  A handle is a `u32`, so
 /// the copy is a word each.
@@ -288,7 +288,7 @@ pub fn cons_eidx(a: &EIdx, xs: &Vec<EIdx>) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `xs ++ [y]` on a `Vec<EIdx>`, at a BORROWED `xs`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:538-587 structEtaCertWith` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:627-676 structEtaCertWith` — the
 /// cited `targs ++ [b]` (task #97-P6-13; moved here from `arena::core` by
 /// task #97-P6-15, which needs it beside `cons_eidx`).
 ///
@@ -1911,8 +1911,29 @@ pub fn lam_body(pers: &PersTier, st: &AState, k: u64, h: &EIdx) -> Result<EIdx, 
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:871-877 stripLams
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1373-1386 stripLams` — strip `k`
+/// con-leche: ConLeche/Kernel/ExprOps.lean:871-874 leadingLams
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1373-1386 lamsUpto` — **the
+/// number of leading λs, counted up to `m`**: con-leche's `min (leadingLams
+/// h) m`, which is all the unfolding asks of it (`min k m` at `m` arguments),
+/// walking at most `m` binders.  Structural on `m`, so no fuel.
+pub fn lams_upto(pers: &PersTier, st: &AState, m: u64, h: &EIdx) -> Result<u64, CheckError> {
+    if m == 0 {
+        Ok(0)
+    } else if h.tag() == ETAG_LAM {
+        match view_bind(pers, st, h) {
+            None => fail_dangling_e(),
+            Some((_, b)) => match lams_upto(pers, st, m - 1, &b) {
+                Err(er) => Err(er),
+                Ok(k) => Ok(k + 1),
+            },
+        }
+    } else {
+        Ok(0)
+    }
+}
+
+/// con-leche: ConLeche/Kernel/ExprOps.lean:885-891 stripLams
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1388-1401 stripLams` — strip `k`
 /// leading λs.  The recursion is structural on `k`, so no fuel; Lean's
 /// `ty :: p.1` is `cons_binder`.
 pub fn strip_lams(
@@ -1939,8 +1960,8 @@ pub fn strip_lams(
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:879-885 stripPis
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1388-1401 stripPis` — strip `k`
+/// con-leche: ConLeche/Kernel/ExprOps.lean:893-899 stripPis
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1403-1416 stripPis` — strip `k`
 /// leading `∀`s.
 pub fn strip_pis(
     pers: &PersTier,
@@ -1966,8 +1987,8 @@ pub fn strip_pis(
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:887-891 piResult
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1403-1413 piResult` — the body of
+/// con-leche: ConLeche/Kernel/ExprOps.lean:901-905 piResult
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1418-1428 piResult` — the body of
 /// a syntactic `∀`-telescope.
 pub fn pi_result(pers: &PersTier, st: &AState, fuel: u64, h: &EIdx) -> Result<EIdx, CheckError> {
     if fuel == 0 {
@@ -1984,8 +2005,8 @@ pub fn pi_result(pers: &PersTier, st: &AState, fuel: u64, h: &EIdx) -> Result<EI
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:911-916 fvarTypeD
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1415-1423 fvarTypeD` — the type
+/// con-leche: ConLeche/Kernel/ExprOps.lean:925-930 fvarTypeD
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1430-1438 fvarTypeD` — the type
 /// annotation of a free-variable leaf (the expression itself otherwise).
 pub fn fvar_type_d(pers: &PersTier, st: &AState, h: &EIdx) -> Result<EIdx, CheckError> {
     if h.tag() == ETAG_FVAR {
@@ -1998,8 +2019,8 @@ pub fn fvar_type_d(pers: &PersTier, st: &AState, h: &EIdx) -> Result<EIdx, Check
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:918-926 instSpine
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1425-1431 instSpine` —
+/// con-leche: ConLeche/Kernel/ExprOps.lean:932-940 instSpine
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1440-1446 instSpine` —
 /// instantiate a telescope-context expression at an argument spine.
 pub fn inst_spine(
     pers: &PersTier,
@@ -2012,8 +2033,8 @@ pub fn inst_spine(
     inst_spine_from(pers, st, fuel, args, 0, t, e)
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:918-926 instSpine
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1425-1431 instSpine` — the cursor
+/// con-leche: ConLeche/Kernel/ExprOps.lean:932-940 instSpine
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1440-1446 instSpine` — the cursor
 /// recursion behind `inst_spine`.  `t - 1` is Lean's truncating subtraction,
 /// hence `sub_nat` (the cited arm carries no guard).
 pub fn inst_spine_from(
@@ -2047,7 +2068,7 @@ pub fn inst_spine_from(
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:78-88 Expr.bvarBound
 /// con-leche: ConLeche/Kernel/ExprOps.lean:153-177 bvarBoundGo
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1442-1467 bvarBoundGo` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1457-1482 bvarBoundGo` — the
 /// memoized exact loose-bvar bound.  The memo is probed for every node, leaves
 /// included, as con-leche probes it.  `y - 1` is Lean's truncating
 /// subtraction, hence `sub_nat`.
@@ -2122,7 +2143,7 @@ pub fn bvar_bound_go(
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:179-180 bvarBoundMemo
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1519-1525 bvarBoundMemo` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1534-1540 bvarBoundMemo` — the
 /// top-level entry of the memoized walk.
 pub fn bvar_bound_memo(
     pers: &PersTier,
@@ -2142,7 +2163,7 @@ pub fn bvar_bound_memo(
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:97-108 Expr.fvarRange
 /// con-leche: ConLeche/Kernel/ExprOps.lean:182-207 fvarRangeGo
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1529-1551 fvarRangeGo` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1544-1566 fvarRangeGo` — the
 /// memoized exact fvar range (`fvar` annotations are not descended into,
 /// matching the abstraction traversals).
 pub fn fvar_range_go(
@@ -2214,7 +2235,7 @@ pub fn fvar_range_go(
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:209-210 fvarRangeMemo
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1603-1609 fvarRangeMemo` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1618-1624 fvarRangeMemo` — the
 /// top-level entry of the memoized walk.
 pub fn fvar_range_memo(
     pers: &PersTier,
@@ -2233,7 +2254,7 @@ pub fn fvar_range_memo(
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:212-217 bvarB
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1611-1618 bvarB` — **the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1626-1633 bvarB` — **the
 /// loose-bvar bound the checker reads**: the packed field, or — on the
 /// saturated branch alone — the exact memoized recomputation.
 pub fn bvar_b(pers: &PersTier, st: &mut AState, fuel: u64, e: &EIdx) -> Result<u64, CheckError> {
@@ -2247,7 +2268,7 @@ pub fn bvar_b(pers: &PersTier, st: &mut AState, fuel: u64, e: &EIdx) -> Result<u
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:219-224 fvarB
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1620-1626 fvarB` — **the fvar
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1635-1641 fvarB` — **the fvar
 /// range the checker reads**: the packed field, or the exact memoized
 /// recomputation on the saturated branch.
 pub fn fvar_b(pers: &PersTier, st: &mut AState, fuel: u64, e: &EIdx) -> Result<u64, CheckError> {
@@ -2261,7 +2282,7 @@ pub fn fvar_b(pers: &PersTier, st: &mut AState, fuel: u64, e: &EIdx) -> Result<u
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:493-494 hasFvarFast
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1628-1632 hasFvarFast` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1643-1647 hasFvarFast` — the
 /// executed `hasFvar`: the fvar-range field read.
 pub fn has_fvar_fast(
     pers: &PersTier,
@@ -2276,7 +2297,7 @@ pub fn has_fvar_fast(
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:502-503 looseBVarsBoundedFast
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1634-1638 looseBVarsBoundedFast`
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1649-1653 looseBVarsBoundedFast`
 /// — the executed `looseBVarsBounded`: the loose-bvar field read.
 pub fn loose_bvars_bounded_fast(
     pers: &PersTier,
@@ -2300,7 +2321,7 @@ pub fn loose_bvars_bounded_fast(
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:736-752 abstract1
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:916-946 abstract1XP
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1654-1674 abstract1Go` — close
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1669-1689 abstract1Go` — close
 /// a binder body: replace `fvar d …` leaves by `bvar k`, bumping `k` under
 /// binders.  `fvar` annotations are not descended into.
 pub fn abstract1_go(
@@ -2474,7 +2495,7 @@ pub fn abstract1_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:948-951 abstract1C
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1765-1771 abstract1Fast` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1780-1786 abstract1Fast` — the
 /// top-level entry.
 pub fn abstract1_fast(
     pers: &PersTier,
@@ -2514,7 +2535,7 @@ pub fn abstract1_fast(
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:953-969 abstractRangeP
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:984-1015 abstractRangeXP
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1804-1825 abstractRangeGo` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1819-1840 abstractRangeGo` — the
 /// memoized `abstractRange` walk: close the `k` free variables `d .. d + k - 1`
 /// into `bvar`s at cursor `c`, innermost binder to the lowest index. The
 /// `fvar_b <= d` cutoff is `abstractRangeP`'s own first line and
@@ -2710,7 +2731,7 @@ pub fn abstract_range_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1017-1024 abstractRangeC
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1920-1931 abstractRangeFast` —
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1935-1946 abstractRangeFast` —
 /// the top-level entry of the executed `abstractRange`: `k = 0` is the identity
 /// and skips the traversal (con-leche's own clause, and what makes the
 /// annotation telescope's OUTERMOST binder domain cost nothing), then the
@@ -2754,9 +2775,9 @@ pub fn abstract_range_fast(
 // `instantiate_list`'s.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:939-959 instantiateLift
+/// con-leche: ConLeche/Kernel/ExprOps.lean:953-973 instantiateLift
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:472-505 instantiateLiftXP
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1943-1976 instantiateLiftGo` — replace
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1958-1991 instantiateLiftGo` — replace
 /// `bvar (d + j)` by value `j` of `vs` lifted past the `d` binders crossed,
 /// and lower the variables above the values by their count, with con-leche's
 /// own `bvarB <= d` cutoff and the `(handle, cursor)`-keyed memo of the
@@ -2929,7 +2950,7 @@ pub fn instantiate_lift_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:507-511 instantiateLiftC
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2081-2088 instantiateLiftFast` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2096-2103 instantiateLiftFast` — the
 /// top-level entry: the memo cleared around the walk.
 pub fn instantiate_lift_fast(
     pers: &PersTier,
@@ -2968,7 +2989,7 @@ pub fn instantiate_lift_fast(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1211-1214 prefixNodeB
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2104-2122 prefixNodeB` — **is `e`
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2119-2137 prefixNodeB` — **is `e`
 /// the prefix node `r.{us} #(k + m - 1) … #k`?**  A walk down the spine,
 /// failing at the first argument that is not the expected variable; the
 /// head's name and levels compared by handle (DESIGN.md §8.3).  Structural on
@@ -3016,7 +3037,7 @@ pub fn prefix_node_b(
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1217-1230 foldPrefixP
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1238-1245 enterFP
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1248-1279 foldPrefixXP
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2126-2153 foldPrefixGo` — replace
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2141-2168 foldPrefixGo` — replace
 /// every prefix node `r.{us} #(k + r_p - 1) … #k` by `bvar (k + r_p)`, at
 /// cursor `k`.  The cutoff is con-leche's own (`e.bvarB ≤ k`), read off the
 /// derived word as `lift_loose_bvars_go` reads it; at a compound node the memo
@@ -3160,7 +3181,7 @@ pub fn fold_prefix_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1284-1286 foldPrefixC
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2259-2267 foldPrefixFast` — **a rule
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2274-2282 foldPrefixFast` — **a rule
 /// body with its hypotheses' prefix folded** (cursor `k`, the field count at
 /// the root): the memo cleared around the walk.
 #[allow(clippy::too_many_arguments)]
@@ -3195,7 +3216,7 @@ pub fn fold_prefix_fast(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Level.lean:22-33 subst
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2279-2286 substLevelList` —
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2294-2301 substLevelList` —
 /// `vs.map (Level.subst ks us)` as explicit recursion.  con-leche writes the
 /// `.map`; a closure is what DESIGN.md §3.4 forbids, and §3.4's own rule for a
 /// `List` recursion is a helper, so the twin has one and so does this.
@@ -3204,7 +3225,7 @@ pub fn subst_level_list(ks: &Vec<Name>, us: &Vec<Level>, vs: &Vec<Level>) -> Vec
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:22-33 subst
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2279-2286 substLevelList` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2294-2301 substLevelList` — the
 /// cursor recursion behind `subst_level_list`.
 pub fn subst_level_list_from(
     ks: &Vec<Name>,
@@ -3223,7 +3244,7 @@ pub fn subst_level_list_from(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1333-1369 instLevelParamsXP
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2288-2303 substLMemoAt` —
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2303-2318 substLMemoAt` —
 /// `substLMemoAt`, `instLPGo`'s `.sort` arm's level work behind a memo on the
 /// level handle.
 ///
@@ -3260,7 +3281,7 @@ pub fn subst_l_memo_at(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1333-1369 instLevelParamsXP
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2305-2315 substLsMemoAt` —
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2320-2330 substLsMemoAt` —
 /// `substLsMemoAt`, the `.const` arm's twin of `substLMemoAt` at an interned
 /// universe-argument LIST. The list is one interned object, so the memo saves
 /// the readback, the per-element substitution, the re-interning AND the two
@@ -3291,7 +3312,7 @@ pub fn subst_ls_memo_at(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1333-1369 instLevelParamsXP
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2319-2351 instLPGo` —
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2334-2366 instLPGo` —
 /// substitute level parameters throughout an expression, with con-leche's own
 /// `hasLP = false` cutoff (the whole subtree is level-parameter free, so the
 /// substitution is the identity on it).  `.sort` and `.const` read their
@@ -3466,7 +3487,7 @@ pub fn inst_lp_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1371-1375 instLevelParams
-/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2468-2485 instLPFast` — the
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2483-2500 instLPFast` — the
 /// top-level entry: read the substitution back out of the store once, walk,
 /// drop the memo.
 pub fn inst_lp_fast(

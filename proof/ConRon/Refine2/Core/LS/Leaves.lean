@@ -308,6 +308,22 @@ attribute [-lockstep_simp] ConRon.Refine.absLevels ConRon.Refine.absNames
   rw [arena.core.rule_body_at, ruleBodyAt]
   lockstep_a1
 
+@[lockstep] theorem const_val_at_ls {pers st n lps value us lst}
+    (_hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.const_val_at pers st n lps value us) lst
+      (constValAt (absNIdx n) (lps.val.map absNIdx) (absEIdx value) (absLsIdx us)) := by
+  rw [arena.core.const_val_at, constValAt]
+  lockstep_a1
+
+@[lockstep] theorem const_body_at_ls {pers st n lps value us j lst}
+    (_hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.const_body_at pers st n lps value us j) lst
+      (constBodyAt (absNIdx n) (lps.val.map absNIdx) (absEIdx value) (absLsIdx us) (absU j)) := by
+  rw [arena.core.const_body_at, constBodyAt]
+  lockstep_a1
+
 /-! ## The projection entry's type -/
 
 @[lockstep] theorem proj_entry_type_at_ls {pers st entry us targs pe lst}

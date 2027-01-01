@@ -168,9 +168,6 @@ alone.  `Result`-valued but never `Err`, so there is no error arm. -/
 def SimR {α β : Type} (A : α → β) (lst : AState) (r : α) (x : AM β) : Prop :=
   x.run lst = .ok (A r, lst)
 
-theorem SimR.apply {α β : Type} {A : α → β} {lst : AState} {r : α} {x : AM β}
-    (h : SimR A lst r x) : x.run lst = .ok (A r, lst) := h
-
 /-! ## The lockstep outcome (task #97-P5-Core round 4)
 
 `AOut` over `AStateRel₀` and without `Ext` or a `WF` slot: what a Theorem-2

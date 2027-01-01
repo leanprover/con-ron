@@ -222,10 +222,11 @@ theorem caches_empty {rc : arena.core_state.Caches}
   obtain ⟨m8, hm8, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨m9, hm9, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨m10, hm10, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m11, hm11, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have h' := Result.ok_injective h
   subst h'
-  obtain ⟨r9, i9⟩ := mode_memos_empty hm9
-  obtain ⟨r10, i10⟩ := loop_state_empty hm10
+  obtain ⟨r10, i10⟩ := mode_memos_empty hm10
+  obtain ⟨r11, i11⟩ := loop_state_empty hm11
   obtain ⟨i0, -, n0⟩ := ConRon.Refine.HashMap2.new_refines
     (HashableInst := arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable) hm
   obtain ⟨i1, -, n1⟩ := ConRon.Refine.HashMap2.new_refines
@@ -237,13 +238,15 @@ theorem caches_empty {rc : arena.core_state.Caches}
   obtain ⟨i4, -, n4⟩ := ConRon.Refine.HashMap2.new_refines
     (HashableInst := arena.core_state.NLsKey.Insts.Con_ron_coreRonHashmapHashable) hm4
   obtain ⟨i5, -, n5⟩ := ConRon.Refine.HashMap2.new_refines
-    (HashableInst := arena.core_state.NNLsKey.Insts.Con_ron_coreRonHashmapHashable) hm5
-  obtain ⟨i6, s6, n6⟩ := ConRon.Refine.HashMap2.new_refines
-    (HashableInst := arena.handle.LIdx.Insts.Con_ron_coreRonHashmapHashable) hm6
+    (HashableInst := arena.core_state.NLsNKey.Insts.Con_ron_coreRonHashmapHashable) hm5
+  obtain ⟨i6, -, n6⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.core_state.NNLsKey.Insts.Con_ron_coreRonHashmapHashable) hm6
   obtain ⟨i7, s7, n7⟩ := ConRon.Refine.HashMap2.new_refines
-    (HashableInst := arena.handle.NIdx.Insts.Con_ron_coreRonHashmapHashable) hm7
+    (HashableInst := arena.handle.LIdx.Insts.Con_ron_coreRonHashmapHashable) hm7
   obtain ⟨i8, s8, n8⟩ := ConRon.Refine.HashMap2.new_refines
-    (HashableInst := arena.handle.LsIdx.Insts.Con_ron_coreRonHashmapHashable) hm8
+    (HashableInst := arena.handle.NIdx.Insts.Con_ron_coreRonHashmapHashable) hm8
+  obtain ⟨i9, s9, n9⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.handle.LsIdx.Insts.Con_ron_coreRonHashmapHashable) hm9
   refine ⟨⟨ConRon.Refine.HashMap2.RelOn_empty n0, ConRon.Refine.HashMap2.RelOn_empty n0,
       ConRon.Refine.HashMap2.RelOn_empty n0, ConRon.Refine.HashMap2.RelOn_empty n0,
       ConRon.Refine.HashMap2.RelOn_empty n0,
@@ -251,11 +254,12 @@ theorem caches_empty {rc : arena.core_state.Caches}
       ConRon.Refine.HashMap2.RelOn_empty n2, ConRon.Refine.HashMap2.RelOn_empty n3,
       ConRon.Refine.HashMap2.RelOn_empty n4, ConRon.Refine.HashMap2.RelOn_empty n4,
       ConRon.Refine.HashMap2.RelOn_empty n5, ConRon.Refine.HashMap2.RelOn_empty n6,
-      ConRon.Refine.HashMap2.RelOn_empty n7, ConRon.Refine.HashMap2.RelOn_empty n8, r9, r10⟩,
-    ⟨i0, i0, i0, i0, i0, i1, i2, i3, i4, i4, i5, i6, i7, i8, ?_, ?_, ?_, i9, i10⟩⟩
-  · intro p hp; rw [s6] at hp; cases hp
+      ConRon.Refine.HashMap2.RelOn_empty n7, ConRon.Refine.HashMap2.RelOn_empty n8,
+      ConRon.Refine.HashMap2.RelOn_empty n9, r10, r11⟩,
+    ⟨i0, i0, i0, i0, i0, i1, i2, i3, i4, i4, i5, i6, i7, i8, i9, ?_, ?_, ?_, i10, i11⟩⟩
   · intro p hp; rw [s7] at hp; cases hp
   · intro p hp; rw [s8] at hp; cases hp
+  · intro p hp; rw [s9] at hp; cases hp
 
 /-- **`InitRel`, discharged** (task #97-COMPOSE's mismatch 2): the binary's
 start state — `AState::init(EStore::empty())` read through

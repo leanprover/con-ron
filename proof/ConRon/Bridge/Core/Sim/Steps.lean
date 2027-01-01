@@ -236,6 +236,7 @@ theorem CRel.ofRead {s' : AState} (h : CRel env fe s cs)
     (hp : s'.pins = s.pins) : CRel env fe s' cs where
   checkOK := ⟨hst, ⟨by rw [hc]; exact h.twin.lvlEq.mono hx, by rw [hc]; exact h.twin.lvlsEq.mono hx,
       by rw [hc]; exact h.twin.constTy.mono hx, by rw [hc]; exact h.twin.constVal.mono hx,
+      by rw [hc]; exact h.twin.constBody.mono hx,
       by rw [hc]; exact h.twin.ruleBody.mono hx, hL, hN, hLs,
       by rw [hc]; exact h.twin.knot.mono hx⟩, h.pins.mono hx hp, h.ienv.mono hx, trivial⟩
   con := h.con
@@ -477,6 +478,30 @@ theorem constTyAt_sim (hs : CRel env fe s cs) {cv : IConstantVal} {us : LsIdx}
       constVal := Core.ConstValCacheOK.insert hs'.twin.constVal (RelMono.mono h hn : DenN _ _ _)
         (RelMono.mono h hus : DenLs _ _ _) hf hx }
 
+@[sim] theorem constBodyAt_sim (hs : CRel env fe s cs) {n : NIdx} {lps : List NIdx} {value : EIdx}
+    {us : LsIdx} {ls : List Level} {nm : ConLeche.Name} {cv : ConstantVal} {val : Expr}
+    {hint : ReducibilityHint} (hf : env.find? nm = some (.defnInfo cv val hint))
+    (hn : DenN s.store n nm) (hlps : ListRel DenN s.store lps cv.levelParams)
+    (hv : DenE s.store value val) (hus : DenLs s.store us ls) (j : Nat) :
+    Sim env fe DenE s cs (constBodyAt n lps value us j)
+      (pure ((val.instantiateLevelParams cv.levelParams ls).lamBody j)) := by
+  refine pureMemo_sim (look := s.caches.constBodyC[(n, us, j)]?)
+    (m := do let body ← lamBody j value; instLPFast coreWalkFuel lps us body)
+    (upd := fun s r => { s with caches := { s.caches with
+      constBodyC := s.caches.constBodyC.insert (n, us, j) r } })
+    ?_ ?_ hs (fun x hx => ?_) ?_ fun x s' hx hs' h => ⟨rfl, rfl, ?_⟩
+  · unfold constBodyAt; twin_probe
+  · intro h; unfold constBodyAt; simp only [bind_assoc]; twin_probe
+  · obtain ⟨nm', ls', cv', val', hint', h1, h2, h3, h4⟩ := hs.twin.constBody _ _ hx
+    obtain rfl := Option.some.inj (h1.symm.trans hn)
+    obtain rfl := Option.some.inj (h2.symm.trans hus)
+    cases h3.symm.trans hf
+    exact h4
+  · rw [Expr.lamBody_instantiateLevelParams]; sim
+  · exact hs'.setTwin { hs'.twin with
+      constBody := Core.ConstBodyCacheOK.insert hs'.twin.constBody (RelMono.mono h hn : DenN _ _ _)
+        (RelMono.mono h hus : DenLs _ _ _) hf hx }
+
 @[sim] theorem ruleBodyAt_sim (hs : CRel env fe s cs) {c j : NIdx} {lps : List NIdx} {rhs : EIdx}
     {rP nf : Nat} {us : LsIdx} {ls : List Level} {cn jn : ConLeche.Name} {cv : ConstantVal}
     {mI : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
@@ -546,6 +571,13 @@ theorem Cn.of_triple {β : Type} {c : Cached.CheckCM β} {b : β} (hs : CRel env
     Cn env fe s cs (Cached.constValAtM (mkFEnv env) n₀ nm ls)
       (val.instantiateLevelParams cv.levelParams ls) :=
   .of_triple hs (Cached.constValAtM_spec_of_find hs.con hf)
+
+@[sim] theorem constBodyAtM_cn (hs : CRel env fe s cs) {nm : ConLeche.Name} {ls : List Level}
+    {cv : ConstantVal} {val : Expr} {hint : ReducibilityHint}
+    (hf : env.find? nm = some (.defnInfo cv val hint)) (j : Nat) :
+    Cn env fe s cs (Cached.constBodyAtM (mkFEnv env) nm ls j)
+      ((val.instantiateLevelParams cv.levelParams ls).lamBody j) :=
+  .of_triple hs (Cached.constBodyAtM_spec_of_find hs.con j hf)
 
 @[sim] theorem ruleBodyAtM_cn (hs : CRel env fe s cs) {c₀ j₀ c j : ConLeche.Name} {ls : List Level}
     {cv : ConstantVal} {mI rP : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}

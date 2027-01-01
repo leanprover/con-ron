@@ -80,6 +80,7 @@ theorem CacheOK.ofReadbackFrame {knot : KnotInv} {env : Env} {s s' : AState}
   lvlsEq := by rw [hf.caches, hf.store]; exact h.lvlsEq
   constTy := by rw [hf.caches, hf.store]; exact h.constTy
   constVal := by rw [hf.caches, hf.store]; exact h.constVal
+  constBody := by rw [hf.caches, hf.store]; exact h.constBody
   ruleBody := by rw [hf.caches, hf.store]; exact h.ruleBody
   readL := hf.readL h.readL
   readN := hf.readN h.readN

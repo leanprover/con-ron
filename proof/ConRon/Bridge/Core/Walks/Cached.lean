@@ -175,6 +175,29 @@ theorem ConstValCacheOK.insert {tbl : Std.HashMap (NIdx × LsIdx) EIdx}
     next => exact ht k j hl
   exact key _ h
 
+/-- con-leche: none — the definition-body cache's insert, at the THREE-part key. -/
+theorem ConstBodyCacheOK.insert {tbl : Std.HashMap (NIdx × LsIdx × Nat) EIdx}
+    {st : EStore} (h : ConstBodyCacheOK env tbl st) {n : NIdx} {us : LsIdx} {j : Nat}
+    {i : EIdx} {nm : ConLeche.Name} {ls : List Level} {cv : ConstantVal}
+    {value : Expr} {hint : ReducibilityHint}
+    (hn : denoteN st.ns n = some nm) (hus : denoteLs st.lss us = some ls)
+    (hf : env.find? nm = some (.defnInfo cv value hint))
+    (hi : denoteE st i = some ((value.instantiateLevelParams cv.levelParams ls).lamBody j)) :
+    ConstBodyCacheOK env
+      (tbl.insert (n, us, j) i) st := by
+  have key : ∀ (t : Std.HashMap (NIdx × LsIdx × Nat) EIdx),
+      ConstBodyCacheOK env t st →
+      ConstBodyCacheOK env (t.insert (n, us, j) i) st := by
+    intro t ht k x hl
+    rw [Std.HashMap.getElem?_insert] at hl
+    split at hl
+    next hbeq =>
+      cases hl
+      obtain rfl := eq_of_beq hbeq
+      exact ⟨nm, ls, cv, value, hint, hn, hus, hf, hi⟩
+    next => exact ht k x hl
+  exact key _ h
+
 /-- con-leche: none — the ι rule right-hand-side cache's insert, at the
 THREE-part key. -/
 theorem RuleBodyCacheOK.insert
@@ -456,6 +479,7 @@ theorem CheckOK.ofInstLP {s₀ s' : AState} (hok : CheckOK knot env fe s₀)
       lvlsEq := by rw [hc]; exact hok.caches.lvlsEq.mono hx
       constTy := by rw [hc]; exact hok.caches.constTy.mono hx
       constVal := by rw [hc]; exact hok.caches.constVal.mono hx
+      constBody := by rw [hc]; exact hok.caches.constBody.mono hx
       ruleBody := by rw [hc]; exact hok.caches.ruleBody.mono hx
       readL := hL
       readN := hN
@@ -725,6 +749,7 @@ section Census
 #print axioms LvlsEqCacheOK.insert
 #print axioms ConstTyCacheOK.insert
 #print axioms ConstValCacheOK.insert
+#print axioms ConstBodyCacheOK.insert
 #print axioms RuleBodyCacheOK.insert
 #print axioms CacheOK.insertLvlEq
 #print axioms CacheOK.insertLvlsEq

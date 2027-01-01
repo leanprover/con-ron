@@ -180,7 +180,7 @@ list's head.*  So the substituting walks' argument vectors are `Array EIdx` in
 PUSH order: con-leche's `vs[j - d]`, the innermost binder's argument first, is
 this array's entry `j - d` FROM THE END. -/
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:178-181 pushRange — copy `xs[i], …,
+/-- con-leche: ConLeche/Cached/CoreC.lean:210-213 pushRange — copy `xs[i], …,
 xs[k-1]` onto `out`, in order: the range read in place. -/
 def eidxCopyUpto (xs : Array EIdx) (k i : Nat) (out : Array EIdx) : Array EIdx :=
   if h : i < k ∧ i < xs.size then
@@ -1370,7 +1370,22 @@ def lamBody : Nat → EIdx → AM EIdx
       | some (_, b) => lamBody k b
     else pure h
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:871-877 stripLams — strip `k`
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:871-874 leadingLams — **the number
+of leading λs, counted up to `m`**: con-leche's `min (leadingLams h) m`, which
+is all the unfolding asks of it (`min k m` at `m` arguments), walking at most
+`m` binders.  Structural on `m`, so no fuel. -/
+def lamsUpto : Nat → EIdx → AM Nat
+  | 0, _ => pure 0
+  | m + 1, h => do
+    if h.tag == ETag.lam then
+      match ← viewBind h with
+      | none => failDanglingE
+      | some (_, b) => do
+        let k ← lamsUpto m b
+        pure (k + 1)
+    else pure 0
+
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:885-891 stripLams — strip `k`
 leading λs.  The recursion is structural on `k`, so no fuel. -/
 def stripLams : Nat → EIdx → AM (Option (List EIdx × EIdx))
   | 0, h => pure (some ([], h))
@@ -1385,7 +1400,7 @@ def stripLams : Nat → EIdx → AM (Option (List EIdx × EIdx))
         | none => pure none
     else pure none
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:879-885 stripPis — strip `k`
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:893-899 stripPis — strip `k`
 leading `∀`s. -/
 def stripPis : Nat → EIdx → AM (Option (List EIdx × EIdx))
   | 0, h => pure (some ([], h))
@@ -1400,7 +1415,7 @@ def stripPis : Nat → EIdx → AM (Option (List EIdx × EIdx))
         | none => pure none
     else pure none
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:887-891 piResult — the body of a
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:901-905 piResult — the body of a
 syntactic `∀`-telescope. -/
 def piResult : Nat → EIdx → AM EIdx
   | 0, _ => fail (.internal "fuel exhausted: piResult")
@@ -1412,7 +1427,7 @@ def piResult : Nat → EIdx → AM EIdx
       | some (_, b) => piResult fuel b
     else pure h
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:911-916 fvarTypeD — the type
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:925-930 fvarTypeD — the type
 annotation of a free-variable leaf (the expression itself otherwise). -/
 def fvarTypeD (h : EIdx) : AM EIdx := do
   -- tag first, then the annotation projection (task #97-T2-LOCKSTEP, D1)
@@ -1422,7 +1437,7 @@ def fvarTypeD (h : EIdx) : AM EIdx := do
     | some ty => pure ty
   else pure h
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:918-926 instSpine — instantiate
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:932-940 instSpine — instantiate
 a telescope-context expression at an argument spine. -/
 def instSpine (fuel : Nat) : List EIdx → Nat → EIdx → AM EIdx
   | [], _, e => pure e
@@ -1940,7 +1955,7 @@ the two have separate memo tables.  `vs` is in PUSH order, as
 
 mutual
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:939-959 instantiateLift
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:953-973 instantiateLift
 con-leche: ConLeche/Cached/ExprOpsC.lean:472-505 instantiateLiftXP
 Replace `bvar (d + j)` by value `j` lifted past the `d` binders crossed, and
 lower the variables above the values by their count, with con-leche's own

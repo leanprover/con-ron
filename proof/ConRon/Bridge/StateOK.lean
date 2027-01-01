@@ -361,6 +361,18 @@ the clause names it. -/
       env.find? nm = some (.defnInfo cv value hint) ∧
       denoteE st i = some (value.instantiateLevelParams cv.levelParams ls)
 
+/-- con-leche: ConLeche/Verify/Cached/SimC.lean:233 PureTablesOK (the `constBody` clause) — the
+same for the BODY of a stored definition's value under the key's count of
+leading λs, at the key's universe arguments: the level-instantiated value's
+`Expr.lamBody`, as con-leche's clause states it. -/
+@[expose] def ConstBodyCacheOK (env : Env) (tbl : Std.HashMap (NIdx × LsIdx × Nat) EIdx)
+    (st : EStore) : Prop :=
+  ∀ (k : NIdx × LsIdx × Nat) (i : EIdx), tbl[k]? = some i →
+    ∃ nm ls cv value hint,
+      denoteN st.ns k.1 = some nm ∧ denoteLs st.lss k.2.1 = some ls ∧
+      env.find? nm = some (.defnInfo cv value hint) ∧
+      denoteE st i = some ((value.instantiateLevelParams cv.levelParams ls).lamBody k.2.2)
+
 /-- con-leche: ConLeche/Verify/Cached/SimC.lean:241-244 RecRule.foldedBody — an
 ι rule read for its ι step: its right-hand side's body under its
 `rulePrefix + nfields` λs (`Expr.lamBody`) at the recursor's universe
@@ -404,6 +416,7 @@ structure CacheOK (k : KnotInv) (env : Env) (s : AState) : Prop where
   lvlsEq : LvlsEqCacheOK s.caches.lvlsEqC s.store
   constTy : ConstTyCacheOK env s.caches.constTyC s.store
   constVal : ConstValCacheOK env s.caches.constValC s.store
+  constBody : ConstBodyCacheOK env s.caches.constBodyC s.store
   ruleBody : RuleBodyCacheOK env s.caches.ruleBodyC s.store
   readL : ReadLCacheOK s.caches.readLC s.store
   readN : ReadNCacheOK s.caches.readNC s.store
@@ -928,6 +941,15 @@ theorem ConstValCacheOK.mono {env : Env}
   exact ⟨nm, ls, cv, value, hint, denoteN_ext h1 hx, denoteLs_ext h2 hx, h3,
     denote_ext h4 hx⟩
 
+theorem ConstBodyCacheOK.mono {env : Env}
+    {tbl : Std.HashMap (NIdx × LsIdx × Nat) EIdx} {st st' : EStore}
+    (h : ConstBodyCacheOK env tbl st) (hx : Ext st st') :
+    ConstBodyCacheOK env tbl st' := by
+  intro k i hk
+  obtain ⟨nm, ls, cv, value, hint, h1, h2, h3, h4⟩ := h k i hk
+  exact ⟨nm, ls, cv, value, hint, denoteN_ext h1 hx, denoteLs_ext h2 hx, h3,
+    denote_ext h4 hx⟩
+
 theorem RuleBodyCacheOK.mono {env : Env}
     {tbl : Std.HashMap (NIdx × NIdx × LsIdx) EIdx} {st st' : EStore}
     (h : RuleBodyCacheOK env tbl st) (hx : Ext st st') :
@@ -962,6 +984,7 @@ theorem CacheOK.mono {k : KnotInv} {env : Env} {s s' : AState}
   lvlsEq := by rw [hc]; exact h.lvlsEq.mono hx
   constTy := by rw [hc]; exact h.constTy.mono hx
   constVal := by rw [hc]; exact h.constVal.mono hx
+  constBody := by rw [hc]; exact h.constBody.mono hx
   ruleBody := by rw [hc]; exact h.ruleBody.mono hx
   readL := by rw [hc]; exact h.readL.mono hx
   readN := by rw [hc]; exact h.readN.mono hx
@@ -1116,6 +1139,7 @@ theorem CacheOK.monoF {k : KnotInv} {env : Env} {s s' : AState}
   lvlsEq := by rw [hf.caches]; exact h.lvlsEq.mono hx
   constTy := by rw [hf.caches]; exact h.constTy.mono hx
   constVal := by rw [hf.caches]; exact h.constVal.mono hx
+  constBody := by rw [hf.caches]; exact h.constBody.mono hx
   ruleBody := by rw [hf.caches]; exact h.ruleBody.mono hx
   readL := hf.readL h.readL
   readN := hf.readN h.readN
