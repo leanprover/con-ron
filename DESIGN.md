@@ -77944,8 +77944,9 @@ core computes `headBetaC`).
   `const_val_at_ls`/`const_body_at_ls` by `lockstep_a1` over their probes and writes; the unfolding and its
   helpers by `lockstep_c2` (`Core/LS/Unfold.lean`).  The old hand proof of `unfold_definition` (the
   transcriptions in `Core/Arms/Delta.lean`, `const_val_at_refines`, `Probes.lean`'s
-  `const_val_probe_abs`/`const_val_set_rel`, the spine readers at `AStateRel₀`) is deleted: nothing else
-  used it.
+  `const_val_probe_abs`/`const_val_set_rel`, the spine readers at `AStateRel₀`, and `Specs.lean`'s
+  `view_app_run₀`/`arena_fail_run`/`failDanglingE_errSim`, `Shape.lean`'s `SimR.apply`) is deleted: nothing
+  else used it (the dead-census gate).
 
 **Verdicts.**  `diff-e2e.sh` (`--verified --jobs=1`), this branch's binary at the new pin: 928/928 agree,
 display 7/7, command lines 18/18; master's binary at the new pin the same.  `diff-e2e.sh` carries

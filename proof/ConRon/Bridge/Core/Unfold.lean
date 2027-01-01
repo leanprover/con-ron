@@ -130,9 +130,10 @@ attribute [sim] lamsUpto_sim
 attribute [local sim_simp] Expr.numArgs_eq_length
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:62-64 instRevRangeAt — at closed values, the plain bulk
-substitution. -/
+substitution.  By `by rfl`, not `rfl`: a `simp` step through an `rfl` lemma leaves no trace in the proof
+term, and the dead-census gate then counts the lemma unused. -/
 @[sim_simp] theorem instRevRangeAt_closed (t : Expr) (A : Array Expr) (a b : Nat) :
-    Cached.instRevRangeAt false t A a b = t.instantiateRevRange A a b := rfl
+    Cached.instRevRangeAt false t A a b = t.instantiateRevRange A a b := by rfl
 
 /-- con-leche: none — con-leche's last arm tests inside its answer, the twin's before it. -/
 theorem pure_some_ite {c : Prop} [Decidable c] (a b : Expr) :

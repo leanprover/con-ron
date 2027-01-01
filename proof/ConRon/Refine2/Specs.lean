@@ -1331,17 +1331,6 @@ Task #97-T2-LOCKSTEP: the `₀` lemmas are the statements; a deprecated `AOut`/
 memo or cache write — those facts are the pre-state's `StoreWF` and
 `Ext.refl`, which is all these two say. -/
 
-/-- `arena::monad::view_app` against `Arena.viewApp`. -/
-@[grind →] theorem view_app_run₀ {pers st lst} (hrel : AStateRel₀ pers st lst)
-    {h : arena.handle.EIdx} {o}
-    (hrun : arena.monad.view_app pers st h = ok o) :
-    SimR (Option.map absPairE) lst o (Arena.viewApp (absEIdx h)) := by
-  rw [arena.monad.view_app] at hrun
-  show (Arena.viewApp (absEIdx h)).run lst = _
-  rw [show (Arena.viewApp (absEIdx h)).run lst
-        = .ok (lst.store.viewApp (absEIdx h), lst) from rfl,
-    estore_view_app_abs hrel.store hrun]
-
 /-- `arena::monad::view_const` against `Arena.viewConst`. -/
 @[grind →] theorem view_const_run₀ {pers st lst} (hrel : AStateRel₀ pers st lst)
     {h : arena.handle.EIdx} {o}
@@ -1386,17 +1375,6 @@ of `view` (task #97-P6-10), and their `AErrSim` is `internal`. -/
     (hrun : arena.monad.fail T e = ok o) : o = .Err e := by
   rw [arena.monad.fail] at hrun
   exact (Result.ok_injective hrun).symm
-
-/-- The twin's `fail` throws, which is the whole of the error half. -/
-theorem arena_fail_run {γ : Type} (e : Arena.CheckError) (lst : AState) :
-    (Arena.fail e : AM γ).run lst = .error e := rfl
-
-/-- A Rust `Internal` decline is matched by the twin's `failDanglingE`. -/
-theorem failDanglingE_errSim {γ : Type} {v : alloc.vec.Vec Std.U32}
-    (lst : AState) :
-    AErrSim (kernel.core_types.CheckError.Internal v)
-      ((Arena.failDanglingE : AM γ).run lst) :=
-  AErrSim.internal (by rfl)
 
 /-! ### The memo probes
 
