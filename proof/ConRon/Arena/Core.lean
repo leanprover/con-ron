@@ -83,9 +83,10 @@ def headBeta (e : EIdx) : AM EIdx := do
   let j ← lamsUpto args.size v
   if j = 0 then pure e
   else do
+    let q := clampTo j args.size
     let b ← lamBody j v
-    let r ← instantiateRevRange coreWalkFuel b args 0 j 0
-    mkAppRange r args j args.size
+    let r ← instantiateRevRange coreWalkFuel b args 0 q 0
+    mkAppRange r args q args.size
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:50-55 headRedexC — `headBeta` at `r`,
 a definition's value `v` applied to arguments where there are no β steps at
@@ -126,10 +127,10 @@ def unfoldDefinitionAt (opn : Bool) (e : EIdx) (n : NIdx) (lps : List NIdx) (val
   else do
     let b ← constBodyAt n lps val us j
     let args := (← getAppArgs coreWalkFuel e).toArray
-    let r ← instantiateRevRange coreWalkFuel b args 0 j 0
+    let r ← instantiateRevRange coreWalkFuel b args 0 (clampTo j args.size) 0
     if m = j then pure (some r)
     else do
-      let r2 ← mkAppRange r args j m
+      let r2 ← mkAppRange r args (clampTo j args.size) (clampTo m args.size)
       pure (some r2)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:64-90 unfoldDefinitionI — unfold the
@@ -149,10 +150,12 @@ def unfoldDefinition (fe : IFEnv) (opn : Bool) (e : EIdx) : AM (Option EIdx) := 
     | .const n us =>
       match fe.find? n with
       | some (.defnInfo cv value _) => do
-        let usl ← viewLs us
-        if usl.length = cv.levelParams.length then
-          unfoldDefinitionAt opn e n cv.levelParams value us
-        else pure none
+        match ← viewLsLen us with
+        | none => failDanglingLs
+        | some usl =>
+          if usl = cv.levelParams.length then
+            unfoldDefinitionAt opn e n cv.levelParams value us
+          else pure none
       | _ => pure none
     | _ => pure none
   else pure none

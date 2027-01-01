@@ -46,6 +46,44 @@ theorem lamsUpto_sim : ∀ (m : Nat) {h : EIdx} {e : Expr} {s cs}, CRel env fe s
 
 attribute [sim] lamsUpto_sim
 
+/-- con-leche: none — the bulk substitution clamps its range's end to the array itself. -/
+@[sim_simp] theorem instantiateRevRange_clamp (fuel : Nat) (t : EIdx) (as : Array EIdx) (a i d : Nat) :
+    instantiateRevRange fuel t as a (clampTo i as.size) d = instantiateRevRange fuel t as a i d := by
+  unfold instantiateRevRange
+  have : (if clampTo i as.size < as.size then clampTo i as.size else as.size) =
+      if i < as.size then i else as.size := by
+    rw [clampTo_eq_min]
+    by_cases h : i < as.size
+    · rw [Nat.min_eq_left (Nat.le_of_lt h)]
+    · rw [Nat.min_eq_right (by omega), ite_eq_right h]; simp
+  simp only [this]
+
+/-- con-leche: none — an application range that starts past the array's end is empty. -/
+@[sim_simp] theorem mkAppRange_clamp_lo (f : EIdx) (as : Array EIdx) (i j : Nat) :
+    Arena.mkAppRange f as (clampTo i as.size) j = Arena.mkAppRange f as i j := by
+  by_cases h : i < as.size
+  · rw [clampTo_eq_min, Nat.min_eq_left (Nat.le_of_lt h)]
+  · rw [clampTo_eq_min, Nat.min_eq_right (by omega)]
+    unfold Arena.mkAppRange
+    rw [dite_eq_right (by omega), dite_eq_right (by omega)]
+
+/-- `instantiateRevRange_clamp` at an array made from a list, as `sim_simp` leaves it. -/
+@[sim_simp] theorem instantiateRevRange_clamp_list (fuel : Nat) (t : EIdx) (l : List EIdx)
+    (a i d : Nat) :
+    instantiateRevRange fuel t l.toArray a (clampTo i l.length) d =
+      instantiateRevRange fuel t l.toArray a i d := by
+  simpa using instantiateRevRange_clamp fuel t l.toArray a i d
+
+/-- `mkAppRange_clamp_lo` at an array made from a list. -/
+@[sim_simp] theorem mkAppRange_clamp_lo_list (f : EIdx) (l : List EIdx) (i j : Nat) :
+    Arena.mkAppRange f l.toArray (clampTo i l.length) j = Arena.mkAppRange f l.toArray i j := by
+  simpa using mkAppRange_clamp_lo f l.toArray i j
+
+/-- `mkAppRange_clamp` at an array made from a list. -/
+@[sim_simp] theorem mkAppRange_clamp_list (f : EIdx) (l : List EIdx) (i j : Nat) :
+    Arena.mkAppRange f l.toArray i (clampTo j l.length) = Arena.mkAppRange f l.toArray i j := by
+  simpa using mkAppRange_clamp f l.toArray i j
+
 /-- con-leche: ConLeche/Cached/CoreC.lean:42-48 headBetaC -/
 @[sim] theorem headBeta_sim (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
     Sim env fe DenE s cs (Arena.headBeta i) (pure (Cached.headBetaC e)) := by
@@ -54,6 +92,7 @@ attribute [sim] lamsUpto_sim
   refine Sim.read (getAppArgs_rd _ hs hi) fun as has => ?_
   have ha := argsArr_rel has
   dsimp only
+  simp only [instantiateRevRange_clamp, mkAppRange_clamp_lo]
   rw [ha.size]
   refine Sim.twin (lamsUpto_sim _ hs hv) fun j s₁ hj hs₁ hx _ => ?_
   cases hj
