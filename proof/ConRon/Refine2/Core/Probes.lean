@@ -245,31 +245,6 @@ theorem nls_key_abs {n : arena.handle.NIdx} {us : arena.handle.LsIdx}
   rw [dupId_nidx _ _ hx, dupId_lsidx _ _ hy]
   rfl
 
-/-- `arena::core::const_val_probe` against `lst.caches.constValC[·]?` — the
-delta step's memo, the seventh probe of the tier (task #97-P5-Core-2). -/
-theorem const_val_probe_abs (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) {k : arena.core_state.NLsKey}
-    {o : Option arena.handle.EIdx}
-    (hrun : arena.core.const_val_probe st k = ok o) :
-    o.map absEIdx = lst.caches.constValC[absNLsKey k]? := by
-  rw [arena.core.const_val_probe] at hrun
-  obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  have hto := ConRon.Refine.HashMap2.get_refines_wf nlsKey_eq2 hinv.caches.constValC
-    ConRon.Refine.HashMap2.KeysOk_true trivial hr
-  have hrelk := hrel.caches.constValC k trivial
-  rw [← hrelk, ← hto]
-  cases hrc : r with
-  | none =>
-    rw [hrc] at hrun
-    have h2 : (none : Option arena.handle.EIdx) = o := Result.ok_injective hrun
-    subst h2; rfl
-  | some r =>
-    rw [hrc] at hrun
-    obtain ⟨x, hx, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-    have h2 : some x = o := Result.ok_injective hrun
-    subst h2
-    rw [dupId_eidx _ _ hx]
-
 end Probes
 
 /-! ## The six memo writes
@@ -409,33 +384,6 @@ theorem defeq_set_run (hrel : AStateRel₀ pers st lst)
     rfl { hrel with caches := { hrel.caches with defeqC := h1 } }
     { hinv with caches := { hinv.caches with defeqC := h2 } }
 
-/-- **`arena::core::const_val_set`, as a STATE equation** (task
-#97-P5-Core-2).  The other six writes have a named twin (`Arena.whnfCoreSet`
-and its five siblings); the delta step's memo does not — the twin writes it
-INLINE in `constValAt` — so this one is stated as the pair of facts a caller
-actually consumes, and `const_val_at_refines` spells the twin's `do` block
-itself. -/
-theorem const_val_set_rel (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) {k : arena.core_state.NLsKey}
-    {r : arena.handle.EIdx} {st'}
-    (hrun : arena.core.const_val_set st k r = ok st') :
-    AStateRel₀ pers st'
-        { lst with caches := { lst.caches with
-          constValC := lst.caches.constValC.insert (absNLsKey k) (absEIdx r) } }
-      ∧ AStateInv pers st' := by
-  rw [arena.core.const_val_set] at hrun
-  obtain ⟨e1, he1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨p, hp, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨old, hm2⟩ := p
-  rw [dupId_eidx _ _ he1] at hp
-  have hst : st' = { st with caches := { st.caches with const_val_c := hm2 } } :=
-    (Result.ok_injective hrun).symm
-  subst hst
-  obtain ⟨h1, h2⟩ := memo_insert_step nlsKey_eq2 absNLsKey_inj
-    hinv.caches.constValC hrel.caches.constValC hp
-  exact ⟨{ hrel with caches := { hrel.caches with constValC := h1 } },
-    { hinv with caches := { hinv.caches with constValC := h2 } }⟩
-
 end Writes
 
 /-! ## The eager tower's memos, swapped in and back out
@@ -564,12 +512,6 @@ section Axioms
 
 /-- info: 'ConRon.Refine2.defeq_set_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms defeq_set_run
-
-/-- info: 'ConRon.Refine2.const_val_probe_abs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms const_val_probe_abs
-
-/-- info: 'ConRon.Refine2.const_val_set_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms const_val_set_rel
 
 end Axioms
 

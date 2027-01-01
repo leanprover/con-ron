@@ -1211,6 +1211,11 @@ theorem absNNLsKey_inj : Function.Injective absNNLsKey := by
   simp only [absNNLsKey, Prod.mk.injEq] at h
   simp [absNIdx_inj h.1, absNIdx_inj h.2.1, absLsIdx_inj h.2.2]
 
+theorem absNLsNKey_inj : Function.Injective absNLsNKey := by
+  rintro ⟨a, b, c⟩ ⟨d, e, f⟩ h
+  simp only [absNLsNKey, Prod.mk.injEq] at h
+  simp [absNIdx_inj h.1, absLsIdx_inj h.2.1, UScalar.eq_of_val_eq h.2.2]
+
 @[lockstep] theorem lidx_pair_ls (u v : arena.handle.LIdx) :
     LSP (arena.core_state.lidx_pair u v)
       (fun k => TwinEq (absLIdx u, absLIdx v) (absLIdxPair k)) := by
@@ -1246,6 +1251,16 @@ theorem absNNLsKey_inj : Function.Injective absNNLsKey := by
   obtain ⟨z, hz, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases Result.ok_injective h
   rw [dupId_nidx _ _ hx, dupId_nidx _ _ hy, dupId_lsidx _ _ hz]; rfl
+
+@[lockstep] theorem nlsn_key_ls (n : arena.handle.NIdx) (us : arena.handle.LsIdx) (j : Std.U64) :
+    LSP (arena.core_state.nlsn_key n us j)
+      (fun k => TwinEq (absNIdx n, absLsIdx us, absU j) (absNLsNKey k)) := by
+  intro k h
+  rw [arena.core_state.nlsn_key] at h
+  obtain ⟨x, hx, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨y, hy, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases Result.ok_injective h
+  rw [dupId_nidx _ _ hx, dupId_lsidx _ _ hy]; rfl
 
 @[lockstep] theorem lvl_eq_probe_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (k : arena.core_state.LIdxPair) :
@@ -1348,6 +1363,43 @@ theorem absNNLsKey_inj : Function.Injective absNNLsKey := by
   exact ⟨(), _, rfl, trivial, { hrel with caches := { hrel.caches with constTyC := h1 } },
     { hinv with caches := { hinv.caches with constTyC := h2 } }⟩
 
+@[lockstep] theorem const_val_probe_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (k : arena.core_state.NLsKey) :
+    LSP (arena.core.const_val_probe st k)
+      (fun o => TwinEq (lst.caches.constValC[absNLsKey k]?) (o.map absEIdx)) := by
+  intro o hrun
+  rw [arena.core.const_val_probe] at hrun
+  obtain ⟨q, hq, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hto := ConRon.Refine.HashMap2.get_refines_wf nlsKey_eq2 hinv.caches.constValC
+    ConRon.Refine.HashMap2.KeysOk_true trivial hq
+  have hrelk := hrel.caches.constValC k trivial
+  show lst.caches.constValC[absNLsKey k]? = o.map absEIdx
+  rw [← hrelk, ← hto]
+  cases q with
+  | none => cases Result.ok_injective hrun; rfl
+  | some x =>
+    obtain ⟨y, hy, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    cases Result.ok_injective hrun
+    rw [dupId_eidx _ _ hy]
+
+@[lockstep] theorem const_val_set_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (k : arena.core_state.NLsKey) (r : arena.handle.EIdx) :
+    LSW pers (arena.core.const_val_set st k r) lst
+      (set { lst with caches := { lst.caches with constValC := lst.caches.constValC.insert (absNLsKey k) (absEIdx r) } } : AM Unit) := by
+  intro st' hrun
+  rw [arena.core.const_val_set] at hrun
+  obtain ⟨e1, he1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨p, hp, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨old, hm2⟩ := p
+  rw [dupId_eidx _ _ he1] at hp
+  have hst : st' = { st with caches := { st.caches with const_val_c := hm2 } } :=
+    (Result.ok_injective hrun).symm
+  subst hst
+  obtain ⟨h1, h2⟩ := memo_insert_step nlsKey_eq2 absNLsKey_inj
+    hinv.caches.constValC hrel.caches.constValC hp
+  exact ⟨(), _, rfl, trivial, { hrel with caches := { hrel.caches with constValC := h1 } },
+    { hinv with caches := { hinv.caches with constValC := h2 } }⟩
+
 @[lockstep] theorem rule_body_probe_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (k : arena.core_state.NNLsKey) :
     LSP (arena.core.rule_body_probe st k)
@@ -1384,6 +1436,43 @@ theorem absNNLsKey_inj : Function.Injective absNNLsKey := by
     hinv.caches.ruleBodyC hrel.caches.ruleBodyC hp
   exact ⟨(), _, rfl, trivial, { hrel with caches := { hrel.caches with ruleBodyC := h1 } },
     { hinv with caches := { hinv.caches with ruleBodyC := h2 } }⟩
+
+@[lockstep] theorem const_body_probe_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (k : arena.core_state.NLsNKey) :
+    LSP (arena.core.const_body_probe st k)
+      (fun o => TwinEq (lst.caches.constBodyC[absNLsNKey k]?) (o.map absEIdx)) := by
+  intro o hrun
+  rw [arena.core.const_body_probe] at hrun
+  obtain ⟨q, hq, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hto := ConRon.Refine.HashMap2.get_refines_wf nlsnKey_eq2 hinv.caches.constBodyC
+    ConRon.Refine.HashMap2.KeysOk_true trivial hq
+  have hrelk := hrel.caches.constBodyC k trivial
+  show lst.caches.constBodyC[absNLsNKey k]? = o.map absEIdx
+  rw [← hrelk, ← hto]
+  cases q with
+  | none => cases Result.ok_injective hrun; rfl
+  | some x =>
+    obtain ⟨y, hy, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    cases Result.ok_injective hrun
+    rw [dupId_eidx _ _ hy]
+
+@[lockstep] theorem const_body_set_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (k : arena.core_state.NLsNKey) (r : arena.handle.EIdx) :
+    LSW pers (arena.core.const_body_set st k r) lst
+      (set { lst with caches := { lst.caches with constBodyC := lst.caches.constBodyC.insert (absNLsNKey k) (absEIdx r) } } : AM Unit) := by
+  intro st' hrun
+  rw [arena.core.const_body_set] at hrun
+  obtain ⟨e1, he1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨p, hp, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨old, hm2⟩ := p
+  rw [dupId_eidx _ _ he1] at hp
+  have hst : st' = { st with caches := { st.caches with const_body_c := hm2 } } :=
+    (Result.ok_injective hrun).symm
+  subst hst
+  obtain ⟨h1, h2⟩ := memo_insert_step nlsnKey_eq2 absNLsNKey_inj
+    hinv.caches.constBodyC hrel.caches.constBodyC hp
+  exact ⟨(), _, rfl, trivial, { hrel with caches := { hrel.caches with constBodyC := h1 } },
+    { hinv with caches := { hinv.caches with constBodyC := h2 } }⟩
 
 /-! ## Vector copies and cursors (Rust-only steps) -/
 

@@ -42,8 +42,8 @@ too: `AOut₀` does not mention the state a call started in.
 ## What was still `sorry`, and why the cut is here
 
 (Everything below is closed since task #97-P5-Core rounds 5–6.)
-`unfold_definition_refines` **closed** at task #97-P5-Core-2 and moved to
-`Core/Arms/Delta.lean`.  What is left of the `whnf` loop is `reduce_nat` —
+`unfold_definition` **closed** at task #97-P5-Core-2, in lockstep since task
+#230 (`Core/LS/Unfold.lean`).  What is left of the `whnf` loop is `reduce_nat` —
 the fifteen `natOp*` guards and `natOpResult`'s dispatch, a body of its own
 and not a step of the loop — and the whole `defeq` body, with its ≈ 40
 helpers.  Nothing about the LOOP depends on either: taken as hypotheses, the

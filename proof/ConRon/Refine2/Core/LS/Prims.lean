@@ -113,14 +113,6 @@ Each wrapper's `hx : ExprOpsHyp pers` premise is closed from the context by
         (absU depth) (absEIdx e)) :=
   LS.ofSim₀ fun _ h => ensure_sort_refines hk hrel hinv hctx hf h
 
-@[lockstep] theorem unfold_definition_ls {pers st fe lfe e lst}
-    (hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hctx : CoreCtx pers fe lfe) :
-    LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.unfold_definition pers st fe e) lst
-      (unfoldDefinition lfe (absEIdx e)) :=
-  LS.ofSim₀ fun _ h => unfold_definition_refines hx hrel hinv hctx h
-
 /-! ## The projection-table lookups -/
 
 theorem i_proj_table_entry_abs {tbl : arena.env.IProjTable} {i : Std.U64}

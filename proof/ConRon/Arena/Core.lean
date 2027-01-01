@@ -127,10 +127,11 @@ def unfoldDefinitionAt (opn : Bool) (e : EIdx) (n : NIdx) (lps : List NIdx) (val
   else do
     let b ← constBodyAt n lps val us j
     let args := (← getAppArgs coreWalkFuel e).toArray
-    let r ← instantiateRevRange coreWalkFuel b args 0 (clampTo j args.size) 0
+    let q := clampTo j args.size
+    let r ← instantiateRevRange coreWalkFuel b args 0 q 0
     if m = j then pure (some r)
     else do
-      let r2 ← mkAppRange r args (clampTo j args.size) (clampTo m args.size)
+      let r2 ← mkAppRange r args q (clampTo m args.size)
       pure (some r2)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:64-90 unfoldDefinitionI — unfold the

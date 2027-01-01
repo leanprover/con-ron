@@ -56,6 +56,7 @@ noncomputable instance : DecidableEq arena.core_state.LIdxPair := Classical.decE
 noncomputable instance : DecidableEq arena.core_state.LsIdxPair := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.NLsKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.NNLsKey := Classical.decEq _
+noncomputable instance : DecidableEq arena.core_state.NLsNKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.SpecKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.core_state.FiredKey := Classical.decEq _
 noncomputable instance : DecidableEq arena.handle.EIdx := Classical.decEq _
@@ -79,13 +80,15 @@ def absNLsKey (k : arena.core_state.NLsKey) : NIdx × LsIdx :=
   (absNIdx k.n, absLsIdx k.us)
 def absNNLsKey (k : arena.core_state.NNLsKey) : NIdx × NIdx × LsIdx :=
   (absNIdx k.rec_name, absNIdx k.ctor, absLsIdx k.us)
+def absNLsNKey (k : arena.core_state.NLsNKey) : NIdx × LsIdx × Nat :=
+  (absNIdx k.n, absLsIdx k.us, absU k.j)
 
 def absSpecKey (k : arena.core_state.SpecKey) : Nat × NIdx × Nat :=
   (absU k.i, absNIdx k.n, absU k.j)
 def absFiredKey (k : arena.core_state.FiredKey) : Nat × NIdx := (absU k.i, absNIdx k.n)
 
 attribute [simp] absEIdxNat absEIdxPair absLIdxPair absLsIdxPair absNLsKey
-  absNNLsKey absSpecKey absFiredKey
+  absNNLsKey absNLsNKey absSpecKey absFiredKey
 
 theorem eidxNat_eq2 :
     Eq2Fwd arena.monad.EIdxNat.Insts.Con_ron_coreRonHashmapEq2
@@ -145,6 +148,17 @@ theorem nnlsKey_eq2 :
   intro a b c _ _ h
   obtain ⟨⟨w1⟩, ⟨w2⟩, ⟨w3⟩⟩ := a; obtain ⟨⟨w4⟩, ⟨w5⟩, ⟨w6⟩⟩ := b
   simp only [arena.core_state.NNLsKey.Insts.Con_ron_coreRonHashmapEq2.eq2,
+    arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2,
+    arena.handle.LsIdx.Insts.Con_ron_coreRonHashmapEq2.eq2, bind_ok] at h
+  grind
+
+theorem nlsnKey_eq2 :
+    Eq2Fwd arena.core_state.NLsNKey.Insts.Con_ron_coreRonHashmapEq2
+      (fun _ : arena.core_state.NLsNKey => True) := by
+  apply eq2Fwd_of_iff
+  intro a b c _ _ h
+  obtain ⟨⟨w1⟩, ⟨w2⟩, j⟩ := a; obtain ⟨⟨w3⟩, ⟨w4⟩, j'⟩ := b
+  simp only [arena.core_state.NLsNKey.Insts.Con_ron_coreRonHashmapEq2.eq2,
     arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2,
     arena.handle.LsIdx.Insts.Con_ron_coreRonHashmapEq2.eq2, bind_ok] at h
   grind
@@ -351,6 +365,7 @@ structure CachesRel (rc : arena.core_state.Caches) (lc : Caches) : Prop where
   lvlsEqC : RelOn (fun _ => True) rc.lvls_eq_c lc.lvlsEqC absLsIdxPair id
   constTyC : RelOn (fun _ => True) rc.const_ty_c lc.constTyC absNLsKey absEIdx
   constValC : RelOn (fun _ => True) rc.const_val_c lc.constValC absNLsKey absEIdx
+  constBodyC : RelOn (fun _ => True) rc.const_body_c lc.constBodyC absNLsNKey absEIdx
   ruleBodyC : RelOn (fun _ => True) rc.rule_body_c lc.ruleBodyC absNNLsKey absEIdx
   readLC : RelOn (fun _ => True) rc.read_l_c lc.readLC absLIdx
     ConRon.Refine.absLevel
@@ -381,6 +396,8 @@ structure CachesInv (rc : arena.core_state.Caches) : Prop where
     rc.const_ty_c
   constValC : Inv arena.core_state.NLsKey.Insts.Con_ron_coreRonHashmapHashable
     rc.const_val_c
+  constBodyC : Inv arena.core_state.NLsNKey.Insts.Con_ron_coreRonHashmapHashable
+    rc.const_body_c
   ruleBodyC : Inv arena.core_state.NNLsKey.Insts.Con_ron_coreRonHashmapHashable
     rc.rule_body_c
   readLC : Inv arena.handle.LIdx.Insts.Con_ron_coreRonHashmapHashable rc.read_l_c

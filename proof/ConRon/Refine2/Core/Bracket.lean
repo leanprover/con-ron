@@ -450,11 +450,12 @@ theorem caches_reset {rm rm' : arena.core_state.Caches} (hinv : CachesInv rm)
   obtain ⟨t13, e13, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t14, e14, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t15, e15, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t16, e16, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain rfl := (Result.ok_injective h).symm
-  obtain ⟨r15, i15⟩ := loop_state_reset hinv.loops e15
-  obtain ⟨r14, i14⟩ := mode_memos_reset hinv.eagerMemos e14
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, r14, r15⟩,
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, i14, i15⟩⟩
+  obtain ⟨r16, i16⟩ := loop_state_reset hinv.loops e16
+  obtain ⟨r15, i15⟩ := mode_memos_reset hinv.eagerMemos e15
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, r15, r16⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, i15, i16⟩⟩
   exacts [reset_map_rel hinv.whnfCoreC e0,
     reset_map_rel hinv.whnfCoreCheapC e1,
     reset_map_rel hinv.whnfC e2,
@@ -465,10 +466,11 @@ theorem caches_reset {rm rm' : arena.core_state.Caches} (hinv : CachesInv rm)
     reset_map_rel hinv.lvlsEqC e7,
     reset_map_rel hinv.constTyC e8,
     reset_map_rel hinv.constValC e9,
-    reset_map_rel hinv.ruleBodyC e10,
-    reset_map_rel hinv.readLC e11,
-    reset_map_rel hinv.readNC e12,
-    reset_map_rel hinv.readLsC e13,
+    reset_map_rel hinv.constBodyC e10,
+    reset_map_rel hinv.ruleBodyC e11,
+    reset_map_rel hinv.readLC e12,
+    reset_map_rel hinv.readNC e13,
+    reset_map_rel hinv.readLsC e14,
     reset_map_inv hinv.whnfCoreC e0,
     reset_map_inv hinv.whnfCoreCheapC e1,
     reset_map_inv hinv.whnfC e2,
@@ -479,13 +481,14 @@ theorem caches_reset {rm rm' : arena.core_state.Caches} (hinv : CachesInv rm)
     reset_map_inv hinv.lvlsEqC e7,
     reset_map_inv hinv.constTyC e8,
     reset_map_inv hinv.constValC e9,
-    reset_map_inv hinv.ruleBodyC e10,
-    reset_map_inv hinv.readLC e11,
-    reset_map_inv hinv.readNC e12,
-    reset_map_inv hinv.readLsC e13,
-    by intro p hp; rw [reset_map_nil hinv.readLC e11] at hp; simp at hp,
-    by intro p hp; rw [reset_map_nil hinv.readNC e12] at hp; simp at hp,
-    by intro p hp; rw [reset_map_nil hinv.readLsC e13] at hp; simp at hp]
+    reset_map_inv hinv.constBodyC e10,
+    reset_map_inv hinv.ruleBodyC e11,
+    reset_map_inv hinv.readLC e12,
+    reset_map_inv hinv.readNC e13,
+    reset_map_inv hinv.readLsC e14,
+    by intro p hp; rw [reset_map_nil hinv.readLC e12] at hp; simp at hp,
+    by intro p hp; rw [reset_map_nil hinv.readNC e13] at hp; simp at hp,
+    by intro p hp; rw [reset_map_nil hinv.readLsC e14] at hp; simp at hp]
 
 theorem memos_reset {rm rm' : arena.monad.Memos} (hinv : MemosInv rm)
     (h : arena.monad.Memos.reset rm = ok rm') :

@@ -14,7 +14,7 @@ statement; the arms themselves live in `Core/Arms/`:
 | file | what | closed |
 |---|---|---|
 | `Core/Arms/Sort.lean` | the `view`/tag agreement — the ten-way `EStore_view_tagOf` and the `sort` projection — and **`ensure_sort_refines`** | **all** |
-| `Core/Arms/Delta.lean` | the `whnf` loop's DELTA leaf (task #97-P5-Core-2): `ifenv_find_abs` (the environment index's one reader), the `const` tag/view agreement, `nidx_vec_dup_val`, `const_val_at_refines` and **`unfold_definition_refines`** — lockstep since task #97-P5-Core round 4, closed modulo `ExprOpsHyp` (the `ExprOps` migration's two walks) | **all** (modulo `ExprOpsHyp`) |
+| `Core/Arms/Delta.lean` | the `whnf` loop's DELTA leaf's seams (task #97-P5-Core-2): `ifenv_find_abs` (the environment index's one reader), the level-list length and `ExprOpsHyp`; the delta step itself is `Core/LS/Unfold.lean`'s **`unfold_definition_ls`**, in lockstep (task #230) | **all** (modulo `ExprOpsHyp`) |
 | `Core/Arms/Loops.lean` | the `whnf` loop's SECOND fuel dimension: `whnf_step` / `whnf_loop_loop` / `whnf_body` **closed**; `defeq_body_refines` (the `defeq_step`/`defeq_loop` pair went with con-leche 8afe1815, task #109) | all |
 
 ## What each body needs, counted
@@ -30,7 +30,7 @@ are:
 | body | arms (twin clauses) | port helpers under it |
 |---|---:|---:|
 | `whnf_core_body` | the `WhnfStep` loop (`whnf_core_loop_loop` over `whnf_core_step`), whose step views 10 kinds, of which `app` and `proj` recurse (the `cheap_proj` flag threaded, task #109) | `whnf_app`, `beta_peel`, `whnf_core_step_proj`, `reduce_proj_core{,_at,_fire}`, `proj_cert{,_at}`, `tele_arity_ok`, `iota_rec_*` |
-| `whnf_body` | the loop (`whnf_loop_loop`/`whnf_step` at `WHNF_LOOP_FUEL`) — **closed**, `Core/Arms/Loops.lean` | `reduce_nat{,_succ,_bin,_wf}`; `unfold_definition` **closed**, `Core/Arms/Delta.lean` |
+| `whnf_body` | the loop (`whnf_loop_loop`/`whnf_step` at `WHNF_LOOP_FUEL`) — **closed**, `Core/Arms/Loops.lean` | `reduce_nat{,_succ,_bin,_wf}`; `unfold_definition` **closed**, `Core/LS/Unfold.lean` |
 | `infer_body` | 10 views | `infer_forall`, `infer_proj{,_at,_miss,_prop}`, `infer_lam`, `infer_let`, `infer_spine`, `infer_app`, `infer_lams{,_leaf}`, `infer_pis{,_leaf}` |
 | `infer_body_io` | 10 views | `infer_forall_io{,_at}`, `infer_app_io_at`, `infer_spine_io`, `infer_lam_open`, `infer_let_io`, `infer_proj` |
 | `defeq_body` | the official `is_def_eq_core` shape (task #109): `quick_defeq`, the lazy-delta loop `lazy_delta_reduction` and the projection loop `lazy_delta_proj_reduction` (each on its own budget, `DEFEQ_LOOP_FUEL`), `defeq_proj_pair`, `defeq_stuck` | `defeq_{spine,binders,peel,peel_leaf,offset,str_app,apps,after_lazy,after_whnf}`, `lazy_delta_{step,side,one,both,unfold_both,nat,proj_fields}`, `delta_quick`, `try_unfold_proj_app`, `is_nat_zero`, `nat_pred`, `head_is_proj`, `ctor_target{,_for}`, `ctor_head_against`, `defeq_ctor_{right,left}`, `defeq_lazy`, `proof_irrel`, `prop_irrel`, `eta_cert*`, `struct_*_cert*`, `major_to_ctor*` (≈ 45) |

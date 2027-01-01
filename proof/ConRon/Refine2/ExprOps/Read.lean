@@ -203,6 +203,24 @@ theorem lam_body_aux (n : Nat) :
     rw [arena.expr_ops.lam_body, lamBody]
     lockstep
 
+theorem lams_upto_aux (n : Nat) :
+    ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
+      (m : Std.U64) (h : arena.handle.EIdx),
+      m.val = n → AStateRel₀ pers st lst → AStateInv pers st →
+      LSR pers (fun a b => b = absU a) (arena.expr_ops.lams_upto pers st m h) st lst
+        (lamsUpto n (absEIdx h)) := by
+  induction n with
+  | zero =>
+    intro pers st lst m h hn hrel hinv
+    apply LSR.of_LS
+    rw [arena.expr_ops.lams_upto, lamsUpto]
+    lockstep
+  | succ k ih =>
+    intro pers st lst m h hn hrel hinv
+    apply LSR.of_LS
+    rw [arena.expr_ops.lams_upto, lamsUpto]
+    lockstep
+
 theorem strip_lams_aux (n : Nat) :
     ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
       (k : Std.U64) (h : arena.handle.EIdx),
@@ -459,6 +477,12 @@ end entries
     LSR pers (fun a b => b = absEIdx a) (arena.expr_ops.lam_body pers st k h) st lst
       (lamBody (absU k) (absEIdx h)) :=
   lam_body_aux _ k h rfl hrel hinv
+
+@[lockstep] theorem lams_upto_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (m : Std.U64) (h : arena.handle.EIdx) :
+    LSR pers (fun a b => b = absU a) (arena.expr_ops.lams_upto pers st m h) st lst
+      (lamsUpto (absU m) (absEIdx h)) :=
+  lams_upto_aux _ m h rfl hrel hinv
 
 @[lockstep] theorem strip_lams_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (k : Std.U64) (h : arena.handle.EIdx) :
