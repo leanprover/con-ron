@@ -189,7 +189,7 @@ def constValAt (n : NIdx) (lps : List NIdx) (value : EIdx) (us : LsIdx) :
     set { s with caches := { s.caches with constValC := mp.insert (n, us) r } }
     pure r
 
-/-- con-leche: ConLeche/Cached/StateC.lean:570-594 ruleBodyAtM — **the rule
+/-- con-leche: ConLeche/Cached/StateC.lean:591-615 ruleBodyAtM — **the rule
 read for its ι step**: the right-hand side's body under its `rP + nf` λs
 (`lamBody`; the install checks it has them), at the recursor's universe
 instantiation, with its induction hypotheses' prefix `recName.{us} #p₁ …
@@ -298,7 +298,7 @@ def isNatSuccApp (e : EIdx) : AM Bool := do
     | _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:209-216 MajorView — **a major
+/-- con-leche: ConLeche/Cached/CoreC.lean:241-248 MajorView — **a major
 premise as the ι step reads it**: a spine headed by a stored constructor, with
 the constructor's name, levels and record (its value, parameter and field
 counts and family), found once where the major is classified and handed down
@@ -309,20 +309,20 @@ inductive MajorView where
   | stuck (e : EIdx)
   deriving Inhabited
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:218-221 MajorView.expr — the
+/-- con-leche: ConLeche/Cached/CoreC.lean:250-253 MajorView.expr — the
 classified term. -/
 def MajorView.expr : MajorView → EIdx
   | .ctor e .. => e
   | .stuck e => e
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:223-226 MajorView.isCtor — is the
+/-- con-leche: ConLeche/Cached/CoreC.lean:255-258 MajorView.isCtor — is the
 term headed by a stored constructor? -/
 def MajorView.isCtor : MajorView → Bool
   | .ctor .. => true
   | .stuck _ => false
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:58-65 isCtorApp
-con-leche: ConLeche/Cached/CoreC.lean:228-235 ctorViewC — `isCtorApp` through
+con-leche: ConLeche/Cached/CoreC.lean:260-267 ctorViewC — `isCtorApp` through
 the index, keeping what the lookup found. -/
 def ctorView (fe : IFEnv) (e : EIdx) : AM MajorView := do
   let h ← getAppFn coreWalkFuel e
@@ -579,20 +579,20 @@ started 64 bits, and at least 8. -/
 def natSizeBytes (n : Nat) : Nat := 8 * (n.log2 / 64 + 1)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-887 natSizeBytes
-con-leche: ConLeche/Cached/StateC.lean:415-419 maxNatSizeM — whether the numeral
+con-leche: ConLeche/Cached/StateC.lean:419-423 maxNatSizeM — whether the numeral
 `n` is above the run's maximum `Nat` size, `natSizeBytes n > maxNatSize`. -/
 def natSizeRefused (n : Nat) : AM Bool := do
   let m ← maxNatSizeM
   pure (decide (natSizeBytes n > m))
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:60-68 refuseBigMajorM — **a numeral over the run's
+/-- con-leche: ConLeche/Cached/CoreC.lean:92-100 refuseBigMajorM — **a numeral over the run's
 maximum size is refused** as a major premise. -/
 def refuseBigNat (n : Nat) : AM Unit := do
   if ← natSizeRefused n then
     fail (.invalid "the kernel refused a `Nat` numeral because its size exceeds the maximum; raise it with --max-nat-size")
   else pure ()
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:60-68 refuseBigMajorM — **the refusal of a `Nat` literal
+/-- con-leche: ConLeche/Cached/CoreC.lean:92-100 refuseBigMajorM — **the refusal of a `Nat` literal
 over the maximum size as a major premise**: wherever one is taken for a constructor application, in
 the plain path (`litToCtorIfNat`) and in the loops (`loopRuleWhnf`). -/
 def refuseBigMajor (fe : IFEnv) (h : EIdx) : AM Unit := do
@@ -605,7 +605,7 @@ def refuseBigMajor (fe : IFEnv) (h : EIdx) : AM Unit := do
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:303-308 litToCtorIfNat
 con-leche: ConLeche/Kernel/Core.lean:722-731 natMajorToCtor
-con-leche: ConLeche/Cached/CoreC.lean:70-75 litToCtorIfNatI — convert a
+con-leche: ConLeche/Cached/CoreC.lean:102-107 litToCtorIfNatI — convert a
 `Nat`-literal major premise to constructor form, one layer; one over the maximum
 size is refused. -/
 def litToCtorIfNat (fe : IFEnv) (h : EIdx) : AM EIdx := do
@@ -1388,7 +1388,7 @@ def natOpEquations (d : Nat) (c : NIdx) : AM (List (EIdx × EIdx)) := do
 
 /-- con-leche: ConLeche/Cached/StateC.lean:339-348 natResultRefused
 con-leche: ConLeche/Kernel/CoreDefs.lean:893-896 natNumeralTooBig
-con-leche: ConLeche/Cached/CoreC.lean:617-688 reduceNatI — a computed numeral,
+con-leche: ConLeche/Cached/CoreC.lean:649-720 reduceNatI — a computed numeral,
 refused above the run's maximum `Nat` size (the cited `natNumeralTooBig`),
 otherwise interned. -/
 def litNatSized (n : Nat) : AM (Option EIdx) := do

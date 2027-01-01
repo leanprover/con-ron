@@ -1749,27 +1749,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L16811-L16830
- 16811  /// its eleven journals — P3 needs it to state that flushing is sound.
- 16812  pub fn flush_caches(st: &mut AState) {
- 16813      st.caches.reset();
- 16814  }
- 16815  
- 16816  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 16817  /// Lean twin: `proof/ConRon/Arena/Core.lean:4433-4441 dropScratch` —
- 16818  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 16819  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 16820  /// worker's store is frozen for its whole life, so between two jobs it is
- 16821  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 16822  /// is interned there.
- 16823  pub fn leave_record(st: &mut AState) {
- 16824      flush_caches(st);
- 16825      st.store.clear_scratch();
- 16826  }
- 16827  
- 16828  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 16829  /// Lean twin: `proof/ConRon/Arena/Core.lean:4443-4450 enterScratch` —
- 16830  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L16821-L16840
+ 16821  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 16822  pub fn flush_caches(st: &mut AState) {
+ 16823      st.caches.reset();
+ 16824  }
+ 16825  
+ 16826  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 16827  /// Lean twin: `proof/ConRon/Arena/Core.lean:4433-4441 dropScratch` —
+ 16828  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 16829  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 16830  /// worker's store is frozen for its whole life, so between two jobs it is
+ 16831  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 16832  /// is interned there.
+ 16833  pub fn leave_record(st: &mut AState) {
+ 16834      flush_caches(st);
+ 16835      st.store.clear_scratch();
+ 16836  }
+ 16837  
+ 16838  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 16839  /// Lean twin: `proof/ConRon/Arena/Core.lean:4443-4450 enterScratch` —
+ 16840  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L66-L89
     66  
@@ -1971,55 +1971,55 @@
     48  //! cutoff the original does not have needs its own licence proved.
     49  //!
 
-== crates/con-ron-core/src/arena/core_state.rs#L691-L738
-   691  /// con-leche: none — arena infrastructure (task #97-PERF-WALKMEMO)
-   692  /// The slot count past which `take_walk_memo` hands back a FRESH table
-   693  /// instead of a cleared one; see its note for how the value was chosen.
-   694  pub const WALK_MEMO_KEEP: usize = 1 << 16;
-   695  
-   696  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2607-2611 allLevelParamsDefinedC
-   697  /// con-leche: ConLeche/Cached/StateC.lean:764-766 constsResolveFC
-   698  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
-   699  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
-   700  /// **the parked walk memo, moved out of the state and emptied** (task
-   701  /// #97-PERF-WALKMEMO).  The slot is left holding `HashMap::new()` (which
-   702  /// allocates nothing) for the length of the walk, and the entry puts the
-   703  /// grown table back afterwards; either way the table this returns is empty,
-   704  /// so the walk starts where the twin's does.
-   705  ///
-   706  /// **nanoda's guard** (`nanoda_lib/src/expr.rs`, `inst`): a table past
-   707  /// `WALK_MEMO_KEEP` slots is dropped rather than kept, so that one huge walk
-   708  /// does not leave a huge table behind for every later call.  `reset_map`'s
-   709  /// `clear_fit` already decays such a table, one eighth of its high-water mark
-   710  /// a call, so the guard only decides which of the two is cheaper for an
-   711  /// outlier: re-growing from nothing, or `clear_fit`'s re-make at the decayed
-   712  /// size.  The threshold, measured on `Init` (`--verified --jobs=1`, one
-   713  /// `perf stat -e instructions:u` run each, all accepting 57 977):
-   714  ///
-   715  /// | `WALK_MEMO_KEEP` | instructions:u |
-   716  /// |---|---:|
-   717  /// | fresh `HashMap::new()` per call (before) | 211 976 016 505 |
-   718  /// | 2^10 slots (nanoda's 1024) | 208 379 555 799 |
-   719  /// | 2^12 | 206 572 063 910 |
-   720  /// | 2^14 | 205 851 105 938 |
-   721  /// | **2^16** | **205 785 515 243** |
-   722  /// | no guard (2^60) | 205 783 023 575 |
-   723  ///
-   724  /// A guard low enough to trip on ordinary calls gives the saving back — at
-   725  /// nanoda's 1024 more than half of it — because those calls re-grow by
-   726  /// doubling, which is exactly the cost this table exists to avoid.  2^16 is
-   727  /// the smallest power tried that costs nothing measurable on `Init` (2.5 M
-   728  /// instructions over no guard), so it only ever fires on an outlier.
-   729  pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
-   730      let m: HashMap<K, V> = core::mem::replace(slot, HashMap::new());
-   731      if m.capacity() > WALK_MEMO_KEEP {
-   732          HashMap::new()
-   733      } else {
-   734          let mut m2: HashMap<K, V> = m;
-   735          reset_map(&mut m2);
-   736          m2
-   737      }
-   738  }
+== crates/con-ron-core/src/arena/core_state.rs#L701-L748
+   701  /// con-leche: none — arena infrastructure (task #97-PERF-WALKMEMO)
+   702  /// The slot count past which `take_walk_memo` hands back a FRESH table
+   703  /// instead of a cleared one; see its note for how the value was chosen.
+   704  pub const WALK_MEMO_KEEP: usize = 1 << 16;
+   705  
+   706  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2607-2611 allLevelParamsDefinedC
+   707  /// con-leche: ConLeche/Cached/StateC.lean:785-787 constsResolveFC
+   708  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
+   709  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
+   710  /// **the parked walk memo, moved out of the state and emptied** (task
+   711  /// #97-PERF-WALKMEMO).  The slot is left holding `HashMap::new()` (which
+   712  /// allocates nothing) for the length of the walk, and the entry puts the
+   713  /// grown table back afterwards; either way the table this returns is empty,
+   714  /// so the walk starts where the twin's does.
+   715  ///
+   716  /// **nanoda's guard** (`nanoda_lib/src/expr.rs`, `inst`): a table past
+   717  /// `WALK_MEMO_KEEP` slots is dropped rather than kept, so that one huge walk
+   718  /// does not leave a huge table behind for every later call.  `reset_map`'s
+   719  /// `clear_fit` already decays such a table, one eighth of its high-water mark
+   720  /// a call, so the guard only decides which of the two is cheaper for an
+   721  /// outlier: re-growing from nothing, or `clear_fit`'s re-make at the decayed
+   722  /// size.  The threshold, measured on `Init` (`--verified --jobs=1`, one
+   723  /// `perf stat -e instructions:u` run each, all accepting 57 977):
+   724  ///
+   725  /// | `WALK_MEMO_KEEP` | instructions:u |
+   726  /// |---|---:|
+   727  /// | fresh `HashMap::new()` per call (before) | 211 976 016 505 |
+   728  /// | 2^10 slots (nanoda's 1024) | 208 379 555 799 |
+   729  /// | 2^12 | 206 572 063 910 |
+   730  /// | 2^14 | 205 851 105 938 |
+   731  /// | **2^16** | **205 785 515 243** |
+   732  /// | no guard (2^60) | 205 783 023 575 |
+   733  ///
+   734  /// A guard low enough to trip on ordinary calls gives the saving back — at
+   735  /// nanoda's 1024 more than half of it — because those calls re-grow by
+   736  /// doubling, which is exactly the cost this table exists to avoid.  2^16 is
+   737  /// the smallest power tried that costs nothing measurable on `Init` (2.5 M
+   738  /// instructions over no guard), so it only ever fires on an outlier.
+   739  pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
+   740      let m: HashMap<K, V> = core::mem::replace(slot, HashMap::new());
+   741      if m.capacity() > WALK_MEMO_KEEP {
+   742          HashMap::new()
+   743      } else {
+   744          let mut m2: HashMap<K, V> = m;
+   745          reset_map(&mut m2);
+   746          m2
+   747      }
+   748  }
 
 == crates/con-ron-core/src/arena/core_state.rs#L537-L601
    537  /// con-leche: ConLeche/Cached/StateC.lean:350-392 CState

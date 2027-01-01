@@ -62,7 +62,7 @@ def instRevRangeAt (opn : Bool) (t : EIdx) (args : Array EIdx) (s i : Nat) : AM 
   if opn then instantiateLiftFast coreWalkFuel t (eidxCopyUpto args i s #[]) 0
   else instantiateRevRange coreWalkFuel t args s i 0
 
-/-- con-leche: ConLeche/Cached/StateC.lean:444-448 mkAppRange — `f` applied to the arguments `args[i:j]`. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:448-452 mkAppRange — `f` applied to the arguments `args[i:j]`. -/
 def mkAppRange (f : EIdx) (args : Array EIdx) (i j : Nat) : AM EIdx := do
   if h : i < j ∧ i < args.size then do
     let g ← internAppE f args[i]
@@ -111,7 +111,7 @@ def mentionsSpec (e : EIdx) : AM Bool := do
   pure ((fvarOfData der).toNat == satRange)
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:96-98 hasSpecsM
-con-leche: ConLeche/Cached/CoreC.lean:300-303 hasSpecsAtM — the declaration has specialised a
+con-leche: ConLeche/Cached/CoreC.lean:332-335 hasSpecsAtM — the declaration has specialised a
 recursor. -/
 def hasSpecs : AM Bool := do
   pure ((← get).caches.loops.specs.size != 0)
@@ -1179,7 +1179,7 @@ entered: a closed λ-expression among them is code that the loop runs, and gets 
 def markEntry (fe : IFEnv) (args : Array EIdx) : AM (Array EIdx) := do
   if ← anyCode fe args 0 then markCode fe args 0 #[] else pure args
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1457-1478 loopIotaI — the bound variables `ps`, after `out`. -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1489-1510 loopIotaI — the bound variables `ps`, after `out`. -/
 def pushBVars : List Nat → Array EIdx → AM (Array EIdx)
   | [], out => pure out
   | j :: ps, out => do

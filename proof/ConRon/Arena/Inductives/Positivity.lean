@@ -96,7 +96,7 @@ open ConLeche
 
 /-! ## `mentionsAnyConst`: the positivity walk's question at k names -/
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:1142-1156 Expr.mentionsAnyConst
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:1156-1170 Expr.mentionsAnyConst
 con-leche: ConLeche/Cached/ExprOpsC.lean:1993-2037 mentionsAnyConstXP
 Does any of the constants `names` occur in `h`?  A syntactic walk (`fvar`
 annotations included; a `.proj` node names its structure), memoised on the
@@ -140,7 +140,7 @@ def mentionsAnyGo (names : List NIdx) (memo : Std.HashMap EIdx Bool) :
           | _ => pure (false, memo)
         pure (r, m.insert h r)
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:1142-1156 Expr.mentionsAnyConst
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:1156-1170 Expr.mentionsAnyConst
 con-leche: ConLeche/Cached/ExprOpsC.lean:2039-2041 mentionsAnyConstC
 The executed `mentionsAnyConst` (one memoised DAG walk). -/
 def mentionsAnyConst (names : List NIdx) (e : EIdx) : AM Bool := do

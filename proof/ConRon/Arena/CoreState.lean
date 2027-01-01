@@ -178,7 +178,8 @@ structure ModeMemos where
 (each of con-leche's six fields defaults to `{}`). -/
 def ModeMemos.empty : ModeMemos := ⟨∅, ∅, ∅, ∅, ∅, ∅, ILoopState.empty⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:350-392 CState — the
+/-- con-leche: ConLeche/Cached/StateC.lean:350-396 CState — the
+-- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove CoreState.Caches_bridge, then delete this line
 per-declaration caches of the arena checker, in one record beside
 `Monad.lean`'s per-call `Memos`.  Keeping the two apart is deliberate: the
 per-call clear (`inst1Clear` and its ten siblings) and the per-declaration
@@ -237,14 +238,15 @@ structure Caches where
   /-- The declaration's loops (con-leche `CState.loops`). -/
   loops : ILoopState
 
-/-- con-leche: ConLeche/Cached/StateC.lean:350-392 CState — the empty
+/-- con-leche: ConLeche/Cached/StateC.lean:350-396 CState — the empty
+-- con-leche: CHANGED since 80cb2127 — re-port, re-test, re-prove CoreState.Caches.empty_bridge, then delete this line
 cache set: what a fresh run and every declaration start from. -/
 def Caches.empty : Caches := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ModeMemos.empty,
   ILoopState.empty⟩
 
 instance : Inhabited Caches := ⟨Caches.empty⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:608-610 CState.modeMemos — the
+/-- con-leche: ConLeche/Cached/StateC.lean:629-631 CState.modeMemos — the
 plain tower's mode memos, read out of the record. -/
 def Caches.modeMemos (c : Caches) : ModeMemos :=
   ⟨c.whnfCoreC, c.whnfCoreCheapC, c.whnfC, c.inferC, c.inferIOC, c.defeqC, c.loops⟩

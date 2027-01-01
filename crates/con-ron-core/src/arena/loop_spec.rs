@@ -157,7 +157,7 @@ pub fn inst_rev_range_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:444-448 mkAppRange
+/// con-leche: ConLeche/Cached/StateC.lean:448-452 mkAppRange
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:65-71 mkAppRange` — `f` applied to `args[i..j]`.
 pub fn mk_app_range(
     pers: &PersTier,
@@ -259,7 +259,7 @@ pub fn mentions_spec(pers: &PersTier, st: &AState, e: &EIdx) -> bool {
 }
 
 /// con-leche: ConLeche/Cached/LoopSpec.lean:96-98 hasSpecsM
-/// con-leche: ConLeche/Cached/CoreC.lean:300-303 hasSpecsAtM
+/// con-leche: ConLeche/Cached/CoreC.lean:332-335 hasSpecsAtM
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:113-117 hasSpecs` — the declaration has specialised a
 /// recursor.
 #[inline(always)]
@@ -2782,7 +2782,7 @@ pub fn mark_entry(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1457-1478 loopIotaI
+/// con-leche: ConLeche/Cached/CoreC.lean:1489-1510 loopIotaI
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:1182-1187 pushBVars` — the bound variables `ps[q..]`,
 /// after `out`.
 pub fn push_bvars(

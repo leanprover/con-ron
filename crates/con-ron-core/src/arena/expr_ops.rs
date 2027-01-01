@@ -214,7 +214,7 @@ const M_FUEL_FOLD_PREFIX: [u32; 26] = [
 // `++` for free (DESIGN.md §3.3's deviation 5, §3.4's no-closure rule)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/CoreC.lean:178-181 pushRange
+/// con-leche: ConLeche/Cached/CoreC.lean:210-213 pushRange
 /// The entries `xs[i:k]` pushed onto `out`, the range read in place
 /// (`List.take`/`List.append` over a `Vec<EIdx>` at `i = 0`).  A handle is a `u32`, so
 /// the copy is a word each.
@@ -1911,7 +1911,7 @@ pub fn lam_body(pers: &PersTier, st: &AState, k: u64, h: &EIdx) -> Result<EIdx, 
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:871-877 stripLams
+/// con-leche: ConLeche/Kernel/ExprOps.lean:885-891 stripLams
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1373-1386 stripLams` — strip `k`
 /// leading λs.  The recursion is structural on `k`, so no fuel; Lean's
 /// `ty :: p.1` is `cons_binder`.
@@ -1939,7 +1939,7 @@ pub fn strip_lams(
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:879-885 stripPis
+/// con-leche: ConLeche/Kernel/ExprOps.lean:893-899 stripPis
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1388-1401 stripPis` — strip `k`
 /// leading `∀`s.
 pub fn strip_pis(
@@ -1966,7 +1966,7 @@ pub fn strip_pis(
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:887-891 piResult
+/// con-leche: ConLeche/Kernel/ExprOps.lean:901-905 piResult
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1403-1413 piResult` — the body of
 /// a syntactic `∀`-telescope.
 pub fn pi_result(pers: &PersTier, st: &AState, fuel: u64, h: &EIdx) -> Result<EIdx, CheckError> {
@@ -1984,7 +1984,7 @@ pub fn pi_result(pers: &PersTier, st: &AState, fuel: u64, h: &EIdx) -> Result<EI
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:911-916 fvarTypeD
+/// con-leche: ConLeche/Kernel/ExprOps.lean:925-930 fvarTypeD
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1415-1423 fvarTypeD` — the type
 /// annotation of a free-variable leaf (the expression itself otherwise).
 pub fn fvar_type_d(pers: &PersTier, st: &AState, h: &EIdx) -> Result<EIdx, CheckError> {
@@ -1998,7 +1998,7 @@ pub fn fvar_type_d(pers: &PersTier, st: &AState, h: &EIdx) -> Result<EIdx, Check
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:918-926 instSpine
+/// con-leche: ConLeche/Kernel/ExprOps.lean:932-940 instSpine
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1425-1431 instSpine` —
 /// instantiate a telescope-context expression at an argument spine.
 pub fn inst_spine(
@@ -2012,7 +2012,7 @@ pub fn inst_spine(
     inst_spine_from(pers, st, fuel, args, 0, t, e)
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:918-926 instSpine
+/// con-leche: ConLeche/Kernel/ExprOps.lean:932-940 instSpine
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1425-1431 instSpine` — the cursor
 /// recursion behind `inst_spine`.  `t - 1` is Lean's truncating subtraction,
 /// hence `sub_nat` (the cited arm carries no guard).
@@ -2754,7 +2754,7 @@ pub fn abstract_range_fast(
 // `instantiate_list`'s.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:939-959 instantiateLift
+/// con-leche: ConLeche/Kernel/ExprOps.lean:953-973 instantiateLift
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:472-505 instantiateLiftXP
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1943-1976 instantiateLiftGo` — replace
 /// `bvar (d + j)` by value `j` of `vs` lifted past the `d` binders crossed,
