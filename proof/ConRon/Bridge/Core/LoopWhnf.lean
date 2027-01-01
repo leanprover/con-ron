@@ -321,14 +321,14 @@ theorem whnfLoopIn_sim (K : KnotRel env fe r rc) (d : Nat) :
       dsimp only
       have hd : Sim env fe (OptRel DenE) s₃ cs₃ (Arena.deltaIn r fe d e₁) (do
           if ← Cached.hasSpecsAtM .loops then Cached.unfoldLoopI (mkFEnv env) rc d false e₁'
-          else Cached.unfoldDefinitionI (mkFEnv env) e₁') := by
+          else Cached.unfoldDefinitionI (mkFEnv env) false e₁') := by
         unfold Arena.deltaIn
         refine Sim.bind (hasSpecsAt_loops_sim hs₃) fun b b' s₄ cs₄ hb hs₄ hx _ => ?_
         cases hb
         have he := (RelMono.mono hx he : DenE _ _ _)
         cases b with
         | true => exact unfoldLoop_sim K hs₄ d false he
-        | false => exact unfoldDefinition_sim hs₄ he
+        | false => exact unfoldDefinition_sim hs₄ false he
       have := Sim.bind (dw := DenE) (f := fun o => match o with
           | some e₂ => Arena.whnfLoopIn r fe d n e₂
           | none => pure e₁) (g := fun o => match o with

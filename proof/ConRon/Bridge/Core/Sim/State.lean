@@ -84,10 +84,10 @@ theorem CRel.setModes {c' : Caches} (h : CRel env fe s cs)
     have hk : InStep s.store c'.modeMemos c'.eagerMemos cs' := ⟨hpl, hea⟩
     have t := h.twin
     rw [ht] at hk ⊢
-    exact ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs, hk⟩)
+    exact ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.constBody, t.ruleBody, t.readL, t.readN, t.readLs, hk⟩)
   con := by
     rw [hcs]
-    exact ⟨⟨h.con.eqv⟩, h.con.constTy, h.con.constVal, h.con.ruleBody, h.con.instC⟩
+    exact ⟨⟨h.con.eqv⟩, h.con.constTy, h.con.constVal, h.con.constBody, h.con.ruleBody, h.con.instC⟩
   maxNat := by rw [hcs]; exact h.maxNat
   flag := hl.trans h.flag
 
@@ -101,7 +101,7 @@ theorem CRel.setLoops {l' : ILoopState} {c : Cached.LoopState} (h : CRel env fe 
 pure functions. -/
 theorem CRel.fill (h : CRel env fe s cs) (hf : Cached.PureFill env cs cs') : CRel env fe s cs' :=
   have t := h.twin
-  ⟨⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs,
+  ⟨⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.constBody, t.ruleBody, t.readL, t.readN, t.readLs,
       ⟨by rw [hf.modeMemos]; exact h.plain, by rw [hf.eagerMemos]; exact h.eager⟩⟩,
     h.pins, h.ienv, trivial⟩, hf.tables, by rw [hf.maxNatSize]; exact h.maxNat,
     by rw [hf.loops]; exact h.flag⟩

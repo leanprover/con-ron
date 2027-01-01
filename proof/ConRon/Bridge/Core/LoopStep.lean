@@ -337,7 +337,7 @@ theorem unfoldMark_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d i : 
     refine Sim.twin (isPendingLitOp_sim hs₂ _ _ hn _) fun b s₃ hb hs₃ hx _ => ?_
     cases hb
     have hi := (RelMono.mono hx hi : DenE _ _ _)
-    exact Sim.ite Iff.rfl (fun _ _ => Sim.pure hs₃ .none) fun _ _ => unfoldDefinition_sim hs₃ hi
+    exact Sim.ite Iff.rfl (fun _ _ => Sim.pure hs₃ .none) fun _ _ => unfoldDefinition_sim hs₃ _ hi
   | fvar k t =>
     rw [hf] at hh
     refine Sim.twin (specNum?_sim hs hh) fun o s₁ ho hs₁ hx _ => ?_
